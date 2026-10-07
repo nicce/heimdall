@@ -1,6 +1,6 @@
 # 0002 – Manual review checklists
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-07
 - **Related**: AGENTS.md roadmap step 3, spec [0001](0001-core-scaffold.md)
 
@@ -71,9 +71,9 @@ Entry format:
 
 ## Acceptance criteria
 
-- [ ] All `MUST` requirements have at least one test referencing their ID.
-- [ ] Quality gate passes (lint, format, type check, tests).
-- [ ] AGENTS.md and README.md link to the checklists.
+- [x] All `MUST` requirements have at least one test referencing their ID.
+- [x] Quality gate passes (lint, format, type check, tests).
+- [x] AGENTS.md and README.md link to the checklists.
 
 ## Test plan
 

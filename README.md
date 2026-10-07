@@ -6,7 +6,10 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 
 ## Status
 
-Core framework only (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF) and a minimal CLI. Provider checks are coming next.
+- Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF) and a minimal CLI.
+- Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
+
+Automated provider checks are coming next.
 
 ## Getting started
 

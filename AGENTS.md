@@ -82,11 +82,12 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 - **Tests**: every check has unit tests covering PASS, FAIL, and ERROR/permission-denied paths using recorded/mocked API responses. Tests must not call live cloud or GitHub APIs.
 - **Naming**: check IDs are stable and namespaced, e.g. `gcp.iam.no_primitive_roles`, `gke.workload_identity_enabled`, `github.actions.actions_pinned_by_sha`.
 - **Docs**: when adding or changing a check, update `docs/controls.md` (coverage matrix) and, if the control has a manual component, the relevant `docs/manual-checks/*.md` file.
-- **Manual check entries** follow this template:
-  - **ID / Control reference**
+- **Manual check entries** live in `docs/manual-checks/` (spec [0002](specs/0002-manual-check-docs.md)). Each is a heading ``### `manual.<provider>.<scope>.<slug>` – Title`` followed by these fields, in order:
+  - **Severity** (`CRITICAL`/`HIGH`/`MEDIUM`/`LOW`/`INFO`)
+  - **References** (CIS section/control IDs with benchmark version, vendor guidance)
   - **Why it matters**
-  - **How to verify** (console path, CLI command, or questions to ask)
-  - **Expected / good state**
+  - **How to verify** (console path, read-only command, or questions to ask)
+  - **Expected state**
   - **Evidence to collect**
 - Keep changes small and focused; do not introduce new dependencies without a clear need.
 
@@ -170,7 +171,7 @@ build(deps): add google-cloud-asset client
 
 1. ✅ Define project context (`AGENTS.md`).
 2. ✅ Scaffold package, tooling, core models (Check, Finding, Registry, Runner), and reporters.
-3. Manual-check documentation for all three scopes.
+3. ✅ Manual-check documentation for all three scopes.
 4. GCP Foundation checks (CIS GCP sections 1–7).
 5. GKE / workload checks (CIS GKE + hardening guide).
 6. GitHub org/repo and GitHub Actions workflow checks.
