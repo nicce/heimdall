@@ -4,10 +4,27 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import TYPE_CHECKING
 
+import secassess.providers.gcp.checks  # noqa: F401 - registers GCP checks
 from secassess import __version__
+from secassess.core import Runner, ScanContext, Severity, UnknownCheckError
 from secassess.core.registry import Registry, default_registry
+from secassess.providers.gcp.environment import GcpEnvironment
+from secassess.reporters import available_reporters, get_reporter
+
+if TYPE_CHECKING:
+    from secassess.providers.gcp.api import GcpApi
+
+GcpApiFactory = Callable[[str | None], "GcpApi"]
+
+EXIT_OK = 0
+EXIT_FINDINGS = 1
+EXIT_USAGE = 2
+FAIL_ON_NEVER = "never"
+GCP_EXTRA_HINT = "The 'gcp' extra is not installed. Install it with: pip install 'secassess[gcp]'"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -21,22 +38,136 @@ def build_parser() -> argparse.ArgumentParser:
     checks.add_argument(
         "--provider", action="append", help="Only list checks for this provider (repeatable)"
     )
+
+    scan = subparsers.add_parser("scan", help="Run checks against a live environment")
+    providers = scan.add_subparsers(dest="provider", required=True)
+    gcp = providers.add_parser(
+        "gcp",
+        help="Scan Google Cloud using Application Default Credentials",
+        description=(
+            "Scan Google Cloud read-only. Credentials come from Application Default "
+            "Credentials (gcloud auth application-default login, or an attached service account)."
+        ),
+    )
+    scope = gcp.add_argument_group("scope (at least one required)")
+    scope.add_argument("--org", help="Organisation id (e.g. 123456789012)")
+    scope.add_argument("--folder", action="append", default=[], help="Folder id (repeatable)")
+    scope.add_argument("--project", action="append", default=[], help="Project id (repeatable)")
+    gcp.add_argument(
+        "--exclude-project",
+        action="append",
+        default=[],
+        metavar="GLOB",
+        help="Skip projects whose id matches this glob (repeatable)",
+    )
+    gcp.add_argument(
+        "--allowed-domain",
+        action="append",
+        default=[],
+        help="Domain allowed for IAM members (repeatable)",
+    )
+    _add_output_arguments(gcp)
+    gcp.add_argument("--quota-project", help="Project billed for API quota")
     return parser
+
+
+def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
+    severities = [s.value for s in Severity]
+    parser.add_argument("--check", action="append", help="Only run this check id (repeatable)")
+    parser.add_argument(
+        "--exclude-check", action="append", default=[], help="Skip this check id (repeatable)"
+    )
+    parser.add_argument("--min-severity", choices=severities, default=Severity.INFO.value)
+    parser.add_argument("--format", choices=available_reporters(), default="markdown")
+    parser.add_argument("--output", type=Path, help="Write the report here instead of stdout")
+    parser.add_argument(
+        "--fail-on",
+        choices=[FAIL_ON_NEVER, *severities],
+        default=FAIL_ON_NEVER,
+        help="Exit 1 if a FAIL finding has at least this severity (default: never)",
+    )
 
 
 def _list_checks(registry: Registry, providers: list[str] | None) -> int:
     for check_cls in registry.select(providers=providers):
         meta = check_cls.metadata
         sys.stdout.write(f"{meta.id}\t{meta.severity.value}\t{meta.title}\n")
-    return 0
+    return EXIT_OK
 
 
-def main(argv: Sequence[str] | None = None, registry: Registry | None = None) -> int:
+def _default_gcp_api_factory(quota_project: str | None) -> GcpApi:
+    from secassess.providers.gcp.discovery import create_discovery_api  # noqa: PLC0415 - gcp extra
+
+    return create_discovery_api(quota_project)
+
+
+def _scan_gcp(
+    args: argparse.Namespace, registry: Registry, api_factory: GcpApiFactory | None
+) -> int:
+    if not (args.org or args.folder or args.project):
+        sys.stderr.write("error: one of --org, --folder or --project is required\n")
+        return EXIT_USAGE
+    try:
+        checks = registry.select(
+            providers=["gcp"],
+            include=args.check,
+            exclude=args.exclude_check,
+            min_severity=Severity(args.min_severity),
+        )
+    except UnknownCheckError as exc:
+        sys.stderr.write(f"error: unknown check id(s): {exc.args[0]}\n")
+        return EXIT_USAGE
+    try:
+        api = (api_factory or _default_gcp_api_factory)(args.quota_project)
+    except ImportError:
+        sys.stderr.write(f"error: {GCP_EXTRA_HINT}\n")
+        return EXIT_USAGE
+    except Exception as exc:  # noqa: BLE001 - e.g. DefaultCredentialsError; report and exit
+        sys.stderr.write(f"error: could not initialise GCP credentials: {exc}\n")
+        return EXIT_USAGE
+
+    env = GcpEnvironment(
+        api,
+        org_id=args.org,
+        folders=args.folder,
+        projects=args.project,
+        exclude_projects=args.exclude_project,
+        allowed_domains=args.allowed_domain,
+    )
+    targets = {
+        "org": args.org,
+        "folders": args.folder,
+        "projects": args.project,
+        "exclude_projects": args.exclude_project,
+        "allowed_domains": args.allowed_domain,
+    }
+    result = Runner().run(checks, ScanContext(targets=targets, clients={"gcp": env}))
+
+    report = get_reporter(args.format).render(result)
+    if args.output:
+        args.output.write_text(report, encoding="utf-8")
+    else:
+        sys.stdout.write(report)
+    summary = " ".join(f"{status.value}={count}" for status, count in result.summary().items())
+    sys.stderr.write(f"{len(result.checks)} checks, {len(result.findings)} findings: {summary}\n")
+
+    if args.fail_on != FAIL_ON_NEVER and result.has_failures(Severity(args.fail_on)):
+        return EXIT_FINDINGS
+    return EXIT_OK
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    registry: Registry | None = None,
+    gcp_api_factory: GcpApiFactory | None = None,
+) -> int:
     args = build_parser().parse_args(argv)
     registry = registry if registry is not None else default_registry
     if args.command == "checks":
         return _list_checks(registry, args.provider)
-    return 2  # pragma: no cover - argparse enforces a known subcommand
+    if args.command == "scan" and args.provider == "gcp":
+        return _scan_gcp(args, registry, gcp_api_factory)
+    return EXIT_USAGE  # pragma: no cover - argparse enforces known subcommands
 
 
 if __name__ == "__main__":  # pragma: no cover

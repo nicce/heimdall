@@ -88,3 +88,24 @@ def test_scan_context_client_lookup() -> None:
     assert context.targets["org_id"] == "123"
     with pytest.raises(MissingClientError, match="'gke'"):
         context.client("gke")
+
+
+@pytest.mark.parametrize(
+    ("helper", "status"),
+    [
+        ("passed", Status.PASS),
+        ("failed", Status.FAIL),
+        ("warn", Status.WARN),
+        ("manual", Status.MANUAL),
+        ("error", Status.ERROR),
+        ("skipped", Status.SKIPPED),
+    ],
+)
+def test_finding_helpers(check_factory: CheckFactory, helper: str, status: Status) -> None:
+    """REQ-0001-16, REQ-0003-26"""
+    check = check_factory("test.helpers")()
+    finding = getattr(check, helper)("res/1", "msg", {"k": 1})
+    assert isinstance(finding, Finding)
+    assert (finding.check_id, finding.status, finding.resource) == ("test.helpers", status, "res/1")
+    assert (finding.message, dict(finding.evidence)) == ("msg", {"k": 1})
+    assert finding.severity is Severity.HIGH

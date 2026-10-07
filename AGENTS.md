@@ -50,7 +50,8 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 ├── src/secassess/
 │   ├── core/            # Check base class, Finding/Result models, registry, runner, severity, control mapping
 │   ├── providers/
-│   │   ├── gcp/         # GCP clients/auth + checks: foundation/, workloads/, gke/
+│   │   ├── gcp/         # errors, api (GcpApi Protocol), discovery (googleapiclient impl), environment (hierarchy), iam helpers
+│   │   │   └── checks/  # base.GcpCheck + one module per area: iam, kms, apikeys, org, logging, network, dns
 │   │   ├── kubernetes/  # In-cluster checks via kube API (RBAC, pod security, network policies)
 │   │   └── github/      # Org, repo, and Actions workflow checks
 │   ├── benchmarks/      # Control catalogs (CIS GCP, CIS GKE, CIS GitHub, GCP best practices) as data (YAML)
@@ -76,8 +77,9 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 
 ## Conventions
 
-- **Python** ≥ 3.11 (dev env pinned to 3.11 via `.python-version`), packaged with `pyproject.toml` and managed with **uv** (`uv add` / `uv add --dev` for dependencies; commit `uv.lock`). Type hints everywhere; frozen standard-library dataclasses for data structures. The core has no runtime dependencies; provider SDKs are added only by the provider modules that need them.
+- **Python** ≥ 3.11 (dev env pinned to 3.11 via `.python-version`), packaged with `pyproject.toml` and managed with **uv** (`uv add` / `uv add --dev` for dependencies; commit `uv.lock`). Type hints everywhere; frozen standard-library dataclasses for data structures. The package has no unconditional runtime dependencies; provider SDKs are **optional extras** (e.g. `uv add --optional gcp ...`, installed with `pip install 'secassess[gcp]'`) and are imported lazily so `secassess checks` works without them.
 - **Core API** (`secassess.core`, spec [0001](specs/0001-core-scaffold.md)): subclass `Check`, set `metadata = CheckMetadata(...)`, implement `run(context)` yielding findings via `self.passed/failed/warn/manual(...)`, and decorate with `@register`. Get API clients with `context.client("name")`; raise `SkipCheck("reason")` when not applicable. Don't catch broad exceptions inside checks just to report errors – the `Runner` converts them to `ERROR` findings.
+- **GCP provider** (spec [0003](specs/0003-gcp-foundation-checks.md)): subclass `GcpCheck` (`secassess.providers.gcp.checks.base`), get the environment with `self.env(context)` (`.api`, `.projects()`, `.hierarchy()`, `.org_resource`, `.now()`), and wrap per-resource work in `self.per_project(...)` / `self.per_resource(...)` so `ApiDisabledError` → `SKIPPED` and other `GcpApiError` → `ERROR` for that resource only. Add any new API call to the `GcpApi` Protocol, `DiscoveryGcpApi` (read methods only) and `tests/providers/gcp/fake.py`. Import new check modules in `checks/__init__.py`, and never import `googleapiclient` from check modules.
 - **Tooling**: `ruff` (lint + format), `mypy` (strict where practical), `pytest` (+ `pytest-mock`/`responses`). All must pass before committing – see [Development workflow](#development-workflow).
 - **Tests**: every check has unit tests covering PASS, FAIL, and ERROR/permission-denied paths using recorded/mocked API responses. Tests must not call live cloud or GitHub APIs.
 - **Naming**: check IDs are stable and namespaced, e.g. `gcp.iam.no_primitive_roles`, `gke.workload_identity_enabled`, `github.actions.actions_pinned_by_sha`.
@@ -101,7 +103,7 @@ Every change follows this loop. A change is **not done** until all steps pass.
 4. **Verify** – run the full quality gate locally. **All must pass with zero errors**:
 
    ```bash
-   uv sync                       # ensure env is up to date
+   uv sync --all-extras          # ensure env is up to date (incl. provider extras)
    uv run ruff check .           # lint
    uv run ruff format --check .  # formatting
    uv run mypy                   # strict type checking (src + tests)
@@ -173,6 +175,8 @@ build(deps): add google-cloud-asset client
 2. ✅ Scaffold package, tooling, core models (Check, Finding, Registry, Runner), and reporters.
 3. ✅ Manual-check documentation for all three scopes.
 4. GCP Foundation checks (CIS GCP sections 1–7).
+   - ✅ Provider, `scan gcp` CLI, 26 checks for CIS §1–3 + org policy baseline, `docs/controls.md`, `docs/permissions.md` (spec 0003).
+   - Log metric alerts, LB logging, SSL policies and CIS §4–7 (spec 0004).
 5. GKE / workload checks (CIS GKE + hardening guide).
 6. GitHub org/repo and GitHub Actions workflow checks.
 7. Coverage matrix, permissions doc, CLI polish, CI for this repo.

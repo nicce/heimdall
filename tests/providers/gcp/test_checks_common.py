@@ -1,0 +1,95 @@
+"""Cross-check tests: registered metadata and error/skip handling for every GCP check."""
+
+from __future__ import annotations
+
+import pytest
+
+import secassess.providers.gcp.checks  # noqa: F401 - registers checks
+from secassess.core import Check, Severity, Status, default_registry
+from secassess.providers.gcp.errors import ApiDisabledError, NotFoundError, PermissionDeniedError
+from tests.providers.gcp.fake import FakeGcpApi, api_with_projects, make_env, run_check
+
+H, M, L = Severity.HIGH, Severity.MEDIUM, Severity.LOW
+
+EXPECTED: dict[str, tuple[Severity, tuple[str, ...]]] = {
+    "gcp.iam.no_consumer_accounts": (H, ("1.1",)),
+    "gcp.iam.no_user_managed_sa_keys": (H, ("1.4",)),
+    "gcp.iam.sa_no_admin_roles": (H, ("1.5",)),
+    "gcp.iam.no_project_level_sa_impersonation": (H, ("1.6",)),
+    "gcp.iam.sa_key_rotation": (M, ("1.7",)),
+    "gcp.iam.sa_separation_of_duties": (M, ("1.8",)),
+    "gcp.kms.no_public_keys": (H, ("1.9",)),
+    "gcp.kms.key_rotation": (M, ("1.10",)),
+    "gcp.kms.separation_of_duties": (M, ("1.11",)),
+    "gcp.apikeys.application_restrictions": (M, ("1.13",)),
+    "gcp.apikeys.api_restrictions": (M, ("1.14",)),
+    "gcp.apikeys.rotation": (L, ("1.15",)),
+    "gcp.org.essential_contacts": (M, ("1.16",)),
+    "gcp.orgpolicy.baseline": (M, ()),
+    "gcp.logging.audit_logs_all_services": (M, ("2.1",)),
+    "gcp.logging.sink_all_logs": (H, ("2.2",)),
+    "gcp.logging.sink_retention_locked": (M, ("2.3",)),
+    "gcp.network.dns_logging": (L, ("2.12",)),
+    "gcp.logging.asset_inventory_enabled": (L, ("2.13",)),
+    "gcp.network.no_default_network": (M, ("3.1",)),
+    "gcp.network.no_legacy_networks": (M, ("3.2",)),
+    "gcp.dns.dnssec_enabled": (M, ("3.3",)),
+    "gcp.dns.dnssec_no_rsasha1": (M, ("3.4", "3.5")),
+    "gcp.network.no_ssh_from_internet": (H, ("3.6",)),
+    "gcp.network.no_rdp_from_internet": (H, ("3.7",)),
+    "gcp.network.subnet_flow_logs": (M, ("3.8",)),
+}
+
+GCP_CHECKS = default_registry.select(providers=["gcp"])
+API_METHODS = [
+    name
+    for name in vars(FakeGcpApi)
+    if not name.startswith("_") and name not in {"set", "fail", "get_project", "get_folder"}
+]
+
+
+def test_registered_checks_match_spec_table() -> None:
+    """REQ-0003-30"""
+    registered = {c.metadata.id: c.metadata for c in GCP_CHECKS}
+    assert set(registered) == set(EXPECTED)
+    for check_id, (severity, cis_ids) in EXPECTED.items():
+        meta = registered[check_id]
+        assert (meta.provider, meta.scope, meta.severity) == ("gcp", "foundation", severity)
+        cis_refs = tuple(r.control_id for r in meta.references if r.framework == "CIS GCP")
+        assert cis_refs == cis_ids, check_id
+        assert all(r.version == "3.0.0" for r in meta.references if r.framework == "CIS GCP")
+        assert meta.references, check_id
+        assert meta.remediation, check_id
+
+
+def _failing_api(error: Exception) -> FakeGcpApi:
+    api = api_with_projects("p1")
+    for method in API_METHODS:
+        api.fail(method, error=error)
+    return api
+
+
+@pytest.mark.parametrize("check_cls", GCP_CHECKS, ids=lambda c: c.metadata.id)
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (PermissionDeniedError("HTTP 403: denied"), Status.ERROR),
+        (NotFoundError("HTTP 404: gone"), Status.ERROR),
+        (ApiDisabledError("HTTP 403: disabled"), Status.SKIPPED),
+    ],
+)
+def test_api_errors_become_per_resource_findings(
+    check_cls: type[Check], error: Exception, expected: Status
+) -> None:
+    """REQ-0003-25, REQ-0003-34"""
+    findings = run_check(check_cls, make_env(_failing_api(error)))
+    assert findings
+    assert {f.status for f in findings} == {expected}
+    assert all(f.check_id == check_cls.metadata.id for f in findings)
+
+
+@pytest.mark.parametrize("check_cls", GCP_CHECKS, ids=lambda c: c.metadata.id)
+def test_checks_without_projects_or_org_do_not_crash(check_cls: type[Check]) -> None:
+    """REQ-0003-24, REQ-0003-34"""
+    findings = run_check(check_cls, make_env(FakeGcpApi(), projects=(), org_id=None))
+    assert [f.status for f in findings] == [Status.SKIPPED]

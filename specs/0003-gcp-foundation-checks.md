@@ -1,6 +1,6 @@
 # 0003 – GCP provider and foundation checks (CIS GCP §1–3)
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-07
 - **Related**: AGENTS.md roadmap step 4; specs [0001](0001-core-scaffold.md), [0002](0002-manual-check-docs.md); `docs/manual-checks/gcp-foundation.md`
 
@@ -136,9 +136,9 @@ src/secassess/providers/
 
 ## Acceptance criteria
 
-- [ ] All `MUST` requirements have at least one test referencing their ID.
-- [ ] Quality gate passes (lint, format, type check, tests).
-- [ ] README, AGENTS.md, `docs/controls.md` and `docs/permissions.md` updated.
+- [x] All `MUST` requirements have at least one test referencing their ID.
+- [x] Quality gate passes (lint, format, type check, tests).
+- [x] README, AGENTS.md, `docs/controls.md` and `docs/permissions.md` updated.
 
 ## Test plan
 

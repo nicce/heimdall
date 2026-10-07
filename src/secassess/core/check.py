@@ -104,3 +104,13 @@ class Check(ABC):
         self, resource: str, message: str, evidence: Mapping[str, Any] | None = None
     ) -> Finding:
         return self._finding(Status.MANUAL, resource, message, evidence)
+
+    def error(
+        self, resource: str, message: str, evidence: Mapping[str, Any] | None = None
+    ) -> Finding:
+        return self._finding(Status.ERROR, resource, message, evidence)
+
+    def skipped(
+        self, resource: str, message: str, evidence: Mapping[str, Any] | None = None
+    ) -> Finding:
+        return self._finding(Status.SKIPPED, resource, message, evidence)

@@ -1,17 +1,22 @@
 from __future__ import annotations
 
+import re
 from importlib import metadata
 
 import secassess
 
 
 def test_package_metadata() -> None:
-    """REQ-0001-01"""
+    """REQ-0001-01, REQ-0003-01"""
     dist = metadata.distribution("secassess")
     assert dist.metadata["Name"] == "secassess"
     assert dist.metadata["Requires-Python"] == ">=3.11"
     assert dist.version == secassess.__version__
-    assert not dist.requires
+    requires = dist.requires or []
+    assert requires, "expected optional extras"
+    assert all(re.search(r"extra\s*==\s*['\"]gcp['\"]", req) for req in requires), requires
+    assert any(req.startswith("google-api-python-client") for req in requires)
+    assert any(req.startswith("google-auth") for req in requires)
     assert "src/secassess" in str(secassess.__file__).replace("\\", "/")
 
 

@@ -8,24 +8,50 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 
 - Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF) and a minimal CLI.
 - Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
-
-Automated provider checks are coming next.
+- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `secassess scan gcp` with 26 automated checks for CIS GCP Foundation v3.0.0 §1–3 and an organisation policy baseline. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
 
 ## Getting started
 
 Requires Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync                     # create .venv with dev tools
+uv sync --all-extras        # create .venv with dev tools and provider SDKs
 uv run secassess --version
 uv run secassess checks     # list registered checks
 ```
+
+To use it outside the repo: `pip install 'secassess[gcp]'` (the `gcp` extra adds the Google API client).
+
+## Scanning GCP
+
+Scans are read-only and use [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials). Grant the roles in [docs/permissions.md](docs/permissions.md).
+
+```bash
+gcloud auth application-default login
+uv run secassess scan gcp --org 123456789012 --allowed-domain example.com \
+    --format markdown --output report.md
+uv run secassess scan gcp --folder 456 --exclude-project 'sandbox-*' --format sarif --output scan.sarif
+uv run secassess scan gcp --project my-project --check gcp.network.no_ssh_from_internet --fail-on HIGH
+```
+
+| Option | Purpose |
+|--------|---------|
+| `--org`, `--folder`, `--project` | Scope (at least one; folder and project are repeatable) |
+| `--exclude-project GLOB` | Skip matching project ids |
+| `--allowed-domain` | Corporate domains for `gcp.iam.no_consumer_accounts` |
+| `--check`, `--exclude-check`, `--min-severity` | Select checks |
+| `--format {json,markdown,csv,sarif}`, `--output` | Report format (default markdown) and destination (default stdout) |
+| `--fail-on SEVERITY` | Exit 1 if any `FAIL` at or above this severity (default `never`) |
+| `--quota-project` | Project billed for API quota (needed with user credentials for some APIs) |
+
+A one-line status summary is written to stderr. Exit codes: `0` ok, `1` failures at `--fail-on`, `2` usage or setup error.
 
 ## Quality gate
 
 All must pass before a change is committed:
 
 ```bash
+uv sync --all-extras
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
