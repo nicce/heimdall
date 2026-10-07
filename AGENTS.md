@@ -76,7 +76,8 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 
 ## Conventions
 
-- **Python** ≥ 3.11, packaged with `pyproject.toml`. Type hints everywhere; dataclasses or Pydantic models for data structures.
+- **Python** ≥ 3.11 (dev env pinned to 3.11 via `.python-version`), packaged with `pyproject.toml` and managed with **uv** (`uv add` / `uv add --dev` for dependencies; commit `uv.lock`). Type hints everywhere; frozen standard-library dataclasses for data structures. The core has no runtime dependencies; provider SDKs are added only by the provider modules that need them.
+- **Core API** (`secassess.core`, spec [0001](specs/0001-core-scaffold.md)): subclass `Check`, set `metadata = CheckMetadata(...)`, implement `run(context)` yielding findings via `self.passed/failed/warn/manual(...)`, and decorate with `@register`. Get API clients with `context.client("name")`; raise `SkipCheck("reason")` when not applicable. Don't catch broad exceptions inside checks just to report errors – the `Runner` converts them to `ERROR` findings.
 - **Tooling**: `ruff` (lint + format), `mypy` (strict where practical), `pytest` (+ `pytest-mock`/`responses`). All must pass before committing – see [Development workflow](#development-workflow).
 - **Tests**: every check has unit tests covering PASS, FAIL, and ERROR/permission-denied paths using recorded/mocked API responses. Tests must not call live cloud or GitHub APIs.
 - **Naming**: check IDs are stable and namespaced, e.g. `gcp.iam.no_primitive_roles`, `gke.workload_identity_enabled`, `github.actions.actions_pinned_by_sha`.
@@ -99,10 +100,11 @@ Every change follows this loop. A change is **not done** until all steps pass.
 4. **Verify** – run the full quality gate locally. **All must pass with zero errors**:
 
    ```bash
-   ruff check .            # lint
-   ruff format --check .   # formatting
-   mypy src                # type checking
-   pytest                  # tests
+   uv sync                       # ensure env is up to date
+   uv run ruff check .           # lint
+   uv run ruff format --check .  # formatting
+   uv run mypy                   # strict type checking (src + tests)
+   uv run pytest                 # tests
    ```
 
    - Never commit with failing tests, lint, format, or type errors.
@@ -167,7 +169,7 @@ build(deps): add google-cloud-asset client
 ## Roadmap
 
 1. ✅ Define project context (`AGENTS.md`).
-2. Scaffold package, tooling, core models (Check, Finding, Registry, Runner), and reporters.
+2. ✅ Scaffold package, tooling, core models (Check, Finding, Registry, Runner), and reporters.
 3. Manual-check documentation for all three scopes.
 4. GCP Foundation checks (CIS GCP sections 1–7).
 5. GKE / workload checks (CIS GKE + hardening guide).

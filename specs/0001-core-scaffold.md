@@ -1,6 +1,6 @@
 # 0001 – Core scaffold: package, tooling, core models and reporters
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-07
 - **Related**: AGENTS.md roadmap step 2
 
@@ -104,13 +104,13 @@ Decisions:
 
 ## Acceptance criteria
 
-- [ ] All `MUST` requirements have at least one test referencing their ID.
-- [ ] Quality gate passes (lint, format, type check, tests).
-- [ ] README and AGENTS.md updated with setup and quality-gate commands.
+- [x] All `MUST` requirements have at least one test referencing their ID.
+- [x] Quality gate passes (lint, format, type check, tests).
+- [x] README and AGENTS.md updated with setup and quality-gate commands.
 
 ## Test plan
 
-Unit tests under `tests/` mirroring `src/`: dummy checks registered in isolated `Registry` instances; runner tests with checks that pass, fail, raise, skip, yield nothing, or yield wrong ids; reporter tests parse JSON/CSV/SARIF output and assert Markdown structure; CLI tests call `main(argv)` and capture stdout.
+Unit tests under `tests/` mirroring `src/`: dummy checks registered in isolated `Registry` instances; runner tests with checks that pass, fail, raise, skip, yield nothing, or yield wrong ids; reporter tests parse JSON/CSV/SARIF output and assert Markdown structure; CLI tests call `main(argv)` and capture stdout. Packaging tests inspect installed distribution metadata. REQ-0001-02 is verified by running the quality gate itself rather than by a unit test.
 
 ## Open questions
 
