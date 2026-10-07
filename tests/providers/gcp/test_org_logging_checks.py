@@ -45,7 +45,7 @@ def test_essential_contacts() -> None:
     )
     findings = run_check(EssentialContacts, make_env(api, projects=()))
     assert statuses(findings) == [Status.FAIL]
-    assert findings[0].evidence["missing"] == ["SUSPENSION", "TECHNICAL_INCIDENTS"]
+    assert findings[0].evidence["missing"] == ["SUSPENSION"]
 
     api.set("list_essential_contacts", ORG, value=[{"notificationCategorySubscriptions": ["ALL"]}])
     assert statuses(run_check(EssentialContacts, make_env(api, projects=()))) == [Status.PASS]

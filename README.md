@@ -8,7 +8,7 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 
 - Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF) and a minimal CLI.
 - Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
-- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `secassess scan gcp` with 26 automated checks for CIS GCP Foundation v3.0.0 §1–3 and an organisation policy baseline. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
+- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `secassess scan gcp` with 26 automated checks for CIS GCP Foundation v5.0.0 §1–3 and an organisation policy baseline. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
 
 ## Getting started
 

@@ -12,7 +12,7 @@ from secassess.providers.gcp.environment import GcpEnvironment, Project
 from secassess.providers.gcp.errors import ApiDisabledError, GcpApiError
 
 CIS_GCP_URL = "https://www.cisecurity.org/benchmark/google_cloud_computing_platform"
-CIS_GCP_VERSION = "3.0.0"
+CIS_GCP_VERSION = "5.0.0"
 PROVIDER = "gcp"
 SCOPE = "foundation"
 NINETY_DAYS_SECONDS = 90 * 24 * 3600

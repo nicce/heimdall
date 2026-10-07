@@ -147,7 +147,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.oidc_to_gcp` – GitHub OIDC federation to GCP is tightly scoped
 
 - **Severity**: CRITICAL
-- **References**: Google Cloud – best practices for Workload Identity Federation (deployment pipelines); GitHub Docs – configuring OpenID Connect in Google Cloud Platform; CIS GCP v3.0.0 §1
+- **References**: Google Cloud – best practices for Workload Identity Federation (deployment pipelines); GitHub Docs – configuring OpenID Connect in Google Cloud Platform; CIS GCP v5.0.0 §1
 - **Why it matters**: A workload identity provider that trusts all of `token.actions.githubusercontent.com` without attribute conditions lets **any** GitHub repository, including an attacker's, impersonate your deployment service accounts.
 - **How to verify**:
   - `gcloud iam workload-identity-pools providers describe PROVIDER --workload-identity-pool=POOL --location=global --project=PROJECT_ID --format="yaml(attributeMapping,attributeCondition)"`.

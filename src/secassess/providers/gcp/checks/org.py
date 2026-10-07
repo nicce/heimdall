@@ -9,9 +9,7 @@ from secassess.core import CheckMetadata, Finding, Reference, ScanContext, Sever
 from secassess.providers.gcp.api import Json
 from secassess.providers.gcp.checks.base import PROVIDER, SCOPE, GcpCheck, cis
 
-REQUIRED_CONTACT_CATEGORIES = frozenset(
-    {"LEGAL", "SECURITY", "SUSPENSION", "TECHNICAL", "TECHNICAL_INCIDENTS"}
-)
+REQUIRED_CONTACT_CATEGORIES = frozenset({"LEGAL", "SECURITY", "SUSPENSION", "TECHNICAL"})
 
 BOOLEAN_CONSTRAINTS = (
     "iam.disableServiceAccountKeyCreation",
@@ -74,7 +72,7 @@ class EssentialContacts(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.MEDIUM,
-        references=cis("1.16"),
+        references=cis("1.17"),
         remediation="Add essential contacts covering each required notification category.",
     )
 

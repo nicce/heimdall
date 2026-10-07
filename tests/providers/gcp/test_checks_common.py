@@ -12,32 +12,32 @@ from tests.providers.gcp.fake import FakeGcpApi, api_with_projects, make_env, ru
 H, M, L = Severity.HIGH, Severity.MEDIUM, Severity.LOW
 
 EXPECTED: dict[str, tuple[Severity, tuple[str, ...]]] = {
-    "gcp.iam.no_consumer_accounts": (H, ("1.1",)),
-    "gcp.iam.no_user_managed_sa_keys": (H, ("1.4",)),
-    "gcp.iam.sa_no_admin_roles": (H, ("1.5",)),
-    "gcp.iam.no_project_level_sa_impersonation": (H, ("1.6",)),
-    "gcp.iam.sa_key_rotation": (M, ("1.7",)),
-    "gcp.iam.sa_separation_of_duties": (M, ("1.8",)),
-    "gcp.kms.no_public_keys": (H, ("1.9",)),
-    "gcp.kms.key_rotation": (M, ("1.10",)),
-    "gcp.kms.separation_of_duties": (M, ("1.11",)),
-    "gcp.apikeys.application_restrictions": (M, ("1.13",)),
-    "gcp.apikeys.api_restrictions": (M, ("1.14",)),
-    "gcp.apikeys.rotation": (L, ("1.15",)),
-    "gcp.org.essential_contacts": (M, ("1.16",)),
+    "gcp.iam.no_consumer_accounts": (H, ("1.2",)),
+    "gcp.iam.no_user_managed_sa_keys": (H, ("1.5",)),
+    "gcp.iam.sa_no_admin_roles": (H, ("1.6",)),
+    "gcp.iam.no_project_level_sa_impersonation": (H, ("1.7",)),
+    "gcp.iam.sa_key_rotation": (M, ("1.8",)),
+    "gcp.iam.sa_separation_of_duties": (M, ("1.9",)),
+    "gcp.kms.no_public_keys": (H, ("1.10",)),
+    "gcp.kms.key_rotation": (M, ("1.11",)),
+    "gcp.kms.separation_of_duties": (M, ("1.12",)),
+    "gcp.apikeys.application_restrictions": (M, ("1.14",)),
+    "gcp.apikeys.api_restrictions": (M, ("1.15",)),
+    "gcp.apikeys.rotation": (L, ("1.16",)),
+    "gcp.org.essential_contacts": (M, ("1.17",)),
     "gcp.orgpolicy.baseline": (M, ()),
     "gcp.logging.audit_logs_all_services": (M, ("2.1",)),
-    "gcp.logging.sink_all_logs": (H, ("2.2",)),
-    "gcp.logging.sink_retention_locked": (M, ("2.3",)),
-    "gcp.network.dns_logging": (L, ("2.12",)),
-    "gcp.logging.asset_inventory_enabled": (L, ("2.13",)),
+    "gcp.logging.sink_all_logs": (H, ("2.3",)),
+    "gcp.logging.sink_retention_locked": (M, ("2.4",)),
+    "gcp.network.dns_logging": (L, ("2.13",)),
+    "gcp.logging.asset_inventory_enabled": (L, ("2.14",)),
     "gcp.network.no_default_network": (M, ("3.1",)),
     "gcp.network.no_legacy_networks": (M, ("3.2",)),
     "gcp.dns.dnssec_enabled": (M, ("3.3",)),
     "gcp.dns.dnssec_no_rsasha1": (M, ("3.4", "3.5")),
     "gcp.network.no_ssh_from_internet": (H, ("3.6",)),
     "gcp.network.no_rdp_from_internet": (H, ("3.7",)),
-    "gcp.network.subnet_flow_logs": (M, ("3.8",)),
+    "gcp.network.subnet_flow_logs": (M, ("3.10",)),
 }
 
 GCP_CHECKS = default_registry.select(providers=["gcp"])
@@ -57,7 +57,7 @@ def test_registered_checks_match_spec_table() -> None:
         assert (meta.provider, meta.scope, meta.severity) == ("gcp", "foundation", severity)
         cis_refs = tuple(r.control_id for r in meta.references if r.framework == "CIS GCP")
         assert cis_refs == cis_ids, check_id
-        assert all(r.version == "3.0.0" for r in meta.references if r.framework == "CIS GCP")
+        assert all(r.version == "5.0.0" for r in meta.references if r.framework == "CIS GCP")
         assert meta.references, check_id
         assert meta.remediation, check_id
 

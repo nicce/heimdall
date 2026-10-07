@@ -57,7 +57,7 @@ class DnsLogging(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.LOW,
-        references=cis("2.12"),
+        references=cis("2.13"),
         remediation="Create or update a DNS server policy with logging enabled for the network.",
     )
 
@@ -211,6 +211,8 @@ def flow_log_gaps(subnet: Json) -> list[str]:
         gaps.append(f"flowSampling={config.get('flowSampling', 0.5)}")
     if config.get("metadata", "INCLUDE_ALL_METADATA") != "INCLUDE_ALL_METADATA":
         gaps.append(f"metadata={config['metadata']}")
+    if config.get("filterExpr"):
+        gaps.append("filterExpr set")
     return gaps
 
 
@@ -221,12 +223,12 @@ class SubnetFlowLogs(GcpCheck):
         title="VPC flow logs are enabled on every subnet",
         description=(
             "Private subnets must have flow logs enabled, ideally with a 5 s interval, "
-            "100 % sampling and all metadata."
+            "100 % sampling, all metadata and no filter expression."
         ),
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.MEDIUM,
-        references=cis("3.8"),
+        references=cis("3.10"),
         remediation=(
             "Enable flow logs with aggregationInterval INTERVAL_5_SEC, flowSampling 1.0 "
             "and metadata INCLUDE_ALL_METADATA."

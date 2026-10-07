@@ -77,7 +77,7 @@ class SinkAllLogs(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.HIGH,
-        references=cis("2.2"),
+        references=cis("2.3"),
         remediation="Create an aggregated organisation sink with includeChildren and no filter.",
     )
 
@@ -130,7 +130,7 @@ class SinkRetentionLocked(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.MEDIUM,
-        references=cis("2.3"),
+        references=cis("2.4"),
         remediation="Configure and lock a retention policy on the destination bucket.",
     )
 
@@ -171,7 +171,7 @@ class AssetInventoryEnabled(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.LOW,
-        references=cis("2.13"),
+        references=cis("2.14"),
         remediation="Enable cloudasset.googleapis.com.",
     )
 

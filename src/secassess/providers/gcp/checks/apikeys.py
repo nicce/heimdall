@@ -64,7 +64,7 @@ class ApiKeyApplicationRestrictions(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.MEDIUM,
-        references=cis("1.13"),
+        references=cis("1.14"),
         remediation="Add specific application restrictions to the key.",
     )
 
@@ -96,7 +96,7 @@ class ApiKeyApiRestrictions(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.MEDIUM,
-        references=cis("1.14"),
+        references=cis("1.15"),
         remediation="Restrict the key to only the APIs the application calls.",
     )
 
@@ -130,7 +130,7 @@ class ApiKeyRotation(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.LOW,
-        references=cis("1.15"),
+        references=cis("1.16"),
         remediation="Create a replacement key, update clients, then delete the old key.",
     )
 

@@ -38,7 +38,7 @@ def make_metadata(
         provider=provider,
         scope=scope,
         severity=severity,
-        references=(Reference("CIS GCP", "1.4", version="3.0.0", url="https://example.test/cis"),),
+        references=(Reference("CIS GCP", "1.4", version="5.0.0", url="https://example.test/cis"),),
         remediation="Fix it.",
     )
 

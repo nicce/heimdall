@@ -156,6 +156,7 @@ def test_subnet_flow_logs() -> None:
                 },
             ),
             _subnet("full", purpose="PRIVATE", logConfig=full),
+            _subnet("filtered", purpose="PRIVATE", logConfig={**full, "filterExpr": "true"}),
             _subnet("proxy", purpose="REGIONAL_MANAGED_PROXY"),
         ],
     )
@@ -165,7 +166,9 @@ def test_subnet_flow_logs() -> None:
         "legacy-on": Status.PASS,
         "partial": Status.WARN,
         "full": Status.PASS,
+        "filtered": Status.WARN,
     }
+    assert "filterExpr set" in findings["filtered"].message
     assert findings["off"].resource == "projects/p1/regions/europe-north1/subnetworks/off"
     for gap in ("flowSampling=0.5", "INTERVAL_1_MIN", "EXCLUDE_ALL_METADATA"):
         assert gap in findings["partial"].message

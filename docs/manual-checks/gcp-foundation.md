@@ -2,7 +2,7 @@
 
 Covers the organisation-level foundation: resource hierarchy, identity, privileged access, networking, org policies, logging and detection, key management, incident response, billing, and how the landing zone itself is changed.
 
-**Benchmark versions**: CIS Google Cloud Platform Foundation Benchmark v3.0.0; Google Cloud enterprise foundations blueprint (current version at review time). Confirm control IDs against the benchmark version you are assessing.
+**Benchmark versions**: CIS Google Cloud Platform Foundation Benchmark v5.0.0; Google Cloud enterprise foundations blueprint (current version at review time). Confirm control IDs against the benchmark version you are assessing.
 
 Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY_ID`.
 
@@ -11,7 +11,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.resource_hierarchy` – Resource hierarchy reflects trust boundaries
 
 - **Severity**: HIGH
-- **References**: Google Cloud enterprise foundations blueprint – resource hierarchy; Google Cloud Architecture Framework – security pillar
+- **References**: CIS GCP v5.0.0 1.1.3 (folders structured by environment and sensitivity); Google Cloud enterprise foundations blueprint – resource hierarchy; Google Cloud Architecture Framework – security pillar
 - **Why it matters**: Folders are where IAM, org policies and VPC Service Controls are inherited. A hierarchy that doesn't follow trust boundaries leads to over-broad inherited access and inconsistent guardrails.
 - **How to verify**:
   - `gcloud resource-manager folders list --organization=ORG_ID` (repeat with `--folder=FOLDER_ID` for nested folders).
@@ -23,7 +23,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.environment_separation` – Production is isolated from non-production
 
 - **Severity**: HIGH
-- **References**: Google Cloud enterprise foundations blueprint – environments and networking; CIS GCP v3.0.0 §1
+- **References**: Google Cloud enterprise foundations blueprint – environments and networking; CIS GCP v5.0.0 §1
 - **Why it matters**: Shared projects, networks or identities between environments let a compromise of a less-protected environment spread into production.
 - **How to verify**:
   - Map projects, Shared VPC host projects and service accounts to environments.
@@ -51,7 +51,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.corporate_identities` – Only managed corporate identities are used
 
 - **Severity**: HIGH
-- **References**: CIS GCP v3.0.0 1.1 (corporate login credentials); org policy `iam.allowedPolicyMemberDomains`
+- **References**: CIS GCP v5.0.0 1.2 (corporate login credentials); org policy `iam.allowedPolicyMemberDomains`
 - **Why it matters**: Personal Gmail or unmanaged accounts can't be governed (no MFA enforcement, no offboarding) and stay active after people leave.
 - **How to verify**:
   - `gcloud asset search-all-iam-policies --scope=organizations/ORG_ID --query="policy:gmail.com"`.
@@ -63,7 +63,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.mfa_enforcement` – MFA is enforced for all users and hardware keys for admins
 
 - **Severity**: CRITICAL
-- **References**: CIS GCP v3.0.0 1.2 (MFA for non-service accounts), 1.3 (security key enforcement for admin accounts); Google Cloud – best practices for super administrator accounts
+- **References**: CIS GCP v5.0.0 1.3 (MFA for non-service accounts), 1.4 (security key enforcement for admin accounts); Google Cloud – best practices for super administrator accounts
 - **Why it matters**: Stolen passwords are the most common way into cloud environments. Phishing-resistant MFA for privileged users removes most of that risk.
 - **How to verify**:
   - Admin console → Security → Authentication → 2-step verification: enforcement per OU and group.
@@ -75,7 +75,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.super_admin_accounts` – Super admin accounts are minimal and protected
 
 - **Severity**: CRITICAL
-- **References**: Google Cloud – best practices for super administrator accounts; Google Cloud enterprise foundations blueprint – identity
+- **References**: CIS GCP v5.0.0 1.1.1 (super admin email not tied to a single user), 1.1.2 (super admin not used for Google Cloud administration); Google Cloud – best practices for super administrator accounts; Google Cloud enterprise foundations blueprint – identity
 - **Why it matters**: Cloud Identity super admins can take over the whole organisation, including granting themselves any IAM role.
 - **How to verify**:
   - Admin console → Account → Admin roles → Super Admin → assigned users.
@@ -86,7 +86,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.iam_role_design` – Access is granted to groups with least-privilege roles
 
 - **Severity**: HIGH
-- **References**: CIS GCP v3.0.0 §1; Google Cloud – IAM best practices (use groups, avoid basic roles)
+- **References**: CIS GCP v5.0.0 §1; Google Cloud – IAM best practices (use groups, avoid basic roles)
 - **Why it matters**: Bindings to individual users and broad roles grow unchecked, can't be reviewed, and are hard to revoke.
 - **How to verify**:
   - `gcloud asset search-all-iam-policies --scope=organizations/ORG_ID --query="memberTypes:user"` to find bindings to individual users.
@@ -99,7 +99,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.separation_of_duties` – Separation of duties for IAM, service accounts and KMS
 
 - **Severity**: HIGH
-- **References**: CIS GCP v3.0.0 1.8 (service account roles), 1.11 (KMS roles)
+- **References**: CIS GCP v5.0.0 1.9 (service account roles), 1.12 (KMS roles)
 - **Why it matters**: A principal that can both administer and use a service account or key can escalate privileges or decrypt data without oversight.
 - **How to verify**:
   - Find principals holding both `roles/iam.serviceAccountAdmin` and `roles/iam.serviceAccountUser`: `gcloud asset search-all-iam-policies --scope=organizations/ORG_ID --query="policy:(roles/iam.serviceAccountAdmin OR roles/iam.serviceAccountUser)"`.
@@ -111,7 +111,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.access_reviews` – Access is reviewed periodically and on role change
 
 - **Severity**: MEDIUM
-- **References**: Google Cloud Architecture Framework – security pillar (identity and access); CIS GCP v3.0.0 §1
+- **References**: Google Cloud Architecture Framework – security pillar (identity and access); CIS GCP v5.0.0 §1
 - **Why it matters**: Access builds up over time. Without recertification, leavers and people who change roles keep privileged access.
 - **How to verify**:
   - Ask for the access review procedure, its frequency and the last completed review.
@@ -134,7 +134,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.service_account_governance` – Service accounts have owners and no long-lived keys
 
 - **Severity**: HIGH
-- **References**: CIS GCP v3.0.0 1.4–1.7 (service account keys and privileges); org policy `iam.disableServiceAccountKeyCreation`; Google Cloud – best practices for using service accounts
+- **References**: CIS GCP v5.0.0 1.5–1.8 (service account keys and privileges); org policy `iam.disableServiceAccountKeyCreation`; Google Cloud – best practices for using service accounts
 - **Why it matters**: Service account keys are long-lived credentials that leak easily. Ownerless service accounts with broad roles are a common route for privilege escalation.
 - **How to verify**:
   - `gcloud org-policies describe iam.disableServiceAccountKeyCreation --organization=ORG_ID`.
@@ -148,7 +148,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.org_policy_baseline` – Organisation policy baseline is defined and exceptions are controlled
 
 - **Severity**: HIGH
-- **References**: Google Cloud enterprise foundations blueprint – organisation policies; CIS GCP v3.0.0 §1, §3, §4, §5, §6
+- **References**: Google Cloud enterprise foundations blueprint – organisation policies; CIS GCP v5.0.0 1.1.4 (centralised organisation policy constraints), §1, §3, §4, §5, §6
 - **Why it matters**: Org policies are preventive guardrails across every project. Without a baseline and an exception process, insecure configurations can be created again after they are fixed.
 - **How to verify**:
   - `gcloud org-policies list --organization=ORG_ID` and for selected folders `gcloud org-policies list --folder=FOLDER_ID`.
@@ -162,7 +162,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.network_topology` – Network topology and segmentation match intent
 
 - **Severity**: HIGH
-- **References**: CIS GCP v3.0.0 §3; Google Cloud enterprise foundations blueprint – networking
+- **References**: CIS GCP v5.0.0 §3; Google Cloud enterprise foundations blueprint – networking
 - **Why it matters**: Flat networks, unmanaged peering and uncontrolled egress let attackers move laterally and exfiltrate data. Automated rule checks can't tell whether a path is intended.
 - **How to verify**:
   - Get the network diagram (Shared VPC hosts, hub-and-spoke, VPC peering, Cloud Interconnect/VPN, NAT).
@@ -175,7 +175,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.vpc_service_controls` – VPC Service Controls protect sensitive data services
 
 - **Severity**: HIGH
-- **References**: Google Cloud – VPC Service Controls best practices; Google Cloud enterprise foundations blueprint – VPC Service Controls
+- **References**: CIS GCP v5.0.0 3.8 (VPC Service Controls for supported services); Google Cloud – VPC Service Controls best practices; Google Cloud enterprise foundations blueprint – VPC Service Controls
 - **Why it matters**: IAM alone doesn't stop data being exfiltrated with stolen credentials from outside the trusted network. Service perimeters add a context-based boundary around APIs such as Cloud Storage and BigQuery.
 - **How to verify**:
   - `gcloud access-context-manager policies list --organization=ORG_ID`.
@@ -189,7 +189,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.logging_architecture` – Centralised, tamper-resistant audit logging
 
 - **Severity**: HIGH
-- **References**: CIS GCP v3.0.0 §2 (audit logging, log sinks, retention with bucket lock); Google Cloud enterprise foundations blueprint – logging
+- **References**: CIS GCP v5.0.0 §2 (audit logging, log sinks, retention with bucket lock); Google Cloud enterprise foundations blueprint – logging
 - **Why it matters**: Logs held only in the projects they describe can be deleted by whoever compromises the project. Without enough retention and coverage, investigations fail.
 - **How to verify**:
   - `gcloud logging sinks list --organization=ORG_ID` and confirm an aggregated sink with `includeChildren: true`.
@@ -202,7 +202,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.threat_detection` – Threat detection is enabled and findings are triaged
 
 - **Severity**: HIGH
-- **References**: Google Cloud – Security Command Center; CIS GCP v3.0.0 §2 (log metric alerts); Google Cloud Architecture Framework – security operations
+- **References**: Google Cloud – Security Command Center; CIS GCP v5.0.0 2.5–2.12 (log metric filters and alerts); Google Cloud Architecture Framework – security operations
 - **Why it matters**: Detection only helps if findings reach someone who acts on them. Unowned findings and alerts give a false sense of security.
 - **How to verify**:
   - Console → Security Command Center → Settings: tier (Standard/Premium/Enterprise) and services enabled at org level (Security Health Analytics, Event Threat Detection, Container Threat Detection).
@@ -214,7 +214,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.incident_response` – Cloud incident response is prepared and exercised
 
 - **Severity**: HIGH
-- **References**: CIS GCP v3.0.0 1.16 (Essential Contacts); Google Cloud – data incident response process; Google Cloud Architecture Framework – security operations
+- **References**: CIS GCP v5.0.0 1.17 (Essential Contacts); Google Cloud – data incident response process; Google Cloud Architecture Framework – security operations
 - **Why it matters**: Cloud incidents need specific playbooks (for example compromised service accounts, leaked keys, crypto-mining) and pre-arranged access for forensics. Without them, response is slow and destructive.
 - **How to verify**:
   - `gcloud essential-contacts list --organization=ORG_ID` covering security, technical and legal categories.
@@ -225,7 +225,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.access_transparency` – Provider access is visible and, where required, approved
 
 - **Severity**: MEDIUM
-- **References**: CIS GCP v3.0.0 §2 (Access Transparency, Access Approval); Google Cloud – Access Transparency
+- **References**: CIS GCP v5.0.0 2.15 (Access Transparency), 2.16 (Access Approval); Google Cloud – Access Transparency
 - **Why it matters**: Regulated workloads may need visibility into, and approval of, Google personnel accessing customer content.
 - **How to verify**:
   - Console → IAM & Admin → Settings → Access Transparency (organisation level).
@@ -239,7 +239,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.key_management` – Encryption key strategy is defined
 
 - **Severity**: MEDIUM
-- **References**: CIS GCP v3.0.0 1.9–1.11 (KMS access, rotation, separation of duties); Google Cloud – Cloud KMS best practices
+- **References**: CIS GCP v5.0.0 1.10–1.12 (KMS access, rotation, separation of duties); Google Cloud – Cloud KMS best practices
 - **Why it matters**: CMEK helps only if key location, access and lifecycle are controlled separately from the data. Poorly structured keys can't be rotated or revoked safely.
 - **How to verify**:
   - Ask which data classifications require CMEK, Cloud HSM or Cloud EKM.

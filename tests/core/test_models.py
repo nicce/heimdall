@@ -33,14 +33,14 @@ def test_status_members() -> None:
 
 def test_reference_fields_and_str() -> None:
     """REQ-0001-12"""
-    ref = Reference("CIS GCP", "1.4", version="3.0.0", url="https://example.test")
+    ref = Reference("CIS GCP", "1.4", version="5.0.0", url="https://example.test")
     assert (ref.framework, ref.control_id, ref.version, ref.url) == (
         "CIS GCP",
         "1.4",
-        "3.0.0",
+        "5.0.0",
         "https://example.test",
     )
-    assert str(ref) == "CIS GCP v3.0.0 1.4"
+    assert str(ref) == "CIS GCP v5.0.0 1.4"
     assert str(Reference("GCP-BP", "iam-1")) == "GCP-BP iam-1"
 
 

@@ -157,7 +157,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.data_protection` – Application data is classified, encrypted and backed up
 
 - **Severity**: HIGH
-- **References**: CIS GCP v3.0.0 §5 (Cloud Storage), §6 (Cloud SQL); Google Cloud – Backup for GKE; Google Cloud Architecture Framework – data security
+- **References**: CIS GCP v5.0.0 §5 (Cloud Storage), §6 (Cloud SQL); Google Cloud – Backup for GKE; Google Cloud Architecture Framework – data security
 - **Why it matters**: Applications on GKE usually store data in Cloud SQL, Cloud Storage, persistent disks or BigQuery. Misclassified or publicly reachable data stores, or missing backups, lead to breaches or data loss.
 - **How to verify**:
   - Ask each application owner for the data classification and data flow diagram (stores, external integrations).

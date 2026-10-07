@@ -50,7 +50,7 @@ class NoConsumerAccounts(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.HIGH,
-        references=cis("1.1"),
+        references=cis("1.2"),
         remediation=(
             "Remove the binding and grant access to a managed identity. Enforce the "
             "iam.allowedPolicyMemberDomains organisation policy."
@@ -92,7 +92,7 @@ class NoUserManagedSaKeys(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.HIGH,
-        references=cis("1.4"),
+        references=cis("1.5"),
         remediation=(
             "Delete the key and use workload identity federation, attached service "
             "accounts or impersonation instead."
@@ -128,7 +128,7 @@ class SaNoAdminRoles(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.HIGH,
-        references=cis("1.5"),
+        references=cis("1.6"),
         remediation="Replace the binding with narrowly scoped predefined or custom roles.",
     )
 
@@ -167,7 +167,7 @@ class NoProjectLevelSaImpersonation(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.HIGH,
-        references=cis("1.6"),
+        references=cis("1.7"),
         remediation="Grant these roles on individual service accounts instead.",
     )
 
@@ -199,7 +199,7 @@ class SaKeyRotation(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.MEDIUM,
-        references=cis("1.7"),
+        references=cis("1.8"),
         remediation="Create a new key, roll it out, then delete the old key.",
     )
 
@@ -237,7 +237,7 @@ class SaSeparationOfDuties(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.MEDIUM,
-        references=cis("1.8"),
+        references=cis("1.9"),
         remediation="Split the two roles between different principals.",
     )
 

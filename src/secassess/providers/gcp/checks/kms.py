@@ -35,7 +35,7 @@ class KmsNoPublicKeys(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.HIGH,
-        references=cis("1.9"),
+        references=cis("1.10"),
         remediation="Remove allUsers and allAuthenticatedUsers from the key's IAM policy.",
     )
 
@@ -76,7 +76,7 @@ class KmsKeyRotation(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.MEDIUM,
-        references=cis("1.10"),
+        references=cis("1.11"),
         remediation="Set a rotation period of 90 days or less and a next rotation time.",
     )
 
@@ -120,7 +120,7 @@ class KmsSeparationOfDuties(GcpCheck):
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.MEDIUM,
-        references=cis("1.11"),
+        references=cis("1.12"),
         remediation="Split key administration and key usage between different principals.",
     )
 
