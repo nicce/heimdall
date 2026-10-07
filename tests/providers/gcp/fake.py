@@ -113,6 +113,57 @@ class FakeGcpApi:
     def list_dns_policies(self, project_id: str) -> list[Json]:
         return self._many("list_dns_policies", project_id)
 
+    def list_log_metrics(self, project_id: str) -> list[Json]:
+        return self._many("list_log_metrics", project_id)
+
+    def list_alert_policies(self, project_id: str) -> list[Json]:
+        return self._many("list_alert_policies", project_id)
+
+    def list_instances(self, project_id: str) -> list[Json]:
+        return self._many("list_instances", project_id)
+
+    def list_backend_services(self, project_id: str) -> list[Json]:
+        return self._many("list_backend_services", project_id)
+
+    def list_target_https_proxies(self, project_id: str) -> list[Json]:
+        return self._many("list_target_https_proxies", project_id)
+
+    def list_target_ssl_proxies(self, project_id: str) -> list[Json]:
+        return self._many("list_target_ssl_proxies", project_id)
+
+    def list_ssl_policies(self, project_id: str) -> list[Json]:
+        return self._many("list_ssl_policies", project_id)
+
+    def list_regions(self, project_id: str) -> list[Json]:
+        return self._many("list_regions", project_id)
+
+    def list_buckets(self, project_id: str) -> list[Json]:
+        return self._many("list_buckets", project_id)
+
+    def list_sql_instances(self, project_id: str) -> list[Json]:
+        return self._many("list_sql_instances", project_id)
+
+    def list_datasets(self, project_id: str) -> list[Json]:
+        return self._many("list_datasets", project_id)
+
+    def get_compute_project(self, project_id: str) -> Json:
+        return self._one("get_compute_project", project_id)
+
+    def get_bucket_iam_policy(self, bucket: str) -> Json:
+        return self._one("get_bucket_iam_policy", bucket)
+
+    def get_dataset(self, project_id: str, dataset_id: str) -> Json:
+        return self._one("get_dataset", project_id, dataset_id)
+
+    def list_tables(self, project_id: str, dataset_id: str) -> list[Json]:
+        return self._many("list_tables", project_id, dataset_id)
+
+    def get_table(self, project_id: str, dataset_id: str, table_id: str) -> Json:
+        return self._one("get_table", project_id, dataset_id, table_id)
+
+    def list_dataproc_clusters(self, project_id: str, region: str) -> list[Json]:
+        return self._many("list_dataproc_clusters", project_id, region)
+
 
 def project_json(project_id: str, number: str = "1", parent: str = "organizations/9") -> Json:
     return {

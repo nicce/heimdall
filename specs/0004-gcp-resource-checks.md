@@ -1,6 +1,6 @@
 # 0004 – GCP remaining CIS checks (CIS GCP §1–§8)
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-07
 - **Related**: AGENTS.md roadmap step 4; specs [0002](0002-manual-check-docs.md), [0003](0003-gcp-foundation-checks.md); CIS Google Cloud Platform Foundation Benchmark v5.0.0
 
@@ -204,9 +204,9 @@ APIs: `monitoring.googleapis.com`, `storage.googleapis.com`, `sqladmin.googleapi
 
 ## Acceptance criteria
 
-- [ ] All `MUST` requirements have at least one test referencing their ID.
-- [ ] Quality gate passes (lint, format, type check, tests).
-- [ ] README, AGENTS.md (roadmap step 4 ✅), `docs/controls.md`, `docs/permissions.md` and `docs/manual-checks/gcp-foundation.md` updated.
+- [x] All `MUST` requirements have at least one test referencing their ID.
+- [x] Quality gate passes (lint, format, type check, tests).
+- [x] README, AGENTS.md (roadmap step 4 ✅), `docs/controls.md`, `docs/permissions.md` and `docs/manual-checks/gcp-foundation.md` updated.
 
 ## Test plan
 

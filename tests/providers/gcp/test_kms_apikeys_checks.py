@@ -8,6 +8,7 @@ from secassess.providers.gcp.checks.apikeys import (
     ApiKeyApiRestrictions,
     ApiKeyApplicationRestrictions,
     ApiKeyRotation,
+    NoApiKeys,
     app_restriction_problem,
 )
 from secassess.providers.gcp.checks.kms import (
@@ -185,3 +186,17 @@ def test_api_key_rotation_check() -> None:
     }
     assert by_key == {"old": Status.FAIL, "new": Status.PASS, "unknown": Status.WARN}
     assert statuses(run_check(ApiKeyRotation, make_env(_keys_api()))) == [Status.PASS]
+
+
+def test_no_api_keys() -> None:
+    """REQ-0004-24"""
+    api = api_with_projects("p1").set(
+        "list_api_keys",
+        "p1",
+        value=[{"name": "projects/1/locations/global/keys/k1", "displayName": "maps"}],
+    )
+    findings = run_check(NoApiKeys, make_env(api))
+    assert [(f.resource, f.status) for f in findings] == [
+        ("projects/1/locations/global/keys/k1", Status.FAIL)
+    ]
+    assert statuses(run_check(NoApiKeys, make_env(api_with_projects("p1")))) == [Status.PASS]

@@ -66,6 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         help="Domain allowed for IAM members (repeatable)",
     )
+    gcp.add_argument(
+        "--monitoring-project",
+        metavar="PROJECT",
+        help="Central project holding log-based metrics and alert policies (CIS 2.5-2.12)",
+    )
     _add_output_arguments(gcp)
     gcp.add_argument("--quota-project", help="Project billed for API quota")
     return parser
@@ -133,6 +138,7 @@ def _scan_gcp(
         projects=args.project,
         exclude_projects=args.exclude_project,
         allowed_domains=args.allowed_domain,
+        monitoring_project=args.monitoring_project,
     )
     targets = {
         "org": args.org,
@@ -140,6 +146,7 @@ def _scan_gcp(
         "projects": args.project,
         "exclude_projects": args.exclude_project,
         "allowed_domains": args.allowed_domain,
+        "monitoring_project": args.monitoring_project,
     }
     result = Runner().run(checks, ScanContext(targets=targets, clients={"gcp": env}))
 

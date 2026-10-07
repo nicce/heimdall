@@ -184,6 +184,31 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 - **Expected state**: Projects with sensitive data are in enforced perimeters that restrict the relevant services. Ingress and egress rules are minimal and documented. Dry-run violations are monitored.
 - **Evidence to collect**: Perimeter configuration export, list of protected projects and services, violation monitoring setup.
 
+### `manual.gcp.foundation.private_google_api_access` – Google APIs are reached through Private Service Connect
+
+- **Severity**: MEDIUM
+- **References**: CIS GCP v5.0.0 3.9 (Private Service Connect for access to Google APIs); Google Cloud – Private Service Connect for Google APIs
+- **Why it matters**: Workloads that reach Google APIs over public endpoints need internet egress, and that traffic is harder to keep inside VPC Service Controls perimeters. Private Service Connect gives Google APIs a private address inside the VPC.
+- **How to verify**:
+  - `gcloud compute forwarding-rules list --global --filter="target~'all-apis|vpc-sc'" --project=HOST_PROJECT_ID` for PSC endpoints.
+  - `gcloud dns managed-zones list --project=HOST_PROJECT_ID` and look for private zones for `googleapis.com` that point at the endpoint.
+  - `gcloud compute networks subnets list --format="table(name,region,privateIpGoogleAccess)"` as a fallback signal.
+  - Ask: which workloads call Google APIs, and does any of that traffic leave through Cloud NAT or external IPs?
+- **Expected state**: Each Shared VPC or workload VPC has a PSC endpoint for Google APIs (the `vpc-sc` bundle where perimeters are used), with private DNS zones routing `*.googleapis.com` to it. Workloads do not need internet egress to reach Google APIs.
+- **Evidence to collect**: PSC forwarding rules, private DNS zone configuration, egress design.
+
+### `manual.gcp.foundation.iap_ingress` – Administrative and app ingress goes through IAP
+
+- **Severity**: MEDIUM
+- **References**: CIS GCP v5.0.0 3.12 (IAP so only Google IP addresses are allowed); Google Cloud – Identity-Aware Proxy overview
+- **Why it matters**: Firewall rules that allow broad source ranges let unauthenticated requests reach VMs and backends directly. IAP adds identity-based checks in front of SSH, RDP and web apps.
+- **How to verify**:
+  - `gcloud compute firewall-rules list --filter="direction=INGRESS AND disabled=false" --format="table(name,network,sourceRanges.list(),allowed[].map().firewall_rule().list(),targetTags.list())"`.
+  - For apps behind IAP: `gcloud iap web get-iam-policy --resource-type=backend-services --service=SERVICE --project=PROJECT_ID`.
+  - Ask: which apps and VMs are reachable from outside, and how is access authenticated?
+- **Expected state**: Ingress to VMs and backends is only allowed from IAP (`35.235.240.0/20`) and Google health checks (`130.211.0.0/22`, `35.191.0.0/16`) on the required ports. The `default-allow-*` rules are deleted. IAP access is granted to groups, not individuals.
+- **Evidence to collect**: Firewall rule export, IAP IAM policies, list of externally reachable services.
+
 ## Logging, detection & response
 
 ### `manual.gcp.foundation.logging_architecture` – Centralised, tamper-resistant audit logging
@@ -234,6 +259,17 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 - **Expected state**: Access Transparency is enabled and its logs are sent to the central log sink. Access Approval and Assured Workloads are used where requirements call for them.
 - **Evidence to collect**: Settings screenshots, Access Approval configuration, requirement mapping.
 
+### `manual.gcp.foundation.workspace_data_sharing` – Workspace or Cloud Identity admin audit logs are shared with Google Cloud
+
+- **Severity**: MEDIUM
+- **References**: CIS GCP v5.0.0 2.2 (Google Workspace/Cloud Identity data sharing for admin audit logging); Google Cloud – share data with Google Cloud services
+- **Why it matters**: Identity changes such as new super admins, 2-Step Verification changes and password resets happen in Workspace or Cloud Identity. Without data sharing, those events never reach Cloud Logging, the SIEM or log-based alerts.
+- **How to verify**:
+  - Google Admin console → Account → Account settings → Legal and compliance → Sharing options: confirm sharing with Google Cloud services is enabled.
+  - `gcloud logging read 'logName:"cloudaudit.googleapis.com" AND protoPayload.serviceName="admin.googleapis.com"' --organization=ORG_ID --limit=5` should return entries.
+- **Expected state**: Data sharing is enabled, and Workspace or Cloud Identity admin audit logs flow to the organisation's log sink and SIEM.
+- **Evidence to collect**: Admin console screenshot, sample log entries in Cloud Logging.
+
 ## Data protection & key management
 
 ### `manual.gcp.foundation.key_management` – Encryption key strategy is defined
@@ -247,6 +283,80 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
   - Check for org policies `gcp.restrictNonCmekServices` and `gcp.restrictCmekCryptoKeyProjects`.
 - **Expected state**: Keys live in dedicated KMS projects per environment, are rotated automatically (≤ 90 days for symmetric keys), and are administered by a different team than the data owners. CMEK use is required by policy where classification demands it.
 - **Evidence to collect**: Key strategy document, keyring and key inventory with rotation periods, related org policies.
+
+### `manual.gcp.foundation.secrets_management` – Secrets are kept in Secret Manager, not in configuration
+
+- **Severity**: HIGH
+- **References**: CIS GCP v5.0.0 1.18 (secrets not stored in Cloud Functions environment variables); Google Cloud – Secret Manager best practices
+- **Why it matters**: Environment variables can be read by anyone with viewer access to the function or service and end up in deployment logs and IaC state. A leaked credential there is hard to detect and rotate.
+- **How to verify**:
+  - `gcloud functions list --format="table(name,environment)"` and `gcloud functions describe FUNCTION --region=REGION --format="yaml(serviceConfig.environmentVariables,serviceConfig.secretEnvironmentVariables)"`.
+  - Repeat for Cloud Run: `gcloud run services describe SERVICE --region=REGION --format="yaml(spec.template.spec.containers[].env)"`.
+  - Look for names or values that look like passwords, tokens or keys. Ask how secrets are rotated.
+- **Expected state**: Secrets are stored in Secret Manager and referenced by secret environment variables or volumes. Plain environment variables hold no credentials. Access to secrets is granted per secret to the runtime service account.
+- **Evidence to collect**: Function and service configuration export (values redacted), Secret Manager inventory, rotation procedure.
+
+## Workload resources
+
+Resource-level recommendations in CIS §4–§7 that can't be automated, because they depend on business context or need data-plane access.
+
+### `manual.gcp.foundation.csek_critical_vms` – Disks of critical VMs use customer-supplied keys where required
+
+- **Severity**: LOW
+- **References**: CIS GCP v5.0.0 4.7 (CSEK for critical VMs); Google Cloud – customer-supplied encryption keys
+- **Why it matters**: CIS asks for CSEK on business-critical VMs so that Google cannot decrypt the disks without the key. Which VMs are critical can't be inferred from the API, so `secassess` doesn't automate this.
+- **How to verify**:
+  - Ask for the list of critical VMs and the data classification that requires CSEK or CMEK.
+  - `gcloud compute disks list --format="table(name,zone,diskEncryptionKey.sha256,diskEncryptionKey.kmsKeyName)"` for those VMs.
+- **Expected state**: Critical VMs use CSEK, or CMEK where the risk assessment accepts it, as defined in the key strategy. Key custody and recovery are documented.
+- **Evidence to collect**: Critical VM list, disk encryption settings, key custody procedure.
+
+### `manual.gcp.foundation.app_engine_https` – App Engine applications enforce HTTPS
+
+- **Severity**: MEDIUM
+- **References**: CIS GCP v5.0.0 4.10 (App Engine applications enforce HTTPS); Google Cloud – App Engine `app.yaml` reference
+- **Why it matters**: Without `secure: always`, App Engine also serves plain HTTP, so credentials and session cookies can be intercepted.
+- **How to verify**:
+  - `gcloud app services list --project=PROJECT_ID` to find App Engine apps.
+  - Review each service's `app.yaml` and check that every `handlers` entry sets `secure: always`.
+- **Expected state**: Every handler sets `secure: always`, or App Engine is not in use.
+- **Evidence to collect**: `app.yaml` files per service.
+
+### `manual.gcp.foundation.vm_patch_management` – VMs receive operating system updates
+
+- **Severity**: HIGH
+- **References**: CIS GCP v5.0.0 4.12 (latest OS updates installed on VMs); Google Cloud – VM Manager OS patch management
+- **Why it matters**: Unpatched VMs are a common initial access path. Without inventory and patch reporting, missing updates go unnoticed.
+- **How to verify**:
+  - `gcloud compute os-config patch-deployments list --project=PROJECT_ID`.
+  - `gcloud compute os-config vulnerability-reports list --location=ZONE --project=PROJECT_ID` or the VM Manager console for compliance per VM.
+  - Ask: how are images rebuilt, and how quickly are critical updates applied?
+- **Expected state**: VM Manager (OS Config) is enabled. A patch deployment, or an image rebuild pipeline, applies updates on a defined schedule. Critical vulnerabilities are patched within an agreed SLA.
+- **Evidence to collect**: Patch deployment configuration, patch compliance report, patching SLA.
+
+### `manual.gcp.foundation.cloud_sql_database_access` – Cloud SQL database users are least-privilege and use IAM authentication
+
+- **Severity**: HIGH
+- **References**: CIS GCP v5.0.0 6.1.1 (no one can connect to MySQL with administrative privileges), 6.6 (IAM database authentication); Google Cloud – Cloud SQL IAM database authentication
+- **Why it matters**: Built-in database users with passwords, especially admin users without a password or with `%` host access, bypass IAM, MFA and audit trails.
+- **How to verify**:
+  - `gcloud sql users list --instance=INSTANCE --project=PROJECT_ID` and check users of type `BUILT_IN`, especially `root`.
+  - `gcloud sql instances describe INSTANCE --format=json | jq '.settings.databaseFlags'` and check `cloudsql.iam_authentication` (PostgreSQL) or `cloudsql_iam_authentication` (MySQL) is `on`.
+  - On MySQL, connect and run `SELECT user, host FROM mysql.user;` to review admin users and host patterns.
+- **Expected state**: IAM database authentication is enabled and used for people and workloads. Built-in admin users have strong passwords that are kept in Secret Manager, are restricted to specific hosts, and are used only for break-glass.
+- **Evidence to collect**: User list per instance, database flags, password storage and rotation procedure.
+
+### `manual.gcp.foundation.bigquery_data_classification` – BigQuery data is classified
+
+- **Severity**: MEDIUM
+- **References**: CIS GCP v5.0.0 7.4 (all BigQuery data classified); Google Cloud – Sensitive Data Protection
+- **Why it matters**: Controls such as CMEK, VPC Service Controls and access reviews can only be targeted when you know which datasets hold sensitive data.
+- **How to verify**:
+  - Console → Sensitive Data Protection → discovery scan configurations for BigQuery at the organisation or project level.
+  - Check that Data Catalog or Dataplex tags or policy tags exist for datasets with sensitive data.
+  - Ask: who owns the classification, and how are new datasets covered?
+- **Expected state**: Sensitive Data Protection discovery profiles all BigQuery data. Results feed classification tags, and sensitive columns have policy tags with restricted access.
+- **Evidence to collect**: Discovery configuration, profile summary by sensitivity, policy tag taxonomy.
 
 ## Cost & abuse controls
 

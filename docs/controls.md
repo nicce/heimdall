@@ -14,7 +14,21 @@ Run with `secassess scan gcp`. The IAM roles and APIs required are listed in [pe
 |----------|----------|------------|-------|
 | `gcp.apikeys.api_restrictions` | MEDIUM | CIS GCP v5.0.0 1.15 | API keys are restricted to the APIs they need |
 | `gcp.apikeys.application_restrictions` | MEDIUM | CIS GCP v5.0.0 1.14 | API keys are restricted to specific hosts and apps |
+| `gcp.apikeys.no_api_keys` | LOW | CIS GCP v5.0.0 1.13 | API keys only exist where they are required |
 | `gcp.apikeys.rotation` | LOW | CIS GCP v5.0.0 1.16 | API keys are rotated every 90 days |
+| `gcp.bigquery.dataset_default_cmek` | LOW | CIS GCP v5.0.0 7.3 | BigQuery datasets have a default customer-managed key |
+| `gcp.bigquery.no_public_datasets` | HIGH | CIS GCP v5.0.0 7.1 | BigQuery datasets are not publicly accessible |
+| `gcp.bigquery.table_cmek` | LOW | CIS GCP v5.0.0 7.2 | BigQuery tables are encrypted with customer-managed keys |
+| `gcp.compute.block_project_ssh_keys` | MEDIUM | CIS GCP v5.0.0 4.3 | Instances block project-wide SSH keys |
+| `gcp.compute.confidential_computing` | LOW | CIS GCP v5.0.0 4.11 | Confidential Computing is enabled on N2D instances |
+| `gcp.compute.no_default_sa` | MEDIUM | CIS GCP v5.0.0 4.1 | Instances do not use the default Compute Engine service account |
+| `gcp.compute.no_default_sa_full_access` | HIGH | CIS GCP v5.0.0 4.2 | Instances do not use the default service account with full API access |
+| `gcp.compute.no_ip_forwarding` | MEDIUM | CIS GCP v5.0.0 4.6 | IP forwarding is not enabled on instances |
+| `gcp.compute.no_public_ip` | MEDIUM | CIS GCP v5.0.0 4.9 | Instances do not have public IP addresses |
+| `gcp.compute.os_login_enabled` | MEDIUM | CIS GCP v5.0.0 4.4 | OS Login is enabled for the project |
+| `gcp.compute.serial_port_disabled` | MEDIUM | CIS GCP v5.0.0 4.5 | Interactive serial port access is disabled |
+| `gcp.compute.shielded_vm` | LOW | CIS GCP v5.0.0 4.8 | Instances are launched with Shielded VM enabled |
+| `gcp.dataproc.cmek` | LOW | CIS GCP v5.0.0 8.1 | Dataproc clusters are encrypted with customer-managed keys |
 | `gcp.dns.dnssec_enabled` | MEDIUM | CIS GCP v5.0.0 3.3 | DNSSEC is enabled for public Cloud DNS zones |
 | `gcp.dns.dnssec_no_rsasha1` | MEDIUM | CIS GCP v5.0.0 3.4; CIS GCP v5.0.0 3.5 | DNSSEC does not use RSASHA1 |
 | `gcp.iam.no_consumer_accounts` | HIGH | CIS GCP v5.0.0 1.2 | Only corporate identities are granted IAM roles |
@@ -30,15 +44,67 @@ Run with `secassess scan gcp`. The IAM roles and APIs required are listed in [pe
 | `gcp.logging.audit_logs_all_services` | MEDIUM | CIS GCP v5.0.0 2.1 | Data Access audit logs are enabled for all services |
 | `gcp.logging.sink_all_logs` | HIGH | CIS GCP v5.0.0 2.3 | A log sink exports all log entries |
 | `gcp.logging.sink_retention_locked` | MEDIUM | CIS GCP v5.0.0 2.4 | Log sink destinations have locked retention |
+| `gcp.monitoring.alert_audit_config_changes` | MEDIUM | CIS GCP v5.0.0 2.6 | A log metric filter and alert exist for audit configuration changes |
+| `gcp.monitoring.alert_bucket_iam_changes` | LOW | CIS GCP v5.0.0 2.11 | A log metric filter and alert exist for Cloud Storage IAM permission changes |
+| `gcp.monitoring.alert_custom_role_changes` | LOW | CIS GCP v5.0.0 2.7 | A log metric filter and alert exist for custom role changes |
+| `gcp.monitoring.alert_firewall_changes` | LOW | CIS GCP v5.0.0 2.8 | A log metric filter and alert exist for VPC firewall rule changes |
+| `gcp.monitoring.alert_network_changes` | LOW | CIS GCP v5.0.0 2.10 | A log metric filter and alert exist for VPC network changes |
+| `gcp.monitoring.alert_project_ownership_changes` | MEDIUM | CIS GCP v5.0.0 2.5 | A log metric filter and alert exist for project ownership assignments and changes |
+| `gcp.monitoring.alert_route_changes` | LOW | CIS GCP v5.0.0 2.9 | A log metric filter and alert exist for VPC route changes |
+| `gcp.monitoring.alert_sql_config_changes` | LOW | CIS GCP v5.0.0 2.12 | A log metric filter and alert exist for SQL instance configuration changes |
 | `gcp.network.dns_logging` | LOW | CIS GCP v5.0.0 2.13 | Cloud DNS logging is enabled for all VPC networks |
+| `gcp.network.lb_logging_enabled` | LOW | CIS GCP v5.0.0 2.17 | Logging is enabled for HTTP(S) load balancers |
 | `gcp.network.no_default_network` | MEDIUM | CIS GCP v5.0.0 3.1 | The default network does not exist |
 | `gcp.network.no_legacy_networks` | MEDIUM | CIS GCP v5.0.0 3.2 | Legacy networks do not exist |
 | `gcp.network.no_rdp_from_internet` | HIGH | CIS GCP v5.0.0 3.7 | RDP is not allowed from the internet |
 | `gcp.network.no_ssh_from_internet` | HIGH | CIS GCP v5.0.0 3.6 | SSH is not allowed from the internet |
+| `gcp.network.ssl_policy_strong` | MEDIUM | CIS GCP v5.0.0 3.11 | HTTPS and SSL proxy load balancers do not use weak cipher suites |
 | `gcp.network.subnet_flow_logs` | MEDIUM | CIS GCP v5.0.0 3.10 | VPC flow logs are enabled on every subnet |
 | `gcp.org.essential_contacts` | MEDIUM | CIS GCP v5.0.0 1.17 | Essential contacts are configured for the organisation |
 | `gcp.orgpolicy.baseline` | MEDIUM | Google Cloud security foundations blueprint Organization policy constraints | Baseline organisation policy constraints are enforced |
+| `gcp.sql.automated_backups` | MEDIUM | CIS GCP v5.0.0 6.8 | Cloud SQL instances have automated backups enabled |
+| `gcp.sql.deletion_protection` | LOW | CIS GCP v5.0.0 6.9 | Cloud SQL instances have deletion protection enabled |
+| `gcp.sql.mysql_local_infile_off` | MEDIUM | CIS GCP v5.0.0 6.1.3 | Cloud SQL MySQL database flag 'local_infile' is off |
+| `gcp.sql.mysql_skip_show_database` | LOW | CIS GCP v5.0.0 6.1.2 | Cloud SQL MySQL database flag 'skip_show_database' is on |
+| `gcp.sql.no_public_authorized_networks` | HIGH | CIS GCP v5.0.0 6.5 | Cloud SQL instances do not allow connections from the whole internet |
+| `gcp.sql.no_public_ip` | MEDIUM | CIS GCP v5.0.0 6.7 | Cloud SQL instances do not have public IP addresses |
+| `gcp.sql.postgres_log_connections` | LOW | CIS GCP v5.0.0 6.2.2 | Cloud SQL PostgreSQL database flag 'log_connections' is on |
+| `gcp.sql.postgres_log_disconnections` | LOW | CIS GCP v5.0.0 6.2.3 | Cloud SQL PostgreSQL database flag 'log_disconnections' is on |
+| `gcp.sql.postgres_log_error_verbosity` | LOW | CIS GCP v5.0.0 6.2.1 | Cloud SQL PostgreSQL database flag 'log_error_verbosity' is default or terse |
+| `gcp.sql.postgres_log_min_duration_statement` | LOW | CIS GCP v5.0.0 6.2.7 | Cloud SQL PostgreSQL database flag 'log_min_duration_statement' is -1 |
+| `gcp.sql.postgres_log_min_error_statement` | LOW | CIS GCP v5.0.0 6.2.6 | Cloud SQL PostgreSQL database flag 'log_min_error_statement' is error or stricter |
+| `gcp.sql.postgres_log_min_messages` | LOW | CIS GCP v5.0.0 6.2.5 | Cloud SQL PostgreSQL database flag 'log_min_messages' is warning or stricter |
+| `gcp.sql.postgres_log_statement` | LOW | CIS GCP v5.0.0 6.2.4 | Cloud SQL PostgreSQL database flag 'log_statement' is ddl |
+| `gcp.sql.postgres_pgaudit` | LOW | CIS GCP v5.0.0 6.2.8 | Cloud SQL PostgreSQL database flag 'cloudsql.enable_pgaudit' is on |
+| `gcp.sql.sqlserver_contained_db_auth_off` | LOW | CIS GCP v5.0.0 6.3.7 | Cloud SQL SQL Server database flag 'contained database authentication' is off |
+| `gcp.sql.sqlserver_cross_db_ownership_chaining_off` | LOW | CIS GCP v5.0.0 6.3.2 | Cloud SQL SQL Server database flag 'cross db ownership chaining' is off |
+| `gcp.sql.sqlserver_external_scripts_off` | LOW | CIS GCP v5.0.0 6.3.1 | Cloud SQL SQL Server database flag 'external scripts enabled' is off |
+| `gcp.sql.sqlserver_remote_access_off` | LOW | CIS GCP v5.0.0 6.3.5 | Cloud SQL SQL Server database flag 'remote access' is off |
+| `gcp.sql.sqlserver_trace_flag_3625` | LOW | CIS GCP v5.0.0 6.3.6 | Cloud SQL SQL Server database flag '3625' is on |
+| `gcp.sql.sqlserver_user_connections` | LOW | CIS GCP v5.0.0 6.3.3 | Cloud SQL SQL Server database flag 'user connections' is 0 |
+| `gcp.sql.sqlserver_user_options` | LOW | CIS GCP v5.0.0 6.3.4 | Cloud SQL SQL Server database flag 'user options' is not configured |
+| `gcp.sql.ssl_required` | MEDIUM | CIS GCP v5.0.0 6.4 | Cloud SQL instances require SSL for incoming connections |
+| `gcp.storage.no_public_buckets` | HIGH | CIS GCP v5.0.0 5.1 | Cloud Storage buckets are not publicly accessible |
+| `gcp.storage.uniform_bucket_level_access` | MEDIUM | CIS GCP v5.0.0 5.2 | Cloud Storage buckets have uniform bucket-level access enabled |
 
-### Not yet automated
+### Manual CIS GCP controls
 
-These CIS GCP v5.0.0 controls are planned for spec 0004: API keys only for active services (1.13), log-based metric alerts (2.5–2.12), SSL policies (3.11), §4 Compute Engine, §5 Cloud Storage, §6 Cloud SQL, §7 BigQuery and §8 Dataproc. Controls that need human judgement (for example MFA and security key enforcement, 1.3 and 1.4) are covered by the [GCP foundation checklist](manual-checks/gcp-foundation.md).
+These CIS GCP v5.0.0 recommendations need human judgement or access that the APIs don't give, so they are covered by the [GCP foundation checklist](manual-checks/gcp-foundation.md). Together with the table above, every v5.0.0 recommendation is covered. `tests/docs/test_controls_doc.py` checks this.
+
+| CIS GCP v5.0.0 | Manual check |
+|----------------|--------------|
+| 1.1.1, 1.1.2 | `manual.gcp.foundation.super_admin_accounts` |
+| 1.1.3 | `manual.gcp.foundation.resource_hierarchy` |
+| 1.1.4 | `manual.gcp.foundation.org_policy_baseline` |
+| 1.3, 1.4 | `manual.gcp.foundation.mfa_enforcement` |
+| 1.18 | `manual.gcp.foundation.secrets_management` |
+| 2.2 | `manual.gcp.foundation.workspace_data_sharing` |
+| 2.15, 2.16 | `manual.gcp.foundation.access_transparency` |
+| 3.8 | `manual.gcp.foundation.vpc_service_controls` |
+| 3.9 | `manual.gcp.foundation.private_google_api_access` |
+| 3.12 | `manual.gcp.foundation.iap_ingress` |
+| 4.7 | `manual.gcp.foundation.csek_critical_vms` |
+| 4.10 | `manual.gcp.foundation.app_engine_https` |
+| 4.12 | `manual.gcp.foundation.vm_patch_management` |
+| 6.1.1, 6.6 | `manual.gcp.foundation.cloud_sql_database_access` |
+| 7.4 | `manual.gcp.foundation.bigquery_data_classification` |

@@ -8,7 +8,7 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 
 - Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF) and a minimal CLI.
 - Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
-- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `secassess scan gcp` with 26 automated checks for CIS GCP Foundation v5.0.0 §1–3 and an organisation policy baseline. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
+- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `secassess scan gcp` with 74 automated checks (specs 0003 and [0004](specs/0004-gcp-resource-checks.md)) for CIS GCP Foundation v5.0.0 §1–8 and an organisation policy baseline. Recommendations that can't be automated map to the manual checklist. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
 
 ## Getting started
 
@@ -43,6 +43,7 @@ uv run secassess scan gcp --project my-project --check gcp.network.no_ssh_from_i
 | `--format {json,markdown,csv,sarif}`, `--output` | Report format (default markdown) and destination (default stdout) |
 | `--fail-on SEVERITY` | Exit 1 if any `FAIL` at or above this severity (default `never`) |
 | `--quota-project` | Project billed for API quota (needed with user credentials for some APIs) |
+| `--monitoring-project` | Central Cloud Monitoring scoping project, also searched for CIS 2.5–2.12 log metric alerts |
 
 A one-line status summary is written to stderr. Exit codes: `0` ok, `1` failures at `--fail-on`, `2` usage or setup error.
 

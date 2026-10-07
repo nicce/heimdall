@@ -51,7 +51,7 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 │   ├── core/            # Check base class, Finding/Result models, registry, runner, severity, control mapping
 │   ├── providers/
 │   │   ├── gcp/         # errors, api (GcpApi Protocol), discovery (googleapiclient impl), environment (hierarchy), iam helpers
-│   │   │   └── checks/  # base.GcpCheck + one module per area: iam, kms, apikeys, org, logging, network, dns
+│   │   │   └── checks/  # base.GcpCheck + one module per area: iam, kms, apikeys, org, logging, monitoring, network, dns, compute, storage, sql, bigquery, dataproc
 │   │   ├── kubernetes/  # In-cluster checks via kube API (RBAC, pod security, network policies)
 │   │   └── github/      # Org, repo, and Actions workflow checks
 │   ├── benchmarks/      # Control catalogs (CIS GCP, CIS GKE, CIS GitHub, GCP best practices) as data (YAML)
@@ -175,9 +175,9 @@ build(deps): add google-cloud-asset client
 1. ✅ Define project context (`AGENTS.md`).
 2. ✅ Scaffold package, tooling, core models (Check, Finding, Registry, Runner), and reporters.
 3. ✅ Manual-check documentation for all three scopes.
-4. GCP Foundation checks (CIS GCP sections 1–7).
+4. ✅ GCP Foundation checks (CIS GCP v5.0.0 sections 1–8).
    - ✅ Provider, `scan gcp` CLI, 26 checks for CIS §1–3 + org policy baseline, `docs/controls.md`, `docs/permissions.md` (spec 0003).
-   - Log metric alerts, LB logging, SSL policies and CIS §4–7 (spec 0004).
+   - ✅ Log metric alerts, LB logging, SSL policies and CIS §4–8; 74 checks in total; manual mapping for the rest (spec 0004).
 5. GKE / workload checks (CIS GKE + hardening guide).
 6. GitHub org/repo and GitHub Actions workflow checks.
 7. Coverage matrix, permissions doc, CLI polish, CI for this repo.

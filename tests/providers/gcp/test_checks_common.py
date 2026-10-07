@@ -38,6 +38,55 @@ EXPECTED: dict[str, tuple[Severity, tuple[str, ...]]] = {
     "gcp.network.no_ssh_from_internet": (H, ("3.6",)),
     "gcp.network.no_rdp_from_internet": (H, ("3.7",)),
     "gcp.network.subnet_flow_logs": (M, ("3.10",)),
+    # spec 0004
+    "gcp.apikeys.no_api_keys": (L, ("1.13",)),
+    "gcp.monitoring.alert_project_ownership_changes": (M, ("2.5",)),
+    "gcp.monitoring.alert_audit_config_changes": (M, ("2.6",)),
+    "gcp.monitoring.alert_custom_role_changes": (L, ("2.7",)),
+    "gcp.monitoring.alert_firewall_changes": (L, ("2.8",)),
+    "gcp.monitoring.alert_route_changes": (L, ("2.9",)),
+    "gcp.monitoring.alert_network_changes": (L, ("2.10",)),
+    "gcp.monitoring.alert_bucket_iam_changes": (L, ("2.11",)),
+    "gcp.monitoring.alert_sql_config_changes": (L, ("2.12",)),
+    "gcp.network.lb_logging_enabled": (L, ("2.17",)),
+    "gcp.network.ssl_policy_strong": (M, ("3.11",)),
+    "gcp.compute.no_default_sa": (M, ("4.1",)),
+    "gcp.compute.no_default_sa_full_access": (H, ("4.2",)),
+    "gcp.compute.block_project_ssh_keys": (M, ("4.3",)),
+    "gcp.compute.os_login_enabled": (M, ("4.4",)),
+    "gcp.compute.serial_port_disabled": (M, ("4.5",)),
+    "gcp.compute.no_ip_forwarding": (M, ("4.6",)),
+    "gcp.compute.shielded_vm": (L, ("4.8",)),
+    "gcp.compute.no_public_ip": (M, ("4.9",)),
+    "gcp.compute.confidential_computing": (L, ("4.11",)),
+    "gcp.storage.no_public_buckets": (H, ("5.1",)),
+    "gcp.storage.uniform_bucket_level_access": (M, ("5.2",)),
+    "gcp.sql.mysql_skip_show_database": (L, ("6.1.2",)),
+    "gcp.sql.mysql_local_infile_off": (M, ("6.1.3",)),
+    "gcp.sql.postgres_log_error_verbosity": (L, ("6.2.1",)),
+    "gcp.sql.postgres_log_connections": (L, ("6.2.2",)),
+    "gcp.sql.postgres_log_disconnections": (L, ("6.2.3",)),
+    "gcp.sql.postgres_log_statement": (L, ("6.2.4",)),
+    "gcp.sql.postgres_log_min_messages": (L, ("6.2.5",)),
+    "gcp.sql.postgres_log_min_error_statement": (L, ("6.2.6",)),
+    "gcp.sql.postgres_log_min_duration_statement": (L, ("6.2.7",)),
+    "gcp.sql.postgres_pgaudit": (L, ("6.2.8",)),
+    "gcp.sql.sqlserver_external_scripts_off": (L, ("6.3.1",)),
+    "gcp.sql.sqlserver_cross_db_ownership_chaining_off": (L, ("6.3.2",)),
+    "gcp.sql.sqlserver_user_connections": (L, ("6.3.3",)),
+    "gcp.sql.sqlserver_user_options": (L, ("6.3.4",)),
+    "gcp.sql.sqlserver_remote_access_off": (L, ("6.3.5",)),
+    "gcp.sql.sqlserver_trace_flag_3625": (L, ("6.3.6",)),
+    "gcp.sql.sqlserver_contained_db_auth_off": (L, ("6.3.7",)),
+    "gcp.sql.ssl_required": (M, ("6.4",)),
+    "gcp.sql.no_public_authorized_networks": (H, ("6.5",)),
+    "gcp.sql.no_public_ip": (M, ("6.7",)),
+    "gcp.sql.automated_backups": (M, ("6.8",)),
+    "gcp.sql.deletion_protection": (L, ("6.9",)),
+    "gcp.bigquery.no_public_datasets": (H, ("7.1",)),
+    "gcp.bigquery.table_cmek": (L, ("7.2",)),
+    "gcp.bigquery.dataset_default_cmek": (L, ("7.3",)),
+    "gcp.dataproc.cmek": (L, ("8.1",)),
 }
 
 GCP_CHECKS = default_registry.select(providers=["gcp"])
@@ -49,7 +98,8 @@ API_METHODS = [
 
 
 def test_registered_checks_match_spec_table() -> None:
-    """REQ-0003-30"""
+    """REQ-0003-30, REQ-0004-20, REQ-0004-21, REQ-0004-22"""
+    assert len(EXPECTED) == 74
     registered = {c.metadata.id: c.metadata for c in GCP_CHECKS}
     assert set(registered) == set(EXPECTED)
     for check_id, (severity, cis_ids) in EXPECTED.items():
@@ -81,7 +131,7 @@ def _failing_api(error: Exception) -> FakeGcpApi:
 def test_api_errors_become_per_resource_findings(
     check_cls: type[Check], error: Exception, expected: Status
 ) -> None:
-    """REQ-0003-25, REQ-0003-34"""
+    """REQ-0003-25, REQ-0003-34, REQ-0004-23, REQ-0004-24"""
     findings = run_check(check_cls, make_env(_failing_api(error)))
     assert findings
     assert {f.status for f in findings} == {expected}
@@ -90,6 +140,6 @@ def test_api_errors_become_per_resource_findings(
 
 @pytest.mark.parametrize("check_cls", GCP_CHECKS, ids=lambda c: c.metadata.id)
 def test_checks_without_projects_or_org_do_not_crash(check_cls: type[Check]) -> None:
-    """REQ-0003-24, REQ-0003-34"""
+    """REQ-0003-24, REQ-0003-34, REQ-0004-24"""
     findings = run_check(check_cls, make_env(FakeGcpApi(), projects=(), org_id=None))
     assert [f.status for f in findings] == [Status.SKIPPED]

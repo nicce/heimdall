@@ -250,6 +250,62 @@ def test_api_methods_build_expected_requests() -> None:
     }
 
 
+def test_resource_api_methods_build_expected_requests() -> None:
+    """REQ-0004-10"""
+
+    def handler(call: Call) -> Any:
+        if call[2] == ("instances", "aggregatedList"):
+            return {"items": {"zones/a": {"instances": [{"name": "vm"}]}}}
+        return {}
+
+    factory = FakeFactory(handler)
+    api = DiscoveryGcpApi(factory)
+    assert api.list_instances("p1") == [{"name": "vm"}]
+    api.list_log_metrics("p1")
+    api.list_alert_policies("p1")
+    api.get_compute_project("p1")
+    api.list_backend_services("p1")
+    api.list_target_https_proxies("p1")
+    api.list_target_ssl_proxies("p1")
+    api.list_ssl_policies("p1")
+    api.list_regions("p1")
+    api.list_buckets("p1")
+    api.get_bucket_iam_policy("b")
+    api.list_sql_instances("p1")
+    api.list_datasets("p1")
+    api.get_dataset("p1", "d")
+    api.list_tables("p1", "d")
+    api.get_table("p1", "d", "t")
+    api.list_dataproc_clusters("p1", "europe-north1")
+
+    recorded = {(c[0], c[1], ".".join(c[2])): c[3] for c in factory.calls}
+    assert recorded == {
+        ("compute", "v1", "instances.aggregatedList"): {"project": "p1"},
+        ("logging", "v2", "projects.metrics.list"): {"parent": "projects/p1"},
+        ("monitoring", "v3", "projects.alertPolicies.list"): {"name": "projects/p1"},
+        ("compute", "v1", "projects.get"): {"project": "p1"},
+        ("compute", "v1", "backendServices.aggregatedList"): {"project": "p1"},
+        ("compute", "v1", "targetHttpsProxies.aggregatedList"): {"project": "p1"},
+        ("compute", "v1", "targetSslProxies.list"): {"project": "p1"},
+        ("compute", "v1", "sslPolicies.aggregatedList"): {"project": "p1"},
+        ("compute", "v1", "regions.list"): {"project": "p1"},
+        ("storage", "v1", "buckets.list"): {"project": "p1"},
+        ("storage", "v1", "buckets.getIamPolicy"): {
+            "bucket": "b",
+            "optionsRequestedPolicyVersion": 3,
+        },
+        ("sqladmin", "v1", "instances.list"): {"project": "p1"},
+        ("bigquery", "v2", "datasets.list"): {"projectId": "p1"},
+        ("bigquery", "v2", "datasets.get"): {"projectId": "p1", "datasetId": "d"},
+        ("bigquery", "v2", "tables.list"): {"projectId": "p1", "datasetId": "d"},
+        ("bigquery", "v2", "tables.get"): {"projectId": "p1", "datasetId": "d", "tableId": "t"},
+        ("dataproc", "v1", "projects.regions.clusters.list"): {
+            "projectId": "p1",
+            "region": "europe-north1",
+        },
+    }
+
+
 def test_create_discovery_api_uses_adc_and_quota_project(monkeypatch: pytest.MonkeyPatch) -> None:
     """REQ-0003-44"""
     import google.auth  # noqa: PLC0415 - patched in this test

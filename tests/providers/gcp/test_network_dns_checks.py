@@ -9,12 +9,15 @@ from secassess.providers.gcp.api import Json
 from secassess.providers.gcp.checks.dns import DnssecEnabled, DnssecNoRsaSha1
 from secassess.providers.gcp.checks.network import (
     DnsLogging,
+    LbLoggingEnabled,
     NoDefaultNetwork,
     NoLegacyNetworks,
     NoRdpFromInternet,
     NoSshFromInternet,
+    SslPolicyStrong,
     SubnetFlowLogs,
     exposes_tcp_port,
+    ssl_policy_problem,
 )
 from tests.providers.gcp.fake import FakeGcpApi, api_with_projects, make_env, run_check, statuses
 
@@ -227,3 +230,111 @@ def test_dnssec_no_rsasha1() -> None:
     assert statuses(run_check(DnssecNoRsaSha1, make_env(_zones(_zone("off", state="off"))))) == [
         Status.PASS
     ]
+
+
+COMPUTE = "https://www.googleapis.com/compute/v1/projects/p1"
+
+
+def test_lb_logging() -> None:
+    """REQ-0004-24"""
+    api = api_with_projects("p1").set(
+        "list_backend_services",
+        "p1",
+        value=[
+            {
+                "selfLink": f"{COMPUTE}/global/backendServices/on",
+                "protocol": "HTTPS",
+                "logConfig": {"enable": True},
+            },
+            {"selfLink": f"{COMPUTE}/global/backendServices/off", "protocol": "HTTP2"},
+            {"selfLink": f"{COMPUTE}/regions/r/backendServices/default-protocol"},
+            {"selfLink": f"{COMPUTE}/global/backendServices/tcp", "protocol": "TCP"},
+        ],
+    )
+    findings = {f.resource: f.status for f in run_check(LbLoggingEnabled, make_env(api))}
+    assert findings == {
+        "projects/p1/global/backendServices/on": Status.PASS,
+        "projects/p1/global/backendServices/off": Status.FAIL,
+        "projects/p1/regions/r/backendServices/default-protocol": Status.FAIL,
+    }
+    assert statuses(run_check(LbLoggingEnabled, make_env(api_with_projects("p1")))) == [Status.PASS]
+
+
+@pytest.mark.parametrize(
+    ("policy", "weak"),
+    [
+        ({"profile": "RESTRICTED"}, False),
+        ({"profile": "MODERN", "minTlsVersion": "TLS_1_2"}, False),
+        ({"profile": "MODERN", "minTlsVersion": "TLS_1_3"}, False),
+        ({"profile": "MODERN", "minTlsVersion": "TLS_1_0"}, True),
+        ({"profile": "MODERN"}, True),
+        ({"profile": "COMPATIBLE", "minTlsVersion": "TLS_1_2"}, True),
+        (
+            {"profile": "CUSTOM", "enabledFeatures": ["TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"]},
+            False,
+        ),
+        ({"profile": "CUSTOM", "enabledFeatures": ["TLS_RSA_WITH_3DES_EDE_CBC_SHA"]}, True),
+        ({}, True),
+    ],
+)
+def test_ssl_policy_profiles(policy: Json, weak: bool) -> None:
+    """REQ-0004-21"""
+    assert (ssl_policy_problem(policy) is not None) is weak
+
+
+def test_ssl_policy_strong() -> None:
+    """REQ-0004-21, REQ-0004-24"""
+    api = api_with_projects("p1")
+    api.set(
+        "list_target_https_proxies",
+        "p1",
+        value=[
+            {
+                "selfLink": f"{COMPUTE}/global/targetHttpsProxies/strong",
+                "sslPolicy": f"{COMPUTE}/global/sslPolicies/modern",
+            },
+            {
+                "selfLink": f"{COMPUTE}/global/targetHttpsProxies/weak",
+                "sslPolicy": f"{COMPUTE}/global/sslPolicies/compat",
+            },
+            {"selfLink": f"{COMPUTE}/global/targetHttpsProxies/default"},
+            {
+                "selfLink": f"{COMPUTE}/global/targetHttpsProxies/unknown",
+                "sslPolicy": f"{COMPUTE}/global/sslPolicies/gone",
+            },
+        ],
+    )
+    api.set(
+        "list_target_ssl_proxies",
+        "p1",
+        value=[
+            {
+                "selfLink": f"{COMPUTE}/global/targetSslProxies/ssl",
+                "sslPolicy": f"{COMPUTE}/regions/r/sslPolicies/restricted",
+            }
+        ],
+    )
+    api.set(
+        "list_ssl_policies",
+        "p1",
+        value=[
+            {
+                "selfLink": f"{COMPUTE}/global/sslPolicies/modern",
+                "profile": "MODERN",
+                "minTlsVersion": "TLS_1_2",
+            },
+            {"selfLink": f"{COMPUTE}/global/sslPolicies/compat", "profile": "COMPATIBLE"},
+            {"selfLink": f"{COMPUTE}/regions/r/sslPolicies/restricted", "profile": "RESTRICTED"},
+        ],
+    )
+    findings = {
+        f.resource.rsplit("/", 1)[-1]: f.status for f in run_check(SslPolicyStrong, make_env(api))
+    }
+    assert findings == {
+        "strong": Status.PASS,
+        "weak": Status.FAIL,
+        "default": Status.FAIL,
+        "unknown": Status.WARN,
+        "ssl": Status.PASS,
+    }
+    assert statuses(run_check(SslPolicyStrong, make_env(api_with_projects("p1")))) == [Status.PASS]

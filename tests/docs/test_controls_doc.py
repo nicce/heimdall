@@ -23,7 +23,7 @@ def _rows() -> dict[str, tuple[str, str]]:
 
 
 def test_controls_doc_lists_every_registered_check() -> None:
-    """REQ-0003-50"""
+    """REQ-0003-50, REQ-0004-30"""
     rows = _rows()
     registered = {c.metadata.id: c.metadata for c in default_registry.all()}
     assert set(rows) == set(registered), "docs/controls.md is out of sync with the registry"
@@ -33,7 +33,7 @@ def test_controls_doc_lists_every_registered_check() -> None:
 
 
 def test_permissions_doc_covers_roles_and_apis() -> None:
-    """REQ-0003-51"""
+    """REQ-0003-51, REQ-0004-33"""
     text = (DOCS / "permissions.md").read_text(encoding="utf-8")
     for role in (
         "roles/iam.securityReviewer",
@@ -45,6 +45,12 @@ def test_permissions_doc_covers_roles_and_apis() -> None:
         "roles/logging.viewer",
         "roles/compute.networkViewer",
         "roles/dns.reader",
+        "roles/monitoring.viewer",
+        "roles/compute.viewer",
+        "roles/cloudsql.viewer",
+        "roles/bigquery.metadataViewer",
+        "roles/dataproc.viewer",
+        "storage.buckets.getIamPolicy",
     ):
         assert role in text, role
     for api in (
@@ -59,9 +65,91 @@ def test_permissions_doc_covers_roles_and_apis() -> None:
         "serviceusage",
         "compute",
         "dns",
+        "monitoring",
+        "sqladmin",
+        "bigquery",
+        "dataproc",
     ):
         assert f"`{api}.googleapis.com`" in text, api
     for prefix in {
         c.metadata.id.rsplit(".", 1)[0] for c in default_registry.select(providers=["gcp"])
     }:
         assert f"`{prefix}." in text or f"`{prefix}.*`" in text, prefix
+    assert "--exclude-check gcp.bigquery.table_cmek" in text
+    assert "--monitoring-project" in text
+
+
+def _cis_v5_ids() -> set[str]:
+    def span(prefix: str, first: int, last: int) -> set[str]:
+        return {f"{prefix}{n}" for n in range(first, last + 1)}
+
+    return (
+        span("1.1.", 1, 4)
+        | span("1.", 2, 18)
+        | span("2.", 1, 17)
+        | span("3.", 1, 12)
+        | span("4.", 1, 12)
+        | span("5.", 1, 2)
+        | span("6.1.", 1, 3)
+        | span("6.2.", 1, 8)
+        | span("6.3.", 1, 7)
+        | span("6.", 4, 9)
+        | span("7.", 1, 4)
+        | {"8.1"}
+    )
+
+
+CIS_REF = re.compile(r"CIS GCP v5\.0\.0 (?P<id>\d+(?:\.\d+)+)")
+MANUAL_ROW = re.compile(r"^\| (?P<ids>\d[\d., ]*) \| `(?P<entry>manual\.gcp\.[a-z0-9_.]+)` \|$")
+MANUAL_HEADING = re.compile(r"^### `(?P<id>manual\.[a-z0-9_.]+)` ", re.MULTILINE)
+
+
+def _manual_table() -> dict[str, str]:
+    text = (DOCS / "controls.md").read_text(encoding="utf-8")
+    section = text.split("### Manual CIS GCP controls", 1)[1]
+    table: dict[str, str] = {}
+    for line in section.splitlines():
+        match = MANUAL_ROW.match(line)
+        if match:
+            for cis_id in match["ids"].split(","):
+                table[cis_id.strip()] = match["entry"]
+    return table
+
+
+def test_cis_gcp_v5_fully_covered() -> None:
+    """REQ-0004-31"""
+    automated = {
+        m["id"]
+        for c in default_registry.select(providers=["gcp"])
+        for ref in c.metadata.references
+        if (m := CIS_REF.fullmatch(str(ref)))
+    }
+    manual = _manual_table()
+    expected = _cis_v5_ids()
+    assert len(expected) == 93
+    assert not set(manual) - expected, "manual table lists unknown CIS ids"
+    assert not expected - automated - set(manual), "CIS GCP v5.0.0 ids without coverage"
+
+
+def test_manual_table_entries_exist() -> None:
+    """REQ-0004-31, REQ-0004-32"""
+    checklist = (DOCS / "manual-checks" / "gcp-foundation.md").read_text(encoding="utf-8")
+    existing = set(MANUAL_HEADING.findall(checklist))
+    manual = _manual_table()
+    assert manual
+    assert set(manual.values()) <= existing
+    sections = {
+        m["id"]: m["body"]
+        for m in re.finditer(
+            r"^### `(?P<id>manual\.[a-z0-9_.]+)` (?P<body>.*?)(?=^##|\Z)",
+            checklist,
+            re.MULTILINE | re.DOTALL,
+        )
+    }
+    for cis_id, entry in manual.items():
+        refs = re.search(r"\*\*References\*\*:(.*)", sections[entry])
+        assert refs, entry
+        assert "CIS GCP v5.0.0" in refs[1], entry
+        assert re.search(rf"(?<![\d.]){re.escape(cis_id)}(?![\d.])", refs[1]), (cis_id, entry)
+    for cis_id in ("1.18", "2.2", "3.9", "3.12", "4.7", "4.10", "4.12", "6.1.1", "6.6", "7.4"):
+        assert cis_id in manual, cis_id

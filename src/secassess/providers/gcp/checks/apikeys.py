@@ -1,4 +1,4 @@
-"""API key checks (CIS GCP §1.13-1.15)."""
+"""API key checks (CIS GCP §1.13-1.16)."""
 
 from __future__ import annotations
 
@@ -50,6 +50,35 @@ def app_restriction_problem(key: Json) -> str | None:
     if open_ips:
         return f"API key allows any IP address: {', '.join(open_ips)}"
     return None
+
+
+@register
+class NoApiKeys(GcpCheck):
+    metadata = CheckMetadata(
+        id="gcp.apikeys.no_api_keys",
+        title="API keys only exist where they are required",
+        description=(
+            "Projects should not use API keys; prefer service accounts or OAuth. "
+            "Every remaining key must be justified."
+        ),
+        provider=PROVIDER,
+        scope=SCOPE,
+        severity=Severity.LOW,
+        references=cis("1.13"),
+        remediation="Delete API keys that are not required and use standard authentication flows.",
+    )
+
+    def run(self, context: ScanContext) -> Iterator[Finding]:
+        env = self.env(context)
+
+        def evaluate(project: Project) -> Iterator[Finding]:
+            keys = env.api.list_api_keys(project.id)
+            for key in keys:
+                yield self.failed(_key_name(key), "API key exists", _evidence(key))
+            if not keys:
+                yield self.passed(project.resource, "No API keys")
+
+        yield from self.per_project(context, evaluate)
 
 
 @register

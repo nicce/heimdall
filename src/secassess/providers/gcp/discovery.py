@@ -304,6 +304,108 @@ class DiscoveryGcpApi:
     def list_dns_policies(self, project_id: str) -> list[Json]:
         return self._list("dns", "v1", ("policies",), "policies", project=project_id)
 
+    # -- Logging metrics / Cloud Monitoring -------------------------------
+
+    def list_log_metrics(self, project_id: str) -> list[Json]:
+        return self._list(
+            "logging", "v2", ("projects", "metrics"), "metrics", parent=f"projects/{project_id}"
+        )
+
+    def list_alert_policies(self, project_id: str) -> list[Json]:
+        return self._list(
+            "monitoring",
+            "v3",
+            ("projects", "alertPolicies"),
+            "alertPolicies",
+            name=f"projects/{project_id}",
+        )
+
+    # -- Compute Engine resources -----------------------------------------
+
+    def get_compute_project(self, project_id: str) -> Json:
+        return self._call("compute", "v1", ("projects",), "get", project=project_id)
+
+    def _aggregated(self, collection: str, project_id: str) -> list[Json]:
+        return self._list(
+            "compute", "v1", (collection,), "items", method="aggregatedList", project=project_id
+        )
+
+    def list_instances(self, project_id: str) -> list[Json]:
+        return self._aggregated("instances", project_id)
+
+    def list_backend_services(self, project_id: str) -> list[Json]:
+        return self._aggregated("backendServices", project_id)
+
+    def list_target_https_proxies(self, project_id: str) -> list[Json]:
+        return self._aggregated("targetHttpsProxies", project_id)
+
+    def list_target_ssl_proxies(self, project_id: str) -> list[Json]:
+        return self._list("compute", "v1", ("targetSslProxies",), "items", project=project_id)
+
+    def list_ssl_policies(self, project_id: str) -> list[Json]:
+        return self._aggregated("sslPolicies", project_id)
+
+    def list_regions(self, project_id: str) -> list[Json]:
+        return self._list("compute", "v1", ("regions",), "items", project=project_id)
+
+    # -- Cloud Storage ----------------------------------------------------
+
+    def list_buckets(self, project_id: str) -> list[Json]:
+        return self._list("storage", "v1", ("buckets",), "items", project=project_id)
+
+    def get_bucket_iam_policy(self, bucket: str) -> Json:
+        return self._call(
+            "storage",
+            "v1",
+            ("buckets",),
+            "getIamPolicy",
+            bucket=bucket,
+            optionsRequestedPolicyVersion=3,
+        )
+
+    # -- Cloud SQL --------------------------------------------------------
+
+    def list_sql_instances(self, project_id: str) -> list[Json]:
+        return self._list("sqladmin", "v1", ("instances",), "items", project=project_id)
+
+    # -- BigQuery ---------------------------------------------------------
+
+    def list_datasets(self, project_id: str) -> list[Json]:
+        return self._list("bigquery", "v2", ("datasets",), "datasets", projectId=project_id)
+
+    def get_dataset(self, project_id: str, dataset_id: str) -> Json:
+        return self._call(
+            "bigquery", "v2", ("datasets",), "get", projectId=project_id, datasetId=dataset_id
+        )
+
+    def list_tables(self, project_id: str, dataset_id: str) -> list[Json]:
+        return self._list(
+            "bigquery", "v2", ("tables",), "tables", projectId=project_id, datasetId=dataset_id
+        )
+
+    def get_table(self, project_id: str, dataset_id: str, table_id: str) -> Json:
+        return self._call(
+            "bigquery",
+            "v2",
+            ("tables",),
+            "get",
+            projectId=project_id,
+            datasetId=dataset_id,
+            tableId=table_id,
+        )
+
+    # -- Dataproc ---------------------------------------------------------
+
+    def list_dataproc_clusters(self, project_id: str, region: str) -> list[Json]:
+        return self._list(
+            "dataproc",
+            "v1",
+            ("projects", "regions", "clusters"),
+            "clusters",
+            projectId=project_id,
+            region=region,
+        )
+
 
 def items_key_for_aggregated(path: tuple[str, ...]) -> str:
     """Compute ``aggregatedList`` nests items per scope under the collection name."""
