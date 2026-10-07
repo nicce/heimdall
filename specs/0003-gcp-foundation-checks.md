@@ -6,12 +6,12 @@
 
 ## Context
 
-The core framework (0001) is in place, but nothing scans a real environment yet. This spec adds the GCP provider: authentication, a read-only API layer, resource hierarchy discovery, a `scan gcp` CLI command, and the first batch of automated foundation checks for identity & IAM, logging and networking (CIS GCP Foundation Benchmark v3.0.0 §1–§3).
+The core framework (0001) is in place, but nothing scans a real environment yet. This spec adds the GCP provider: authentication, a read-only API layer, resource hierarchy discovery, a `scan gcp` CLI command, and the first batch of automated foundation checks for identity & IAM, logging and networking (CIS GCP Foundation Benchmark v5.0.0 §1–§3).
 
 CIS §1–§7 together contain about 80 controls. To keep this change reviewable, the work is split:
 
 - **0003 (this spec)**: provider plumbing plus 26 checks covering the automatable, foundation-level controls in §1–§3, and an org policy baseline check.
-- **0004 (next)**: the rest of §2–§3 (log-based metric alerts, load balancer logging, SSL policies) and resource-level controls in §4 Compute, §5 Storage, §6 Cloud SQL and §7 BigQuery.
+- **0004 (next)**: the rest of §2–§3 (log-based metric alerts, SSL policies) and resource-level controls in §4 Compute, §5 Storage, §6 Cloud SQL and §7 BigQuery.
 
 ## Goals
 
@@ -56,36 +56,36 @@ CIS §1–§7 together contain about 80 controls. To keep this change reviewable
 
 ### Checks
 
-All checks have `provider="gcp"` and `scope="foundation"`, and reference CIS GCP Foundation Benchmark v3.0.0 unless stated otherwise. "Per project PASS" means one PASS finding per project when nothing is wrong.
+All checks have `provider="gcp"` and `scope="foundation"`, and reference CIS GCP Foundation Benchmark v5.0.0 unless stated otherwise. "Per project PASS" means one PASS finding per project when nothing is wrong.
 
-| # | Check ID | CIS v3.0.0 | Severity | Logic summary |
+| # | Check ID | CIS v5.0.0 | Severity | Logic summary |
 |---|----------|-----------|----------|---------------|
-| 1 | `gcp.iam.no_consumer_accounts` | 1.1 | HIGH | Org, folder and project IAM members (`user:`, `group:`, `domain:`) on `gmail.com`/`googlemail.com`, or outside the `allowed_domains` target if set, FAIL |
-| 2 | `gcp.iam.no_user_managed_sa_keys` | 1.4 | HIGH | Each user-managed service account key FAILs; per project PASS |
-| 3 | `gcp.iam.sa_no_admin_roles` | 1.5 | HIGH | A user-managed SA bound at project level to `roles/owner`, `roles/editor` or any role containing `admin` FAILs |
-| 4 | `gcp.iam.no_project_level_sa_impersonation` | 1.6 | HIGH | Project-level bindings of `roles/iam.serviceAccountUser` or `roles/iam.serviceAccountTokenCreator` FAIL |
-| 5 | `gcp.iam.sa_key_rotation` | 1.7 | MEDIUM | User-managed keys older than 90 days FAIL, others PASS |
-| 6 | `gcp.iam.sa_separation_of_duties` | 1.8 | MEDIUM | A member with both `serviceAccountAdmin` and `serviceAccountUser` on a project FAILs |
-| 7 | `gcp.kms.no_public_keys` | 1.9 | HIGH | Crypto key IAM with `allUsers`/`allAuthenticatedUsers` FAILs |
-| 8 | `gcp.kms.key_rotation` | 1.10 | MEDIUM | Enabled symmetric keys without `rotationPeriod` ≤ 90 days and `nextRotationTime` FAIL |
-| 9 | `gcp.kms.separation_of_duties` | 1.11 | MEDIUM | A member with `cloudkms.admin` and any `cryptoKey{Encrypter,Decrypter,EncrypterDecrypter}` role on a project FAILs |
-| 10 | `gcp.apikeys.application_restrictions` | 1.13 | MEDIUM | API keys without app restrictions, or with `*` referrers / `0.0.0.0/0` IPs, FAIL |
-| 11 | `gcp.apikeys.api_restrictions` | 1.14 | MEDIUM | API keys without `apiTargets`, or targeting `cloudapis.googleapis.com`, FAIL |
-| 12 | `gcp.apikeys.rotation` | 1.15 | LOW | API keys created more than 90 days ago FAIL |
-| 13 | `gcp.org.essential_contacts` | 1.16 | MEDIUM | Org contacts must cover LEGAL, SECURITY, SUSPENSION, TECHNICAL and TECHNICAL_INCIDENTS (or ALL) |
+| 1 | `gcp.iam.no_consumer_accounts` | 1.2 | HIGH | Org, folder and project IAM members (`user:`, `group:`, `domain:`) on `gmail.com`/`googlemail.com`, or outside the `allowed_domains` target if set, FAIL |
+| 2 | `gcp.iam.no_user_managed_sa_keys` | 1.5 | HIGH | Each user-managed service account key FAILs; per project PASS |
+| 3 | `gcp.iam.sa_no_admin_roles` | 1.6 | HIGH | A user-managed SA bound at project level to `roles/owner`, `roles/editor` or any role containing `admin` FAILs |
+| 4 | `gcp.iam.no_project_level_sa_impersonation` | 1.7 | HIGH | Project-level bindings of `roles/iam.serviceAccountUser` or `roles/iam.serviceAccountTokenCreator` FAIL |
+| 5 | `gcp.iam.sa_key_rotation` | 1.8 | MEDIUM | User-managed keys older than 90 days FAIL, others PASS |
+| 6 | `gcp.iam.sa_separation_of_duties` | 1.9 | MEDIUM | A member with both `serviceAccountAdmin` and `serviceAccountUser` on a project FAILs |
+| 7 | `gcp.kms.no_public_keys` | 1.10 | HIGH | Crypto key IAM with `allUsers`/`allAuthenticatedUsers` FAILs |
+| 8 | `gcp.kms.key_rotation` | 1.11 | MEDIUM | Enabled symmetric keys without `rotationPeriod` ≤ 90 days and `nextRotationTime` FAIL |
+| 9 | `gcp.kms.separation_of_duties` | 1.12 | MEDIUM | A member with `cloudkms.admin` and any `cryptoKey{Encrypter,Decrypter,EncrypterDecrypter}` role on a project FAILs |
+| 10 | `gcp.apikeys.application_restrictions` | 1.14 | MEDIUM | API keys without app restrictions, or with `*` referrers / `0.0.0.0/0` IPs, FAIL |
+| 11 | `gcp.apikeys.api_restrictions` | 1.15 | MEDIUM | API keys without `apiTargets`, or targeting `cloudapis.googleapis.com`, FAIL |
+| 12 | `gcp.apikeys.rotation` | 1.16 | LOW | API keys created more than 90 days ago FAIL |
+| 13 | `gcp.org.essential_contacts` | 1.17 | MEDIUM | Org contacts must cover LEGAL, SECURITY, SUSPENSION and TECHNICAL (or ALL) |
 | 14 | `gcp.orgpolicy.baseline` | GCP blueprint | MEDIUM | One finding per baseline constraint; the effective org policy must enforce or restrict it |
 | 15 | `gcp.logging.audit_logs_all_services` | 2.1 | MEDIUM | Per project: the project or an ancestor has an `allServices` audit config with `DATA_READ` and `DATA_WRITE` and no exempted members |
-| 16 | `gcp.logging.sink_all_logs` | 2.2 | HIGH | Per project: an enabled sink with an empty filter on the project, or on an ancestor with `includeChildren` |
-| 17 | `gcp.logging.sink_retention_locked` | 2.3 | MEDIUM | User-created sinks to Cloud Storage need a locked retention policy; to log buckets need `locked: true` |
-| 18 | `gcp.network.dns_logging` | 2.12 | LOW | Each VPC network must be attached to a DNS policy with logging enabled |
-| 19 | `gcp.logging.asset_inventory_enabled` | 2.13 | LOW | `cloudasset.googleapis.com` must be enabled per project |
+| 16 | `gcp.logging.sink_all_logs` | 2.3 | HIGH | Per project: an enabled sink with an empty filter on the project, or on an ancestor with `includeChildren` |
+| 17 | `gcp.logging.sink_retention_locked` | 2.4 | MEDIUM | User-created sinks to Cloud Storage need a locked retention policy; to log buckets need `locked: true` |
+| 18 | `gcp.network.dns_logging` | 2.13 | LOW | Each VPC network must be attached to a DNS policy with logging enabled |
+| 19 | `gcp.logging.asset_inventory_enabled` | 2.14 | LOW | `cloudasset.googleapis.com` must be enabled per project |
 | 20 | `gcp.network.no_default_network` | 3.1 | MEDIUM | A network named `default` FAILs; per project PASS |
 | 21 | `gcp.network.no_legacy_networks` | 3.2 | MEDIUM | Networks with `IPv4Range` (legacy) FAIL |
 | 22 | `gcp.dns.dnssec_enabled` | 3.3 | MEDIUM | Public managed zones need `dnssecConfig.state == "on"` |
 | 23 | `gcp.dns.dnssec_no_rsasha1` | 3.4, 3.5 | MEDIUM | DNSSEC-enabled zones with an RSASHA1 key- or zone-signing key FAIL |
 | 24 | `gcp.network.no_ssh_from_internet` | 3.6 | HIGH | Enabled ingress allow rules from `0.0.0.0/0` or `::/0` covering TCP 22 FAIL |
 | 25 | `gcp.network.no_rdp_from_internet` | 3.7 | HIGH | The same, for TCP 3389 |
-| 26 | `gcp.network.subnet_flow_logs` | 3.8 | MEDIUM | Subnets without flow logs FAIL; enabled but not 5 s / 100 % sampling / all metadata WARN; proxy-only and other non-private subnets are ignored |
+| 26 | `gcp.network.subnet_flow_logs` | 3.10 | MEDIUM | Subnets without flow logs FAIL; enabled but not 5 s / 100 % sampling / all metadata / no filter expression WARN; proxy-only and other non-private subnets are ignored |
 
 - **REQ-0003-30**: Each check in the table MUST be registered in the default registry with the ID, severity and references shown, and MUST implement the logic summarised.
 - **REQ-0003-31**: A service account is *Google-managed* if its local part matches `service-<digits>`, or its domain is `cloudservices.gserviceaccount.com` or starts with `gcp-sa-`. Every other `*.gserviceaccount.com` account (including the Compute Engine and App Engine defaults) is user-managed.
@@ -129,10 +129,14 @@ src/secassess/providers/
 - **Discovery client over per-service libraries.** `google-api-python-client` covers every API used through one dependency, and its static discovery documents avoid network access to load them. The service factory is injectable, so the wrapper is tested with fakes.
 - **Raw dicts from the API layer.** Checks read the documented REST representations directly, so fixtures copy real API responses with no extra mapping layer to maintain.
 - **Read-only by construction.** Read access is enforced in the API wrapper (method allowlist) as well as through IAM (read-only roles). Credentials use ADC. An optional quota project is applied with `with_quota_project`.
-- **Hierarchy via Resource Manager v3** (`folders.list`, `projects.list`, `get`). Cloud Asset Inventory isn't required, so scans also work where it is disabled. CIS 2.13 recommends enabling it, and that is checked.
+- **Hierarchy via Resource Manager v3** (`folders.list`, `projects.list`, `get`). Cloud Asset Inventory isn't required, so scans also work where it is disabled. CIS 2.14 recommends enabling it, and that is checked.
 - **Per-project findings.** Inherited settings (audit config, sinks) are evaluated per project against its ancestor chain, so a report shows exactly which projects aren't covered.
 - **Exit code default `never`.** Assessments are usually run by people. CI users opt in with `--fail-on HIGH`.
-- **CIS IDs** are recorded in each check's `references` with `version="3.0.0"`. Reviewers confirm them against their licensed copy. Corrections are a metadata-only change, and the `docs/controls.md` sync test catches drift.
+- **CIS IDs** are recorded in each check's `references` with `version="5.0.0"` (the `CIS_GCP_VERSION` constant). Corrections are a metadata-only change, and the `docs/controls.md` sync test catches drift.
+
+## Amendments
+
+- **2026-10-07 – CIS GCP v5.0.0.** The spec originally referenced v3.0.0, chosen without checking the current release. All control IDs were remapped by title against the v5.0.0 PDF. v5.0.0 inserts 1.1.1–1.1.4 (manual), 1.4 (security keys) and 2.2 (Workspace data sharing), so most §1–§2 numbers shifted; flow logs moved from 3.8 to 3.10. Two logic changes follow the v5.0.0 audit procedures: `gcp.org.essential_contacts` no longer requires `TECHNICAL_INCIDENTS`, and `gcp.network.subnet_flow_logs` also WARNs when a `filterExpr` is set.
 
 ## Acceptance criteria
 
