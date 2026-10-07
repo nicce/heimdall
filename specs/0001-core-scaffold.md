@@ -29,7 +29,7 @@ Before any provider checks (GCP, GKE, GitHub) can be written, the repository nee
 
 ### Packaging & tooling
 
-- **REQ-0001-01**: The project MUST be a `pyproject.toml`-based package named `secassess` in `src/secassess`, requiring Python ≥ 3.11, with no runtime dependencies beyond the standard library.
+- **REQ-0001-01**: The project MUST be a `pyproject.toml`-based package named `secassess` in `src/secassess`, requiring Python ≥ 3.11, with no unconditional runtime dependencies beyond the standard library (provider SDKs are optional extras, see REQ-0003-01).
 - **REQ-0001-02**: `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy` (strict) and `uv run pytest` MUST all pass.
 - **REQ-0001-03**: The package MUST expose a `secassess` console script.
 
