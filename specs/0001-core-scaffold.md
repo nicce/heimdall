@@ -58,7 +58,7 @@ Before any provider checks (GCP, GKE, GitHub) can be written, the repository nee
 - **REQ-0001-32**: A check raising `SkipCheck(reason)` MUST produce one `SKIPPED` finding with that reason. `MissingClientError` MUST be treated the same way.
 - **REQ-0001-33**: A check yielding no findings MUST produce one `SKIPPED` finding stating no resources were evaluated.
 - **REQ-0001-34**: Findings whose `check_id` differs from the producing check's id MUST be replaced by an `ERROR` finding (contract violation).
-- **REQ-0001-35**: `ScanResult.findings` MUST be in deterministic order: by check id, then resource, then status.
+- **REQ-0001-35**: `ScanResult.findings` MUST be in deterministic, triage-friendly order: by status (`FAIL`, `WARN`, `ERROR`, `MANUAL`, `SKIPPED`, `PASS`), then severity from highest to lowest, then check id, then resource. *Amended 2026-10-07, see Amendments.*
 - **REQ-0001-36**: `ScanResult` MUST provide `summary()` (count per `Status`) and `has_failures(min_severity=Severity.INFO)` (true if any `FAIL` finding at or above the severity).
 
 ### Reporters
@@ -101,6 +101,10 @@ Decisions:
 - **uv + hatchling** for environment and build.
 - `Severity` is an `Enum` with an explicit rank for ordering; `Status` is a `StrEnum`.
 - Checks are classes (not functions) so metadata is introspectable without running them.
+
+## Amendments
+
+- **2026-10-07 – Finding order.** REQ-0001-35 originally ordered findings by check id, resource and status. Reports are read top-down during triage, so findings are now ordered by status (failures first) and then by severity (highest first). Check id and resource remain tie-breakers to keep output deterministic. All reporters inherit this order from `ScanResult`.
 
 ## Acceptance criteria
 
