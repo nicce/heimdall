@@ -1,0 +1,160 @@
+# AGENTS.md
+
+Context and working agreements for AI coding agents (and humans) contributing to this repository. Read this file before making any change.
+
+## Mission
+
+Build **reusable Python modules** for performing **security reviews** of cloud platforms and services, plus **documentation for the manual checks** that cannot (or should not) be automated.
+
+The initial use case is an organization running:
+
+1. **GCP foundation & Landing Zone** – organization, folders, projects, IAM, networking, logging/monitoring, org policies, KMS, billing, security services.
+2. **Running workloads in GCP** – primarily applications deployed on **Google Kubernetes Engine (GKE)**, plus the supporting services they use (Artifact Registry, Cloud SQL, GCS, Secret Manager, Load Balancers/Cloud Armor, Pub/Sub, etc.).
+3. **GitHub & GitHub Actions** – organization/repository settings, access control, branch protection/rulesets, secrets, and CI/CD pipelines that build and deploy to GCP.
+
+The design must stay **platform-agnostic at the core**, so new providers (e.g. AWS, Azure, GitLab) can be added later without restructuring.
+
+## Goals
+
+1. **Automated scanning** – Python modules that check the three scopes against:
+   - **CIS Benchmarks**: CIS Google Cloud Platform Foundation Benchmark, CIS GKE Benchmark (and CIS Kubernetes Benchmark where applicable), CIS GitHub Benchmark / CIS Software Supply Chain Security Guide.
+   - **Google Cloud security best practices**: Google Cloud security foundations blueprint / Enterprise foundations blueprint, GKE hardening guide, Security Command Center findings categories, Google Cloud Architecture Framework (security pillar).
+   - **GitHub / supply-chain best practices**: GitHub security hardening for Actions, OpenSSF Scorecard checks, SLSA.
+2. **Manual review documentation** – for each scope, a checklist of items that require human judgement (architecture, process, data classification, exceptions), with rationale, how to verify, and the benchmark reference.
+
+## Scope summary
+
+| Scope | Automated (examples) | Manual (examples) |
+|-------|----------------------|-------------------|
+| GCP Foundation & Landing Zone | Org policies, IAM bindings (primitive roles, SA keys, external members), audit log config, log sinks, VPC/firewall rules, KMS rotation, default networks, SCC enabled | Resource hierarchy design, separation of duties, break-glass process, network topology/segmentation intent, incident response readiness |
+| GCP workloads / GKE | Private cluster, Workload Identity, Shielded/COS nodes, auto-upgrade, Binary Authorization, network policy, RBAC, legacy ABAC off, logging/monitoring, pod security, Artifact Registry vulnerability scanning, Cloud SQL/GCS public exposure | Threat model per app, secret handling in code, data flow and classification, tenant isolation, runtime alert triage |
+| GitHub & GitHub Actions | Org 2FA/SSO, base permissions, branch protection/rulesets, required reviews, secret scanning & push protection, Dependabot, workflow `permissions:`, pinned actions by SHA, `pull_request_target` misuse, self-hosted runners, OIDC (Workload Identity Federation) to GCP instead of SA keys | Repo ownership model, review culture, release process, third-party app/action vetting, environment protection approvers |
+
+## Guiding principles
+
+- **Read-only by default.** Scanners must never modify target resources. Use only `get`/`list`/`describe` APIs. Document the minimal IAM roles / GitHub token scopes required (e.g. `roles/iam.securityReviewer`, `roles/cloudasset.viewer`, `roles/container.clusterViewer`; fine-grained GitHub token with read-only permissions).
+- **Every check is traceable.** Each check maps to one or more control references (e.g. `CIS GCP 1.4`, `CIS GKE 5.2.1`, `GCP-BP:<id>`, `CIS-GH 1.1.3`) and states benchmark version.
+- **Deterministic, structured output.** Findings are data first (JSON/SARIF-friendly), rendered to Markdown/HTML/CSV second.
+- **Composable and reusable.** A check is a small, independently testable unit. Providers, checks, and reporters are pluggable.
+- **No secrets in the repo.** Credentials come from Application Default Credentials, environment variables, or workload identity. Never log tokens or full resource payloads containing secrets.
+- **Fail soft.** A missing permission or disabled API yields an `ERROR`/`SKIPPED` result for that check with a clear reason, not a crash of the whole scan.
+- **Prefer official SDKs/APIs** (`google-cloud-*` client libraries, Cloud Asset Inventory, `kubernetes` client, GitHub REST/GraphQL) over shelling out to CLIs.
+
+## Target architecture (proposed – update as it materializes)
+
+```
+.
+├── AGENTS.md
+├── README.md
+├── pyproject.toml
+├── src/secassess/
+│   ├── core/            # Check base class, Finding/Result models, registry, runner, severity, control mapping
+│   ├── providers/
+│   │   ├── gcp/         # GCP clients/auth + checks: foundation/, workloads/, gke/
+│   │   ├── kubernetes/  # In-cluster checks via kube API (RBAC, pod security, network policies)
+│   │   └── github/      # Org, repo, and Actions workflow checks
+│   ├── benchmarks/      # Control catalogs (CIS GCP, CIS GKE, CIS GitHub, GCP best practices) as data (YAML)
+│   ├── reporters/       # json, sarif, markdown, csv
+│   └── cli.py           # Entry point, e.g. `secassess scan gcp --org <id>`
+├── docs/
+│   ├── manual-checks/
+│   │   ├── gcp-foundation.md
+│   │   ├── gcp-workloads-gke.md
+│   │   └── github-actions.md
+│   ├── permissions.md   # Required read-only roles/scopes per provider
+│   └── controls.md      # Coverage matrix: control → automated/manual → module
+└── tests/               # Mirrors src/ layout; uses fixtures/mocks, no live cloud calls
+```
+
+### Core concepts
+
+- **Check**: has `id`, `title`, `description`, `provider`, `scope`, `severity`, `references` (control IDs + URLs), `remediation`, and a `run(context) -> list[Finding]` method.
+- **Finding**: `check_id`, `status` (`PASS` | `FAIL` | `WARN` | `ERROR` | `SKIPPED` | `MANUAL`), `resource` (canonical ID/URL), `message`, `evidence` (minimal, sanitized), `severity`, `references`.
+- **Context**: authenticated clients, target identifiers (org/folder/project IDs, cluster names, GitHub org/repos), and configuration (include/exclude checks, severity threshold).
+- **Registry**: checks register themselves (decorator or entry points) so new checks need no runner changes.
+
+## Conventions
+
+- **Python** ≥ 3.11, packaged with `pyproject.toml`. Type hints everywhere; dataclasses or Pydantic models for data structures.
+- **Tooling**: `ruff` (lint + format), `mypy` (strict where practical), `pytest` (+ `pytest-mock`/`responses`). All must pass before committing – see [Development workflow](#development-workflow).
+- **Tests**: every check has unit tests covering PASS, FAIL, and ERROR/permission-denied paths using recorded/mocked API responses. Tests must not call live cloud or GitHub APIs.
+- **Naming**: check IDs are stable and namespaced, e.g. `gcp.iam.no_primitive_roles`, `gke.workload_identity_enabled`, `github.actions.actions_pinned_by_sha`.
+- **Docs**: when adding or changing a check, update `docs/controls.md` (coverage matrix) and, if the control has a manual component, the relevant `docs/manual-checks/*.md` file.
+- **Manual check entries** follow this template:
+  - **ID / Control reference**
+  - **Why it matters**
+  - **How to verify** (console path, CLI command, or questions to ask)
+  - **Expected / good state**
+  - **Evidence to collect**
+- Keep changes small and focused; do not introduce new dependencies without a clear need.
+
+## Development workflow
+
+Every change follows this loop. A change is **not done** until all steps pass.
+
+1. **Understand** – read this file and the relevant code/docs before editing. Keep the change small and focused on one logical concern.
+2. **Implement** – include tests for new/changed behaviour and update related docs (`docs/controls.md`, `docs/manual-checks/*.md`, `README.md`, this file) in the same change.
+3. **Verify** – run the full quality gate locally. **All must pass with zero errors**:
+
+   ```bash
+   ruff check .            # lint
+   ruff format --check .   # formatting
+   mypy src                # type checking
+   pytest                  # tests
+   ```
+
+   - Never commit with failing tests, lint, format, or type errors.
+   - Do not "fix" failures by deleting/skipping tests, adding blanket `# noqa` / `# type: ignore`, or loosening tool config. Targeted suppressions require an inline justification comment.
+   - If a check cannot be run (e.g. tooling not yet scaffolded), state that explicitly in the commit body and your summary.
+4. **Commit** – each completed change ends with a git commit following [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+
+### Commit messages
+
+Format:
+
+```
+<type>(<optional scope>): <short imperative summary, lowercase, no trailing period>
+
+<optional body: what and why, wrapped at ~72 chars>
+
+<optional footer(s): BREAKING CHANGE: ..., Refs: #123>
+```
+
+- **Types**: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `style`, `revert`.
+- **Scopes** (suggested): `core`, `gcp`, `gke`, `k8s`, `github`, `reporters`, `cli`, `benchmarks`, `docs`, `deps`.
+- Subject line ≤ 72 characters, imperative mood ("add", not "added").
+- Breaking changes: append `!` after type/scope (e.g. `feat(core)!: ...`) and add a `BREAKING CHANGE:` footer.
+- One logical change per commit; don't mix unrelated refactors with features.
+- Never commit secrets, credentials, real scan output, or customer resource identifiers.
+
+Examples:
+
+```
+feat(gcp): add check for service account user-managed keys
+fix(github): handle 404 when branch protection is not configured
+docs(manual-checks): add break-glass access review for gcp foundation
+test(gke): cover permission-denied path for workload identity check
+build(deps): add google-cloud-asset client
+```
+
+## Reference material
+
+- CIS Google Cloud Platform Foundation Benchmark – https://www.cisecurity.org/benchmark/google_cloud_computing_platform
+- CIS Google Kubernetes Engine (GKE) Benchmark – https://www.cisecurity.org/benchmark/kubernetes
+- CIS GitHub Benchmark / Software Supply Chain Security Guide – https://www.cisecurity.org/benchmark/software-supply-chain-security
+- Google Cloud enterprise foundations blueprint – https://cloud.google.com/architecture/security-foundations
+- GKE hardening guide – https://cloud.google.com/kubernetes-engine/docs/how-to/hardening-your-cluster
+- Google Cloud Architecture Framework: Security – https://cloud.google.com/architecture/framework/security
+- GitHub Actions security hardening – https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions
+- OpenSSF Scorecard – https://github.com/ossf/scorecard
+- SLSA – https://slsa.dev
+
+## Roadmap
+
+1. ✅ Define project context (`AGENTS.md`).
+2. Scaffold package, tooling, core models (Check, Finding, Registry, Runner), and reporters.
+3. Manual-check documentation for all three scopes.
+4. GCP Foundation checks (CIS GCP sections 1–7).
+5. GKE / workload checks (CIS GKE + hardening guide).
+6. GitHub org/repo and GitHub Actions workflow checks.
+7. Coverage matrix, permissions doc, CLI polish, CI for this repo.
