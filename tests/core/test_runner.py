@@ -131,13 +131,52 @@ def test_findings_order_is_deterministic(check_factory: CheckFactory) -> None:
         [check_factory("test.z", run=many), check_factory("test.y", run=many)], ScanContext()
     )
     assert [(f.check_id, f.resource, f.status) for f in result.findings] == [
+        ("test.y", "b", Status.FAIL),
+        ("test.z", "b", Status.FAIL),
         ("test.y", "a", Status.PASS),
         ("test.y", "b", Status.PASS),
-        ("test.y", "b", Status.FAIL),
         ("test.z", "a", Status.PASS),
         ("test.z", "b", Status.PASS),
-        ("test.z", "b", Status.FAIL),
     ]
+
+
+def test_findings_ordered_by_status_then_severity(check_factory: CheckFactory) -> None:
+    """REQ-0001-35"""
+
+    def mixed(self: Check, context: ScanContext) -> Iterable[Finding]:
+        yield self.passed("p", "x")
+        yield self.manual("m", "x")
+        yield self.warn("w", "x")
+        yield self.failed("f", "x")
+
+    checks = [
+        check_factory("test.low", severity=Severity.LOW, run=mixed),
+        check_factory("test.critical", severity=Severity.CRITICAL, run=mixed),
+        check_factory("test.medium", severity=Severity.MEDIUM, run=mixed),
+        check_factory("test.skip", severity=Severity.CRITICAL, run=lambda self, ctx: iter(())),
+        check_factory("test.boom", severity=Severity.INFO, run=_raise),
+    ]
+    result = Runner().run(checks, ScanContext())
+    assert [(f.status, f.check_id) for f in result.findings] == [
+        (Status.FAIL, "test.critical"),
+        (Status.FAIL, "test.medium"),
+        (Status.FAIL, "test.low"),
+        (Status.WARN, "test.critical"),
+        (Status.WARN, "test.medium"),
+        (Status.WARN, "test.low"),
+        (Status.ERROR, "test.boom"),
+        (Status.MANUAL, "test.critical"),
+        (Status.MANUAL, "test.medium"),
+        (Status.MANUAL, "test.low"),
+        (Status.SKIPPED, "test.skip"),
+        (Status.PASS, "test.critical"),
+        (Status.PASS, "test.medium"),
+        (Status.PASS, "test.low"),
+    ]
+
+
+def _raise(self: Check, context: ScanContext) -> Iterable[Finding]:
+    raise RuntimeError("boom")
 
 
 def test_summary_counts_every_status(sample_result: ScanResult) -> None:

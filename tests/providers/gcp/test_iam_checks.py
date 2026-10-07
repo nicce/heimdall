@@ -72,10 +72,10 @@ def test_consumer_accounts_fail_and_corporate_pass() -> None:
     """REQ-0003-30"""
     findings = run_check(NoConsumerAccounts, make_env(_consumer_api()))
     assert [(f.resource, f.status) for f in findings] == [
-        ("organizations/9", Status.PASS),
         ("projects/p1", Status.FAIL),
+        ("organizations/9", Status.PASS),
     ]
-    assert findings[1].evidence["member"] == "user:bob@gmail.com"
+    assert findings[0].evidence["member"] == "user:bob@gmail.com"
 
 
 def test_consumer_accounts_respect_allowed_domains() -> None:

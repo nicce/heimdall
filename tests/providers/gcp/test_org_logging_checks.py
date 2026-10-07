@@ -239,8 +239,8 @@ def test_asset_inventory_enabled() -> None:
     api.set("get_service", "p2", "cloudasset.googleapis.com", value={"state": "DISABLED"})
     findings = run_check(AssetInventoryEnabled, make_env(api, projects=["p1", "p2"]))
     assert [(f.resource, f.status) for f in findings] == [
-        ("projects/p1", Status.PASS),
         ("projects/p2", Status.FAIL),
+        ("projects/p1", Status.PASS),
     ]
 
 

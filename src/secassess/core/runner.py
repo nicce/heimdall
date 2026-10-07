@@ -10,11 +10,22 @@ from datetime import UTC, datetime
 from secassess.core.check import Check, MissingClientError, ScanContext, SkipCheck
 from secassess.core.models import Finding, Severity, Status
 
-_STATUS_ORDER = {status: index for index, status in enumerate(Status)}
+_STATUS_ORDER = {
+    status: index
+    for index, status in enumerate(
+        (Status.FAIL, Status.WARN, Status.ERROR, Status.MANUAL, Status.SKIPPED, Status.PASS)
+    )
+}
 
 
-def _sort_key(finding: Finding) -> tuple[str, str, int]:
-    return (finding.check_id, finding.resource, _STATUS_ORDER[finding.status])
+def _sort_key(finding: Finding) -> tuple[int, int, str, str]:
+    """Failures first, then highest severity, so reports read in triage order."""
+    return (
+        _STATUS_ORDER[finding.status],
+        -finding.severity.rank,
+        finding.check_id,
+        finding.resource,
+    )
 
 
 @dataclass(frozen=True, slots=True)
