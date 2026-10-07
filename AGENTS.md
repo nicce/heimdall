@@ -56,6 +56,7 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 │   ├── benchmarks/      # Control catalogs (CIS GCP, CIS GKE, CIS GitHub, GCP best practices) as data (YAML)
 │   ├── reporters/       # json, sarif, markdown, csv
 │   └── cli.py           # Entry point, e.g. `secassess scan gcp --org <id>`
+├── specs/               # Spec-driven development: NNNN-slug.md specs + TEMPLATE.md
 ├── docs/
 │   ├── manual-checks/
 │   │   ├── gcp-foundation.md
@@ -92,9 +93,10 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 
 Every change follows this loop. A change is **not done** until all steps pass.
 
-1. **Understand** – read this file and the relevant code/docs before editing. Keep the change small and focused on one logical concern.
-2. **Implement** – include tests for new/changed behaviour and update related docs (`docs/controls.md`, `docs/manual-checks/*.md`, `README.md`, this file) in the same change.
-3. **Verify** – run the full quality gate locally. **All must pass with zero errors**:
+1. **Understand** – read this file, the relevant spec in `specs/`, and the related code/docs before editing. Keep the change small and focused on one logical concern.
+2. **Specify** – write or update the spec *before* writing code (see [Spec-driven development](#spec-driven-development)). Commit the spec on its own (`docs(specs): ...`) when it introduces new behaviour.
+3. **Implement** – implement against the spec's requirements. Include tests for new/changed behaviour and update related docs (`docs/controls.md`, `docs/manual-checks/*.md`, `README.md`, this file) in the same change. If implementation reveals the spec is wrong, update the spec first, then the code.
+4. **Verify** – run the full quality gate locally. **All must pass with zero errors**:
 
    ```bash
    ruff check .            # lint
@@ -106,7 +108,20 @@ Every change follows this loop. A change is **not done** until all steps pass.
    - Never commit with failing tests, lint, format, or type errors.
    - Do not "fix" failures by deleting/skipping tests, adding blanket `# noqa` / `# type: ignore`, or loosening tool config. Targeted suppressions require an inline justification comment.
    - If a check cannot be run (e.g. tooling not yet scaffolded), state that explicitly in the commit body and your summary.
-4. **Commit** – each completed change ends with a git commit following [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+5. **Commit** – each completed change ends with a git commit following [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+
+### Spec-driven development
+
+Specs are the source of truth for *what* the system does; code and tests are the proof that it does it.
+
+- **When a spec is required**: new modules, new checks or groups of checks, new reporters/CLI commands, and any change to public behaviour or data models. Trivial fixes, refactors without behaviour change, and typo-level docs edits don't need a new spec (but must not contradict an existing one).
+- **Location & naming**: `specs/NNNN-short-slug.md`, numbered sequentially (`0001-core-scaffold.md`). Start from [`specs/TEMPLATE.md`](specs/TEMPLATE.md).
+- **Structure**: Status, Context, Goals, Non-goals, Requirements, Design, Acceptance criteria, Test plan, Open questions.
+- **Requirements** are numbered, atomic and testable, using RFC 2119 keywords: `REQ-<spec>-<n>` (e.g. `REQ-0001-03: The runner MUST convert unhandled check exceptions into an ERROR finding`).
+- **Traceability**: tests reference the requirement they verify, in the test docstring or name (e.g. `"""REQ-0001-03"""`). Every `MUST` requirement has at least one test. For security checks, the spec also lists the benchmark control IDs covered.
+- **Status lifecycle**: `Draft` → `Accepted` (ready to implement) → `Implemented` (all requirements tested and merged) → `Superseded by NNNN` (never delete specs).
+- **Changing behaviour**: update the existing spec (or write a superseding one) in the same or a preceding commit — never let code drift from its spec.
+- Agents should ask the user to review a new spec when it contains open questions or significant design decisions before implementing it.
 
 ### Commit messages
 
@@ -121,7 +136,7 @@ Format:
 ```
 
 - **Types**: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `style`, `revert`.
-- **Scopes** (suggested): `core`, `gcp`, `gke`, `k8s`, `github`, `reporters`, `cli`, `benchmarks`, `docs`, `deps`.
+- **Scopes** (suggested): `core`, `gcp`, `gke`, `k8s`, `github`, `reporters`, `cli`, `benchmarks`, `docs`, `specs`, `deps`.
 - Subject line ≤ 72 characters, imperative mood ("add", not "added").
 - Breaking changes: append `!` after type/scope (e.g. `feat(core)!: ...`) and add a `BREAKING CHANGE:` footer.
 - One logical change per commit; don't mix unrelated refactors with features.
