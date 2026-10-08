@@ -36,38 +36,89 @@ uv run secassess scan gcp --folder 456 --exclude-project 'sandbox-*' \
 uv run secassess scan gcp --project my-project --check gcp.network.no_ssh_from_internet --fail-on HIGH
 ```
 
-GitHub organisation and repository configuration can be scanned with a
-read-only token from `GITHUB_TOKEN` or `GH_TOKEN`:
+GCP-specific options:
+
+| Option | Purpose |
+|--------|---------|
+| `--org`, `--folder`, `--project` | Scope (at least one; folder and project are repeatable) |
+| `--exclude-project GLOB` | Skip matching project IDs |
+| `--allowed-domain` | Corporate domains for `gcp.iam.no_consumer_accounts` |
+| `--check`, `--exclude-check`, `--min-severity` | Select checks |
+| `--format {json,markdown,csv,sarif}` | Report format (default `markdown`) |
+| `--output PATH`, `--inline` | Explicit destination, or write the report to stdout |
+| `--fail-on SEVERITY` | Exit 1 if a `FAIL` finding meets the threshold (default `never`) |
+| `--quota-project` | Project billed for API quota |
+| `--monitoring-project` | Central Cloud Monitoring project for log metric alert checks |
+
+A one-line status summary is written to stderr. Exit codes: `0` ok, `1`
+failures at `--fail-on`, `2` usage or setup error.
+
+## Scanning GitHub
+
+GitHub scans are read-only and use a token from `GITHUB_TOKEN` or `GH_TOKEN`.
+Use a fine-grained token limited to the repositories being assessed, with the
+read-only permissions described in [docs/permissions.md](docs/permissions.md).
+At minimum, repository metadata and contents read access are needed for
+workflow analysis; organization and branch-protection checks may require
+additional read-only administration or organization permissions.
+
+Scan an entire organization:
 
 ```bash
 GITHUB_TOKEN=... uv run secassess scan github --org my-org
-GITHUB_TOKEN=... uv run secassess scan github --repo my-org/my-repo --inline
 ```
 
-The GitHub baseline does not clone repositories, execute workflows, or read
-secret values. Workflow files can additionally be analyzed locally with
-`zizmor` and `actionlint`; those tools require no extra GitHub permissions.
-They must be installed and pinned by the deployment environment. Missing tools
-produce skipped workflow findings while the API-based checks still run.
-for the next phase.
+Scan one or more repositories:
+
+```bash
+GITHUB_TOKEN=... uv run secassess scan github --repo my-org/my-repo
+GITHUB_TOKEN=... uv run secassess scan github \
+    --repo my-org/app --repo my-org/platform \
+    --exclude-repo 'my-org/sandbox-*'
+```
+
+The scan supports organization-level checks, repository settings, default
+branch protection, rulesets, and GitHub Actions workflow analysis. It does not
+clone repositories, read secret values, execute workflows, or modify GitHub.
+Workflow files are retrieved through the Contents API and analyzed locally by
+`zizmor` and `actionlint`. Install and pin those executables in the deployment
+environment; they require no additional GitHub permissions:
+
+```bash
+zizmor --version
+actionlint -version
+GITHUB_TOKEN=... uv run secassess scan github --org my-org
+```
+
+If either analyzer is unavailable, the API-based checks still run and the
+affected workflow checks are reported as `SKIPPED`. Analyzer failures and
+invalid output are reported as `ERROR`; a clean analyzer result is not proof
+that a workflow is completely secure.
 
 Reports are written to `.reports/report-<provider>-YYMMDD-HHMMSS.<extension>` by
 default. Use `--inline` to write a report to stdout, or `--output PATH` to
 choose a specific destination.
 
+GitHub-specific options:
+
 | Option | Purpose |
 |--------|---------|
-| `--org`, `--folder`, `--project` | Scope (at least one; folder and project are repeatable) |
-| `--exclude-project GLOB` | Skip matching project ids |
-| `--allowed-domain` | Corporate domains for `gcp.iam.no_consumer_accounts` |
-| `--check`, `--exclude-check`, `--min-severity` | Select checks |
-| `--format {json,markdown,csv,sarif}` | Report format (default markdown) |
+| `--org ORG` | Scan repositories in an organization |
+| `--repo OWNER/REPO` | Scan one or more specific repositories |
+| `--exclude-repo GLOB` | Skip repositories matching a glob pattern |
+| `--include-archived` | Include archived repositories |
+| `--include-forks` | Include forked repositories |
+| `--check CHECK_ID`, `--exclude-check CHECK_ID` | Select or exclude checks |
+| `--min-severity SEVERITY` | Only run checks at or above a severity |
+| `--format {json,markdown,csv,sarif}` | Report format (default `markdown`) |
 | `--output PATH`, `--inline` | Explicit destination, or write the report to stdout |
-| `--fail-on SEVERITY` | Exit 1 if any `FAIL` at or above this severity (default `never`) |
-| `--quota-project` | Project billed for API quota (needed with user credentials for some APIs) |
-| `--monitoring-project` | Central Cloud Monitoring scoping project, also searched for CIS 2.5–2.12 log metric alerts |
+| `--fail-on SEVERITY` | Exit 1 if a `FAIL` finding meets the threshold (default `never`) |
 
-A one-line status summary is written to stderr. Exit codes: `0` ok, `1` failures at `--fail-on`, `2` usage or setup error.
+The common exit codes are `0` for a successful scan, `1` when `--fail-on`
+matches a finding, and `2` for invalid arguments, missing credentials, or
+initialization errors. See the [GitHub manual checklist](docs/manual-checks/github-actions.md)
+for controls that require human review, such as repository ownership,
+third-party action approval, release processes, and environment protection.
 
 ## Scanning GKE
 
