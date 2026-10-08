@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from typing import Any
+from urllib.request import Request
 
 from secassess.providers.github.rest import RestGithubApi
 
@@ -25,3 +27,31 @@ def test_list_follows_bounded_pagination(monkeypatch: Any) -> None:
     )
     monkeypatch.setattr(api, "_get", lambda path: next(pages))
     assert api._list("/items") == [{"id": 1}, {"id": 2}]
+
+
+def test_get_sends_bearer_token(monkeypatch: Any) -> None:
+    """REQ-0006-05: authenticate API requests with the configured token."""
+    api = RestGithubApi("secret-token")
+    captured: dict[str, str] = {}
+
+    class Response:
+        def __enter__(self) -> Response:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return json.dumps({"full_name": "nicce/go-http-cli"}).encode()
+
+        @property
+        def headers(self) -> dict[str, str]:
+            return {}
+
+    def open_request(request: Request) -> Response:
+        captured["authorization"] = request.headers.get("Authorization", "")
+        return Response()
+
+    monkeypatch.setattr(api._opener, "open", open_request)
+    api.get_repo("nicce", "go-http-cli")
+    assert captured["authorization"] == "Bearer secret-token"

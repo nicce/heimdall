@@ -54,7 +54,7 @@ class RestGithubApi(GithubApi):
             url,
             headers={
                 "Accept": "application/vnd.github+json",
-                "Authorization": f"Bearer {self._token}",
+                "Authorization": "Bearer " + self._token,
                 "X-GitHub-Api-Version": "2022-11-28",
             },
             method="GET",
@@ -83,7 +83,7 @@ class RestGithubApi(GithubApi):
                 raise FeatureUnavailableError("GitHub feature is unavailable") from exc
             raise GithubApiError(f"GitHub API returned HTTP {exc.code}") from exc
         except (urllib.error.URLError, TimeoutError) as exc:
-            raise GithubApiError("GitHub API transport failed") from exc
+            raise GithubApiError(f"GitHub API transport failed: {exc}") from exc
 
     def _list(self, path: str) -> list[Json]:
         items: list[Json] = []
