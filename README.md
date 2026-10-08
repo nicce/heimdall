@@ -28,13 +28,15 @@ Scans are read-only and use [Application Default Credentials](https://cloud.goog
 
 ```bash
 gcloud auth application-default login
-mkdir -p .reports
 uv run secassess scan gcp --org 123456789012 --allowed-domain example.com \
-    --format markdown --output ".reports/report-$(date +%Y%m%d-%H%M%S).md"
+    --format markdown
 uv run secassess scan gcp --folder 456 --exclude-project 'sandbox-*' \
-    --format sarif --output ".reports/scan-$(date +%Y%m%d-%H%M%S).sarif"
+    --format sarif
 uv run secassess scan gcp --project my-project --check gcp.network.no_ssh_from_internet --fail-on HIGH
 ```
+
+Reports are written to `.reports/report-YYMMDD-HHMMSS.<extension>` by default. Use `--inline`
+to write a report to stdout, or `--output PATH` to choose a specific destination.
 
 | Option | Purpose |
 |--------|---------|
@@ -42,7 +44,8 @@ uv run secassess scan gcp --project my-project --check gcp.network.no_ssh_from_i
 | `--exclude-project GLOB` | Skip matching project ids |
 | `--allowed-domain` | Corporate domains for `gcp.iam.no_consumer_accounts` |
 | `--check`, `--exclude-check`, `--min-severity` | Select checks |
-| `--format {json,markdown,csv,sarif}`, `--output` | Report format (default markdown) and destination (default stdout) |
+| `--format {json,markdown,csv,sarif}` | Report format (default markdown) |
+| `--output PATH`, `--inline` | Explicit destination, or write the report to stdout |
 | `--fail-on SEVERITY` | Exit 1 if any `FAIL` at or above this severity (default `never`) |
 | `--quota-project` | Project billed for API quota (needed with user credentials for some APIs) |
 | `--monitoring-project` | Central Cloud Monitoring scoping project, also searched for CIS 2.5–2.12 log metric alerts |

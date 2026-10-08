@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -41,7 +42,7 @@ def test_scan_json_with_fail_on(capsys: pytest.CaptureFixture[str]) -> None:
     code = _scan(
         _api(),
         "--project", "p1", "--project", "p2", "--check", CHECK,
-        "--format", "json", "--fail-on", "MEDIUM", "--quota-project", "billing",
+        "--format", "json", "--inline", "--fail-on", "MEDIUM", "--quota-project", "billing",
         seen=seen,
     )  # fmt: skip
     out, err = capsys.readouterr()
@@ -57,22 +58,55 @@ def test_scan_json_with_fail_on(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_fail_on_threshold_and_default_never(capsys: pytest.CaptureFixture[str]) -> None:
     """REQ-0003-41"""
-    assert _scan(_api(), "--project", "p1", "--check", CHECK, "--fail-on", "HIGH") == 0
-    assert _scan(_api(), "--project", "p1", "--check", CHECK) == 0
-    assert _scan(_api(False), "--project", "p1", "--check", CHECK, "--fail-on", "INFO") == 0
+    assert _scan(_api(), "--project", "p1", "--check", CHECK, "--inline", "--fail-on", "HIGH") == 0
+    assert _scan(_api(), "--project", "p1", "--check", CHECK, "--inline") == 0
+    assert (
+        _scan(_api(False), "--project", "p1", "--check", CHECK, "--inline", "--fail-on", "INFO")
+        == 0
+    )
     assert "# " in capsys.readouterr().out  # markdown is the default format
 
 
 @pytest.mark.parametrize("fmt", ["json", "markdown", "csv", "sarif"])
-def test_output_file(tmp_path: Path, fmt: str, capsys: pytest.CaptureFixture[str]) -> None:
+def test_explicit_output_file(tmp_path: Path, fmt: str, capsys: pytest.CaptureFixture[str]) -> None:
     """REQ-0003-40"""
-    target = tmp_path / f"report.{fmt}"
+    target = tmp_path / "nested" / f"report.{fmt}"
     assert (
         _scan(_api(), "--project", "p1", "--check", CHECK, "--format", fmt, "--output", str(target))
         == 0
     )
     assert capsys.readouterr().out == ""
     assert CHECK in target.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("fmt", "extension"),
+    [("json", "json"), ("markdown", "md"), ("csv", "csv"), ("sarif", "sarif")],
+)
+def test_default_timestamped_output_file(
+    tmp_path: Path,
+    fmt: str,
+    extension: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """REQ-0003-40"""
+
+    class FrozenDatetime:
+        @classmethod
+        def now(cls) -> datetime:
+            return datetime(2026, 10, 8, 9, 4, 42).astimezone()
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("secassess.cli.datetime", FrozenDatetime)
+
+    assert _scan(_api(), "--project", "p1", "--check", CHECK, "--format", fmt) == 0
+
+    output = Path(".reports", f"report-261008-090442.{extension}")
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith(f"Report written to {output}\n")
+    assert CHECK in output.read_text(encoding="utf-8")
 
 
 def test_scope_filters_and_org_options(capsys: pytest.CaptureFixture[str]) -> None:
@@ -88,7 +122,7 @@ def test_scope_filters_and_org_options(capsys: pytest.CaptureFixture[str]) -> No
     )
     code = _scan(
         api, "--org", "9", "--allowed-domain", "example.com", "--exclude-project", "zz-*",
-        "--check", "gcp.iam.no_consumer_accounts", "--format", "json",
+        "--check", "gcp.iam.no_consumer_accounts", "--format", "json", "--inline",
     )  # fmt: skip
     findings = json.loads(capsys.readouterr().out)["findings"]
     assert code == 0
@@ -108,6 +142,7 @@ def test_scope_filters_and_org_options(capsys: pytest.CaptureFixture[str]) -> No
             "HIGH",
             "--format",
             "json",
+            "--inline",
         )
         == 0
     )
@@ -145,10 +180,10 @@ def test_monitoring_project_is_passed_to_environment(capsys: pytest.CaptureFixtu
         ],
     )
     args = ["--project", "p1", "--check", "gcp.monitoring.alert_sql_config_changes"]
-    assert _scan(api, *args, "--format", "json") == 0
+    assert _scan(api, *args, "--format", "json", "--inline") == 0
     assert json.loads(capsys.readouterr().out)["findings"][0]["status"] == "FAIL"
 
-    assert _scan(api, *args, "--monitoring-project", "central", "--format", "json") == 0
+    assert _scan(api, *args, "--monitoring-project", "central", "--format", "json", "--inline") == 0
     report = json.loads(capsys.readouterr().out)
     assert report["findings"][0]["status"] == "PASS"
     assert report["findings"][0]["evidence"]["project"] == "central"
@@ -162,6 +197,9 @@ def test_usage_errors(capsys: pytest.CaptureFixture[str]) -> None:
     assert "gcp.nope" in capsys.readouterr().err
     with pytest.raises(SystemExit) as exc:
         _scan(_api(), "--project", "p1", "--fail-on", "SOMETIMES")
+    assert exc.value.code == 2
+    with pytest.raises(SystemExit) as exc:
+        _scan(_api(), "--project", "p1", "--output", "report.md", "--inline")
     assert exc.value.code == 2
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Callable, Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -84,7 +85,13 @@ def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--min-severity", choices=severities, default=Severity.INFO.value)
     parser.add_argument("--format", choices=available_reporters(), default="markdown")
-    parser.add_argument("--output", type=Path, help="Write the report here instead of stdout")
+    destination = parser.add_mutually_exclusive_group()
+    destination.add_argument("--output", type=Path, help="Write the report to this path")
+    destination.add_argument(
+        "--inline",
+        action="store_true",
+        help="Write the report to stdout instead of a timestamped file",
+    )
     parser.add_argument(
         "--fail-on",
         choices=[FAIL_ON_NEVER, *severities],
@@ -150,11 +157,18 @@ def _scan_gcp(
     }
     result = Runner().run(checks, ScanContext(targets=targets, clients={"gcp": env}))
 
-    report = get_reporter(args.format).render(result)
-    if args.output:
-        args.output.write_text(report, encoding="utf-8")
-    else:
+    reporter = get_reporter(args.format)
+    report = reporter.render(result)
+    if args.inline:
         sys.stdout.write(report)
+    else:
+        output = args.output or Path(
+            ".reports",
+            f"report-{datetime.now().astimezone():%y%m%d-%H%M%S}.{reporter.file_extension}",
+        )
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(report, encoding="utf-8")
+        sys.stderr.write(f"Report written to {output}\n")
     summary = " ".join(f"{status.value}={count}" for status, count in result.summary().items())
     sys.stderr.write(f"{len(result.checks)} checks, {len(result.findings)} findings: {summary}\n")
 
