@@ -65,7 +65,10 @@ Before any provider checks (GCP, GKE, GitHub) can be written, the repository nee
 
 - **REQ-0001-40**: A `Reporter` protocol MUST define `name`, `file_extension` and `render(result: ScanResult) -> str`. Reporters MUST be obtainable by name via `get_reporter(name)`; unknown names MUST raise `ValueError` listing available reporters.
 - **REQ-0001-41**: The JSON reporter MUST output a stable, sorted-keys document with `started_at`, `finished_at`, `checks`, `summary` and `findings` (enums as their string values), which round-trips through `json.loads`.
-- **REQ-0001-42**: The Markdown reporter MUST output a summary table of status counts and a findings table, escaping `|` and newlines in cell content.
+- **REQ-0001-42**: The Markdown reporter MUST output a summary table of status
+  counts and a findings table with columns for check ID, status, severity,
+  resource, message, references, and remediation, escaping `|` and newlines in
+  cell content.
 - **REQ-0001-43**: The CSV reporter MUST output a header row and one row per finding with columns `check_id,status,severity,resource,message,references,remediation`.
 - **REQ-0001-44**: The SARIF reporter MUST emit SARIF 2.1.0 with one `rule` per check id and one `result` per `FAIL`/`WARN`/`ERROR` finding, mapping severity to SARIF `level` (`CRITICAL`/`HIGH` → `error`, `MEDIUM` → `warning`, `LOW`/`INFO` → `note`).
 

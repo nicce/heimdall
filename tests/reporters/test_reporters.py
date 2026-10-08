@@ -70,10 +70,11 @@ def test_markdown_reporter(sample_result: ScanResult) -> None:
     assert "projects/bad\\|pipe" in output
     assert "Line one<br>line two" in output
     assert "CIS GCP v5.0.0 1.4" in output
+    assert "Fix it." in output
     findings_rows = [line for line in output.splitlines() if line.startswith("| `test.")]
     assert len(findings_rows) == len(sample_result.findings)
     for row in findings_rows:
-        assert row.count(" | ") == 5
+        assert row.count(" | ") == 6
 
 
 def test_csv_reporter(sample_result: ScanResult) -> None:

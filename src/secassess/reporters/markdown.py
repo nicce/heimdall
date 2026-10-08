@@ -33,8 +33,8 @@ class MarkdownReporter:
             "",
             "## Findings",
             "",
-            "| Check | Status | Severity | Resource | Message | References |",
-            "|-------|--------|----------|----------|---------|------------|",
+            "| Check | Status | Severity | Resource | Message | References | Remediation |",
+            "|-------|--------|----------|----------|---------|------------|-------------|",
         ]
         for finding in result.findings:
             refs = ", ".join(str(ref) for ref in finding.references)
@@ -45,6 +45,7 @@ class MarkdownReporter:
                 _cell(finding.resource),
                 _cell(finding.message),
                 _cell(refs),
+                _cell(finding.remediation),
             ]
             lines.append("| " + " | ".join(row) + " |")
         return "\n".join(lines) + "\n"
