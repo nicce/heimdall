@@ -115,7 +115,7 @@ def test_default_output_is_timestamped(
     """REQ-0005-12"""
     monkeypatch.chdir(tmp_path)
     assert _scan(gke_api(), "--project", "p1", "--check", CHECK) == 0
-    reports = list((tmp_path / ".reports").glob("report-*.md"))
+    reports = list((tmp_path / ".reports").glob("report-gke-*.md"))
     assert len(reports) == 1
     assert CHECK in reports[0].read_text(encoding="utf-8")
     assert f"Report written to .reports/{reports[0].name}" in capsys.readouterr().err

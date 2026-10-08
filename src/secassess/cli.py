@@ -228,7 +228,8 @@ def _finish_scan(args: argparse.Namespace, result: ScanResult) -> int:
     else:
         output = args.output or Path(
             ".reports",
-            f"report-{datetime.now().astimezone():%y%m%d-%H%M%S}.{reporter.file_extension}",
+            f"report-{args.provider}-{datetime.now().astimezone():%y%m%d-%H%M%S}."
+            f"{reporter.file_extension}",
         )
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(report, encoding="utf-8")

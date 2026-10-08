@@ -102,7 +102,7 @@ def test_default_timestamped_output_file(
 
     assert _scan(_api(), "--project", "p1", "--check", CHECK, "--format", fmt) == 0
 
-    output = Path(".reports", f"report-261008-090442.{extension}")
+    output = Path(".reports", f"report-gcp-261008-090442.{extension}")
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err.startswith(f"Report written to {output}\n")

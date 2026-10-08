@@ -90,7 +90,8 @@ Kubernetes API or external-scanner specification.
 - **REQ-0005-12**: `scan gke` MUST support the common selection and reporting
   arguments `--check`, `--exclude-check`, `--min-severity`, `--format`,
   `--output`, `--inline`, `--fail-on` and `--quota-project`, with the same
-  semantics and default timestamped report path as `scan gcp`.
+  semantics and default `.reports/report-gke-YYMMDD-HHMMSS.<extension>` path
+  as `scan gcp` (using the respective provider name).
 - **REQ-0005-13**: Credentials MUST come from Application Default Credentials.
   The command MUST NOT accept Kubernetes credentials, kubeconfig paths or
   credential material.

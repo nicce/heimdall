@@ -36,8 +36,9 @@ uv run secassess scan gcp --folder 456 --exclude-project 'sandbox-*' \
 uv run secassess scan gcp --project my-project --check gcp.network.no_ssh_from_internet --fail-on HIGH
 ```
 
-Reports are written to `.reports/report-YYMMDD-HHMMSS.<extension>` by default. Use `--inline`
-to write a report to stdout, or `--output PATH` to choose a specific destination.
+Reports are written to `.reports/report-<provider>-YYMMDD-HHMMSS.<extension>` by
+default. Use `--inline` to write a report to stdout, or `--output PATH` to
+choose a specific destination.
 
 | Option | Purpose |
 |--------|---------|
