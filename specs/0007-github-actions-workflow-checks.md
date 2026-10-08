@@ -7,6 +7,8 @@
   [manual checklist](../docs/manual-checks/github-actions.md);
   [GitHub Actions security hardening](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions);
   [OpenSSF Scorecard](https://github.com/ossf/scorecard/blob/main/docs/checks.md);
+  [zizmor](https://github.com/zizmorcore/zizmor);
+  [actionlint](https://github.com/rhysd/actionlint);
   [CIS Software Supply Chain Security Guide v1.0](https://github.com/aquasecurity/chain-bench/blob/main/docs/CIS-Software-Supply-Chain-Security-Guide-v1.0.pdf)
 
 ## Context
@@ -21,8 +23,10 @@ workflow files themselves using the same read-only client.
 
 - Read `.github/workflows/*.yml` through the REST contents API and evaluate
   each file without cloning or executing anything.
-- Detect unpinned actions, missing token permissions, dangerous triggers,
-  script injection, risky self-hosted runner use and long-lived GCP keys.
+- Integrate `zizmor` for security-focused workflow analysis and `actionlint`
+  for workflow and expression validation.
+- Normalize tool findings into the existing deterministic finding and report
+  model without reimplementing their analyzers.
 - Extend `github.repo.code_scanning_enabled` (0006) to recognise advanced-setup
   CodeQL workflows.
 
@@ -32,34 +36,46 @@ workflow files themselves using the same read-only client.
 - Reusable workflows from other repositories (only the `uses:` reference is
   assessed), composite action contents, and workflow run history.
 - Artifact signing, SBOM and provenance detection (manual checklist).
-- Running or ingesting zizmor, actionlint or Scorecard.
+- Scorecard integration, which remains an optional future repository-level
+  supply-chain enhancement.
 - Modifying workflows.
 
 ## Requirements
 
 ### Packaging
 
-- **REQ-0007-01**: Parsing MUST use an optional `github` extra containing
-  `PyYAML`, imported lazily. `scan github` MUST still run the 0006 checks
-  without the extra and report workflow checks as `SKIPPED` with an install
-  hint. `secassess checks --provider github` MUST work without the extra.
+- **REQ-0007-01**: Workflow analysis MUST invoke pinned, externally managed
+  `zizmor` and `actionlint` executables. The tools MUST NOT be downloaded or
+  installed during a scan.
 - **REQ-0007-02**: Workflow checks MUST use `GithubApi` from 0006 and add only
   read (`GET`) operations for listing and fetching workflow files.
+- **REQ-0007-03**: `scan github` MUST still run the 0006 checks when either
+  external executable is unavailable. The affected workflow checks MUST
+  produce `SKIPPED` findings with an installation hint, not a false `PASS`.
+- **REQ-0007-04**: The integration MUST record the executable name and exact
+  version in scan metadata or finding evidence.
+- **REQ-0007-05**: The integration MUST execute tools without repository
+  credentials or GitHub tokens in their environment.
+- **REQ-0007-06**: Each tool invocation MUST use a finite timeout and bounded
+  stdout/stderr capture. Timeout, non-zero exit and invalid machine-readable
+  output MUST produce explicit `ERROR` findings.
 
 ### Loading and parsing
 
 - **REQ-0007-10**: Workflows MUST be listed from `.github/workflows` on the
-  default branch and parsed with `yaml.safe_load`. Only `.yml` and `.yaml`
-  files are considered.
-- **REQ-0007-11**: Parsing MUST handle the YAML 1.1 behaviour where the `on`
-  key is loaded as boolean `True`.
-- **REQ-0007-12**: Files larger than 1 MiB or failing to parse MUST yield an
-  `ERROR` finding for that file without aborting other files.
+  default branch and provided to both tools without cloning or executing
+  repository code. Only `.yml` and `.yaml` files are considered.
+- **REQ-0007-11**: The integration MUST use each tool's supported machine
+  readable output and MUST preserve the native rule or diagnostic identifier.
+- **REQ-0007-12**: Files larger than 1 MiB, tool parse failures or unsupported
+  workflow syntax MUST yield an `ERROR` finding for that file without
+  aborting analysis of other files.
 - **REQ-0007-13**: Repositories with no `.github/workflows` directory MUST yield
   `SKIPPED` for workflow checks, never `PASS`.
 - **REQ-0007-14**: Workflow content MUST NOT be executed, rendered or logged.
-  Evidence MUST contain only the offending key, job name and the literal
-  `uses:` string or expression, truncated to 200 characters.
+  Evidence MUST contain only the tool, native rule or diagnostic identifier,
+  offending key, job name and the literal `uses:` string or expression,
+  truncated to 200 characters.
 - **REQ-0007-15**: Findings MUST use the resource
   `repos/OWNER/REPO/.github/workflows/FILE`.
 
@@ -114,34 +130,39 @@ All checks use `provider="github"` and `scope="actions"`.
 
 ```text
 src/secassess/providers/github/
-├── workflow.py              # typed accessors over parsed workflow YAML
-└── checks/actions.py        # per_workflow wrapper + the six checks
+├── workflow.py              # workflow retrieval and tool-result normalization
+└── checks/actions.py        # per_workflow wrapper + normalized findings
 ```
 
 `GithubEnvironment` gains cached `workflows(repo)` loading. `GithubCheck` gains
 `per_workflow`, following the `per_repo` isolation pattern. YAML is imported
-inside `workflow.py` only. Expression analysis is a conservative
-regular-expression match over the allow-listed contexts, scoped as in
-REQ-0007-23. The `0006` code-scanning check is extended to treat a workflow
-using `github/codeql-action` as advanced setup.
+inside `workflow.py` only. Each workflow is placed in an isolated temporary
+workspace and passed to `zizmor` and `actionlint` using their machine-readable
+output modes. `secassess` parses diagnostics, preserves native identifiers, and
+maps them to `Finding`; it does not duplicate the tools' analyzers. Tool
+execution receives a sanitized environment without GitHub credentials, uses
+bounded output and a timeout, and is never allowed to execute workflow
+commands. The `0006` code-scanning check is extended to treat a workflow using
+`github/codeql-action` as advanced setup.
 
 ## Acceptance criteria
 
 - [ ] All `MUST` requirements have at least one test referencing their ID.
 - [ ] Each check has PASS, FAIL and unavailable/ERROR tests with fixtures.
-- [ ] Fixtures cover the `on: True` quirk, malformed YAML, oversized files,
-      local/docker/remote `uses:`, tag versus SHA pinning and missing
+- [ ] Fixtures cover tool JSON/SARIF output, malformed and oversized files,
+      unavailable executables, timeout/non-zero exit, and missing
       `.github/workflows`.
-- [ ] Missing `github` extra yields `SKIPPED` with an install hint while 0006
+- [ ] Missing executables yield `SKIPPED` with an install hint while 0006
       checks still run.
 - [ ] Quality gate passes and related docs are updated.
 
 ## Test plan
 
-- Workflow fixtures for each dangerous pattern, with a safe counterpart that
+- Tool-output fixtures for each relevant dangerous pattern, with a safe
+  counterpart that
   must not be flagged (for example interpolation into `env:`).
-- Unit tests for `workflow.py` accessors and classification.
-- CLI test with the extra masked.
+- Unit tests for `workflow.py` retrieval, invocation and normalization.
+- CLI tests with either executable unavailable and with tool failures.
 - Documentation consistency tests extended to the new checks.
 
 ## Open questions
