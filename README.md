@@ -28,9 +28,11 @@ Scans are read-only and use [Application Default Credentials](https://cloud.goog
 
 ```bash
 gcloud auth application-default login
+mkdir -p .reports
 uv run secassess scan gcp --org 123456789012 --allowed-domain example.com \
-    --format markdown --output report.md
-uv run secassess scan gcp --folder 456 --exclude-project 'sandbox-*' --format sarif --output scan.sarif
+    --format markdown --output ".reports/report-$(date +%Y%m%d-%H%M%S).md"
+uv run secassess scan gcp --folder 456 --exclude-project 'sandbox-*' \
+    --format sarif --output ".reports/scan-$(date +%Y%m%d-%H%M%S).sarif"
 uv run secassess scan gcp --project my-project --check gcp.network.no_ssh_from_internet --fail-on HIGH
 ```
 
