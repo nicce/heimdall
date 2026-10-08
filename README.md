@@ -21,7 +21,12 @@ uv run secassess --version
 uv run secassess checks     # list registered checks
 ```
 
-To use it outside the repo: `pip install 'secassess[gcp]'` (the `gcp` extra adds the Google API client).
+To use it outside the repo, install the extra for the provider you need:
+
+```bash
+pip install 'secassess[gcp]'     # Google API clients
+pip install 'secassess[github]'  # Portable CA bundle for GitHub HTTPS
+```
 
 ## Scanning GCP
 

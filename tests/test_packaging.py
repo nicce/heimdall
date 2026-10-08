@@ -14,9 +14,13 @@ def test_package_metadata() -> None:
     assert dist.version == secassess.__version__
     requires = dist.requires or []
     assert requires, "expected optional extras"
-    assert all(re.search(r"extra\s*==\s*['\"]gcp['\"]", req) for req in requires), requires
+    extras_are_optional = all(
+        re.search(r"extra\s*==\s*['\"](?:gcp|github)['\"]", req) for req in requires
+    )
+    assert extras_are_optional, requires
     assert any(req.startswith("google-api-python-client") for req in requires)
     assert any(req.startswith("google-auth") for req in requires)
+    assert any(req.startswith("certifi") for req in requires)
     assert "src/secassess" in str(secassess.__file__).replace("\\", "/")
 
 

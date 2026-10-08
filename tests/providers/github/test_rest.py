@@ -4,7 +4,7 @@ import json
 from typing import Any
 from urllib.request import Request
 
-from secassess.providers.github.rest import RestGithubApi
+from secassess.providers.github.rest import RestGithubApi, _github_ssl_context
 
 
 def test_next_link_extracts_next_relation() -> None:
@@ -55,3 +55,18 @@ def test_get_sends_bearer_token(monkeypatch: Any) -> None:
     monkeypatch.setattr(api._opener, "open", open_request)
     api.get_repo("nicce", "go-http-cli")
     assert captured["authorization"] == "Bearer secret-token"
+
+
+def test_github_ssl_context_uses_certifi_bundle(monkeypatch: Any) -> None:
+    """GitHub TLS uses an explicit portable CA bundle."""
+    captured: dict[str, str] = {}
+    expected = object()
+
+    def create_default_context(*, cafile: str) -> object:
+        captured["cafile"] = cafile
+        return expected
+
+    monkeypatch.setattr("certifi.where", lambda: "/trusted/cacert.pem")
+    monkeypatch.setattr("ssl.create_default_context", create_default_context)
+    assert _github_ssl_context() is expected
+    assert captured["cafile"] == "/trusted/cacert.pem"

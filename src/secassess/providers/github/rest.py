@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,6 +18,14 @@ from secassess.providers.github.errors import (
     PermissionDeniedError,
     RateLimitedError,
 )
+
+
+def _github_ssl_context() -> ssl.SSLContext:
+    try:
+        import certifi  # noqa: PLC0415 - optional github extra
+    except ImportError:
+        return ssl.create_default_context()
+    return ssl.create_default_context(cafile=certifi.where())
 
 
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):
@@ -44,7 +53,9 @@ class RestGithubApi(GithubApi):
             raise ValueError("GitHub API URL must use HTTPS")
         self._token = token
         self._base = api_url.rstrip("/")
-        self._opener = urllib.request.build_opener(_SafeRedirect)
+        self._opener = urllib.request.build_opener(
+            _SafeRedirect, urllib.request.HTTPSHandler(context=_github_ssl_context())
+        )
 
     def _get(self, path: str) -> tuple[Json, dict[str, str]]:
         url = path if path.startswith("https://") else f"{self._base}/{path.lstrip('/')}"

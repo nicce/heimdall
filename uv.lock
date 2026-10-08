@@ -869,6 +869,9 @@ gcp = [
     { name = "google-api-python-client" },
     { name = "google-auth" },
 ]
+github = [
+    { name = "certifi" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -879,10 +882,11 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "certifi", marker = "extra == 'github'", specifier = ">=2024.7.4" },
     { name = "google-api-python-client", marker = "extra == 'gcp'", specifier = ">=2.201.0" },
     { name = "google-auth", marker = "extra == 'gcp'", specifier = ">=2.60.0" },
 ]
-provides-extras = ["gcp"]
+provides-extras = ["gcp", "github"]
 
 [package.metadata.requires-dev]
 dev = [

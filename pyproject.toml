@@ -14,6 +14,9 @@ gcp = [
     "google-api-python-client>=2.201.0",
     "google-auth>=2.60.0",
 ]
+github = [
+    "certifi>=2024.7.4",
+]
 
 [build-system]
 requires = ["hatchling"]
