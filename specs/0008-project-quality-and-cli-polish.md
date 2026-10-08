@@ -1,0 +1,120 @@
+# 0008 - Project quality automation and CLI polish
+
+- **Status**: Accepted
+- **Created**: 2026-10-08
+- **Related**: roadmap step 7; specs [0001](0001-core-scaffold.md),
+  [0003](0003-gcp-foundation-checks.md), [0005](0005-gke-api-security-baseline.md),
+  [0006](0006-github-security-baseline.md), and
+  [0007](0007-github-actions-workflow-checks.md);
+  [coverage matrix](../docs/controls.md);
+  [permissions guide](../docs/permissions.md)
+
+## Context
+
+The three provider baselines are implemented, but the repository has no CI
+workflow enforcing its documented quality gate. The coverage matrix and
+permissions guide are substantial and partly test-backed, while the `checks`
+command only emits tab-separated text and silently accepts unknown provider
+names. Roadmap step 7 closes these project-quality and CLI usability gaps.
+
+## Goals
+
+- Enforce the complete local quality gate on every pull request and push to
+  the default branch.
+- Keep CI least-privilege, deterministic, pinned, and free of cloud
+  credentials.
+- Make the check catalog consumable by humans and automation.
+- Strengthen tests that keep coverage and permissions documentation aligned
+  with all implemented providers.
+
+## Non-goals
+
+- Publishing packages, releases, containers, reports, or coverage artifacts.
+- Running live GCP, GKE, or GitHub scans in CI.
+- Supporting Python versions other than the repository's pinned Python 3.11.
+- Adding a hosted coverage service, release automation, or dependency update
+  bot.
+- Redesigning scan arguments or report formats.
+
+## Requirements
+
+### Continuous integration
+
+- **REQ-0008-01**: A GitHub Actions workflow MUST run for pull requests and
+  pushes to the default branch.
+- **REQ-0008-02**: CI MUST use Python 3.11 and `uv sync --locked --all-extras`,
+  then run `ruff check .`, `ruff format --check .`, `mypy`, and `pytest`.
+- **REQ-0008-03**: Every third-party action MUST be pinned to a full commit SHA
+  with a nearby release-version comment.
+- **REQ-0008-04**: The workflow MUST declare `permissions: contents: read`,
+  use a finite job timeout, cancel superseded runs on the same ref, and MUST
+  NOT require repository or cloud secrets.
+- **REQ-0008-05**: CI MUST cache dependencies only through the pinned `uv`
+  setup action and MUST use the committed `uv.lock`.
+
+### CLI check catalog
+
+- **REQ-0008-10**: `secassess checks` MUST retain the existing stable
+  tab-separated output by default.
+- **REQ-0008-11**: `secassess checks --format json` MUST emit a deterministic
+  JSON array containing each selected check's `id`, `provider`, `scope`,
+  `severity`, `title`, `description`, `references`, and `remediation`.
+- **REQ-0008-12**: `checks --provider` MUST reject unknown provider names via
+  argparse and accept only `gcp`, `gke`, and `github`.
+- **REQ-0008-13**: The check catalog MUST remain sorted by check ID in both
+  output formats and provider filters MUST remain repeatable.
+
+### Coverage and permissions documentation
+
+- **REQ-0008-20**: `docs/controls.md` MUST list every registered check exactly
+  once with matching severity and references.
+- **REQ-0008-21**: `docs/controls.md` MUST identify the automated check count
+  for each provider, and a test MUST compare those counts with the registry.
+- **REQ-0008-22**: `docs/permissions.md` MUST describe credentials, minimum
+  read-only permissions, and non-automated access boundaries for GCP, GKE, and
+  GitHub.
+- **REQ-0008-23**: The README MUST document the CI quality gate and both check
+  catalog output formats.
+
+## Design
+
+```text
+.github/workflows/quality.yml       # pinned, read-only quality gate
+src/secassess/cli.py                # checks --format and provider validation
+tests/test_cli.py                   # deterministic TSV/JSON behavior
+tests/docs/test_controls_doc.py     # registry counts and permissions surfaces
+```
+
+The JSON catalog is rendered directly from immutable `CheckMetadata` and
+`Reference` values. It does not instantiate checks or require credentials.
+The existing text output remains unchanged for backward compatibility.
+
+CI uses a single Python 3.11 job because the project intentionally targets one
+runtime version. It installs all optional provider extras so import and
+packaging regressions are caught without contacting live provider APIs.
+
+## Acceptance criteria
+
+- [ ] Every `MUST` requirement has at least one test or workflow assertion
+      referencing its requirement ID.
+- [ ] CI runs the same locked full quality gate documented for contributors.
+- [ ] Existing `checks` output remains backward compatible.
+- [ ] JSON check output is deterministic and complete.
+- [ ] Coverage counts and provider permission surfaces are test-backed.
+- [ ] The full local quality gate passes.
+- [ ] Roadmap point 7 is marked complete.
+
+## Test plan
+
+- CLI tests for default TSV output, JSON schema/order, repeated provider
+  filtering, and rejection of unknown providers.
+- Documentation tests comparing provider counts against the registry and
+  checking that all provider credential/permission boundaries are present.
+- Static workflow tests validating triggers, permissions, timeout, locked
+  synchronization, action SHA pins, and all quality-gate commands.
+- Full repository quality gate with all extras installed from `uv.lock`.
+
+## Open questions
+
+- None. CI targets the repository's pinned Python 3.11 runtime and intentionally
+  excludes live-provider scans and release automation.
