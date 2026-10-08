@@ -2,16 +2,33 @@
 
 Covers applications running on Google Kubernetes Engine and the GCP services they depend on: cluster architecture, access, workload identity, RBAC, pod security, network policy, secrets, software supply chain, exposure, runtime detection and data protection.
 
-**Benchmark versions**: CIS Google Kubernetes Engine (GKE) Benchmark v1.5.0; GKE hardening guide and GKE security best practices (current version at review time). Confirm control IDs against the benchmark version you are assessing.
+**Benchmark versions**: CIS Google Kubernetes Engine (GKE) Benchmark v1.6.0; GKE hardening guide and GKE security best practices (current version at review time). Confirm control IDs against the benchmark version you are assessing.
 
 Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` commands with a read-only identity (for example `roles/container.clusterViewer` plus the Kubernetes `view` ClusterRole).
+
+## Automated coverage and limitations
+
+`secassess scan gke` reads Google Cloud cluster and node-pool configuration. It
+does not connect to the Kubernetes API, inspect node files or processes, or
+scan image contents. A passing automated report therefore does **not** assess:
+
+- Kubernetes RBAC, service-account authorization or impersonation permissions;
+- Pod Security Standards, pod/container security contexts or seccomp;
+- namespace isolation or whether each namespace defines NetworkPolicy resources;
+- secret use inside workloads or external secret-store integration;
+- deployed image provenance, contents, packages or vulnerabilities;
+- Services, Ingresses or workload exposure;
+- node-local files, processes, kubelet flags or operating-system state.
+
+Complete the checks below for those surfaces. Future Kubernetes API and
+external-scanner integrations may automate parts of this list.
 
 ## Cluster architecture
 
 ### `manual.gcp.gke.cluster_tenancy` – Cluster and namespace tenancy matches trust boundaries
 
 - **Severity**: HIGH
-- **References**: CIS GKE v1.5.0 §5; Google Cloud – GKE enterprise multi-tenancy best practices; GKE hardening guide
+- **References**: CIS GKE v1.6.0 §5; Google Cloud – GKE enterprise multi-tenancy best practices; GKE hardening guide
 - **Why it matters**: Kubernetes namespaces are a weak isolation boundary. Running workloads with different trust levels or data classifications in the same cluster or node pool increases the impact of a container escape.
 - **How to verify**:
   - `gcloud container clusters list --project=PROJECT_ID` per environment project.
@@ -23,7 +40,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.control_plane_access` – Access to the control plane is restricted
 
 - **Severity**: HIGH
-- **References**: CIS GKE v1.5.0 §5.6 (cluster networking); GKE hardening guide – restrict network access to the control plane
+- **References**: CIS GKE v1.6.0 §5.6 (cluster networking); GKE hardening guide – restrict network access to the control plane
 - **Why it matters**: A publicly reachable Kubernetes API widens the attack surface for credential stuffing and API vulnerabilities.
 - **How to verify**:
   - `gcloud container clusters describe CLUSTER --location=LOCATION --format="yaml(privateClusterConfig,masterAuthorizedNetworksConfig,controlPlaneEndpointsConfig)"`.
@@ -34,7 +51,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.upgrade_process` – Clusters and nodes are kept current
 
 - **Severity**: MEDIUM
-- **References**: CIS GKE v1.5.0 §5.5 (node configuration); GKE hardening guide – upgrade your GKE infrastructure in a timely fashion
+- **References**: CIS GKE v1.6.0 §5.5 (node configuration); GKE hardening guide – upgrade your GKE infrastructure in a timely fashion
 - **Why it matters**: Kubernetes and node OS vulnerabilities are fixed through upgrades. Clusters pinned to old versions or with auto-upgrade disabled collect known-exploitable issues.
 - **How to verify**:
   - `gcloud container clusters describe CLUSTER --location=LOCATION --format="yaml(releaseChannel,currentMasterVersion,maintenancePolicy)"`.
@@ -48,7 +65,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.workload_identity_design` – Each workload has its own least-privilege GCP identity
 
 - **Severity**: HIGH
-- **References**: CIS GKE v1.5.0 §5.2 (IAM); Google Cloud – Workload Identity Federation for GKE
+- **References**: CIS GKE v1.6.0 §5.2 (IAM); Google Cloud – Workload Identity Federation for GKE
 - **Why it matters**: Workloads sharing the node service account, or one powerful Google service account, mean that compromising any pod gives access to every workload's cloud resources.
 - **How to verify**:
   - `gcloud container clusters describe CLUSTER --location=LOCATION --format="value(workloadIdentityConfig.workloadPool)"`.
@@ -61,7 +78,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.rbac_design` – Kubernetes RBAC follows least privilege
 
 - **Severity**: HIGH
-- **References**: CIS GKE v1.5.0 §4.1 (RBAC and service accounts), §5.8 (authentication – Google Groups for RBAC)
+- **References**: CIS GKE v1.6.0 §4.1 (RBAC and service accounts), §5.8 (authentication – Google Groups for RBAC)
 - **Why it matters**: `cluster-admin` bindings, wildcard rules, and broad `secrets` or `pods/exec` access allow full cluster takeover and secret theft.
 - **How to verify**:
   - `kubectl get clusterrolebindings -o wide` and `kubectl get rolebindings -A -o wide`. Look for `cluster-admin`, `system:authenticated` and `system:unauthenticated` subjects.
@@ -76,7 +93,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.pod_security` – Pod Security Standards are enforced with controlled exceptions
 
 - **Severity**: HIGH
-- **References**: CIS GKE v1.5.0 §4.2 (Pod Security Standards); GKE hardening guide; Kubernetes Pod Security Standards
+- **References**: CIS GKE v1.6.0 §4.2 (Pod Security Standards); GKE hardening guide; Kubernetes Pod Security Standards
 - **Why it matters**: Privileged containers, host namespaces, hostPath mounts and running as root make container escape and node compromise much easier.
 - **How to verify**:
   - `kubectl get namespaces -L pod-security.kubernetes.io/enforce,pod-security.kubernetes.io/warn`.
@@ -89,7 +106,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.network_policies` – Network policies enforce least-privilege traffic
 
 - **Severity**: HIGH
-- **References**: CIS GKE v1.5.0 §4.3 (CNI and network policies), §5.6 (cluster networking); GKE – GKE Dataplane V2
+- **References**: CIS GKE v1.6.0 §4.3 (CNI and network policies), §5.6 (cluster networking); GKE – GKE Dataplane V2
 - **Why it matters**: By default every pod can reach every other pod and the internet, which allows lateral movement and data exfiltration after a single compromise.
 - **How to verify**:
   - `gcloud container clusters describe CLUSTER --location=LOCATION --format="yaml(networkConfig.datapathProvider,networkPolicy)"`.
@@ -101,7 +118,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.secrets_management` – Secrets are stored externally and encrypted
 
 - **Severity**: HIGH
-- **References**: CIS GKE v1.5.0 §4.4 (secrets management), §5.3 (Cloud KMS – application-layer secrets encryption); Google Cloud – Secret Manager best practices
+- **References**: CIS GKE v1.6.0 §4.4 (secrets management), §5.3 (Cloud KMS – application-layer secrets encryption); Google Cloud – Secret Manager best practices
 - **Why it matters**: Secrets in environment variables, ConfigMaps, images or Git end up in logs, crash dumps and the hands of anyone with read access. Unrotated secrets keep a compromise going.
 - **How to verify**:
   - `gcloud container clusters describe CLUSTER --location=LOCATION --format="value(databaseEncryption.state)"`.
@@ -115,7 +132,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.image_supply_chain` – Only trusted, scanned images can be deployed
 
 - **Severity**: HIGH
-- **References**: CIS GKE v1.5.0 §5.1 (image registry and scanning); Google Cloud – Binary Authorization; Google Cloud – Artifact Analysis; SLSA
+- **References**: CIS GKE v1.6.0 §5.1 (image registry and scanning); Google Cloud – Binary Authorization; Google Cloud – Artifact Analysis; SLSA
 - **Why it matters**: Images pulled from public registries, or deployed without vulnerability gating and provenance checks, let malicious or vulnerable code into production.
 - **How to verify**:
   - `kubectl get pods -A -o jsonpath='{range .items[*]}{range .spec.containers[*]}{.image}{"\n"}{end}{end}' | sort -u`, then check every registry is approved.
@@ -143,7 +160,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.runtime_detection` – Runtime threats are detected and logs are retained
 
 - **Severity**: MEDIUM
-- **References**: CIS GKE v1.5.0 §5.7 (logging); Google Cloud – Security Command Center Container Threat Detection; GKE – security posture dashboard
+- **References**: CIS GKE v1.6.0 §5.7 (logging); Google Cloud – Security Command Center Container Threat Detection; GKE – security posture dashboard
 - **Why it matters**: Without runtime detection and workload logs, a compromised container (reverse shell, crypto-miner, kubectl exec abuse) goes unnoticed and can't be investigated.
 - **How to verify**:
   - `gcloud container clusters describe CLUSTER --location=LOCATION --format="yaml(loggingConfig,monitoringConfig,securityPostureConfig)"`.
@@ -182,7 +199,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 ### `manual.gcp.gke.resource_governance` – Resource limits and availability controls are in place
 
 - **Severity**: LOW
-- **References**: CIS GKE v1.5.0 §4.6 (general policies); GKE – best practices for running cost-optimised and reliable workloads
+- **References**: CIS GKE v1.6.0 §4.6 (general policies); GKE – best practices for running cost-optimised and reliable workloads
 - **Why it matters**: Pods without requests and limits, or namespaces without quotas, let one compromised or misbehaving workload starve others (denial of service) or run up costs, for example through crypto-mining.
 - **How to verify**:
   - `kubectl get resourcequotas,limitranges -A`.

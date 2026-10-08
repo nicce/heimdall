@@ -7,17 +7,17 @@ import sys
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-import secassess.providers.gcp.checks  # noqa: F401 - registers GCP checks
+import secassess.providers.gcp.checks  # registers GCP checks
+import secassess.providers.gke.checks  # noqa: F401 - registers GKE checks
 from secassess import __version__
-from secassess.core import Runner, ScanContext, Severity, UnknownCheckError
+from secassess.core import Runner, ScanContext, ScanResult, Severity, UnknownCheckError
 from secassess.core.registry import Registry, default_registry
+from secassess.providers.gcp.api import GcpApi
 from secassess.providers.gcp.environment import GcpEnvironment
+from secassess.providers.gcp.errors import GcpApiError
+from secassess.providers.gke.environment import GkeEnvironment
 from secassess.reporters import available_reporters, get_reporter
-
-if TYPE_CHECKING:
-    from secassess.providers.gcp.api import GcpApi
 
 GcpApiFactory = Callable[[str | None], "GcpApi"]
 
@@ -74,6 +74,30 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_output_arguments(gcp)
     gcp.add_argument("--quota-project", help="Project billed for API quota")
+
+    gke = providers.add_parser(
+        "gke",
+        help="Scan GKE configuration using read-only Google Cloud APIs",
+        description=(
+            "Scan GKE cluster and node-pool configuration read-only through Google Cloud APIs. "
+            "This does not connect to the Kubernetes API or inspect workloads."
+        ),
+    )
+    gke.add_argument(
+        "--project",
+        action="append",
+        required=True,
+        help="Project id containing GKE clusters (repeatable)",
+    )
+    gke.add_argument(
+        "--cluster",
+        action="append",
+        default=[],
+        metavar="LOCATION/NAME",
+        help="Only scan this exact cluster (repeatable)",
+    )
+    _add_output_arguments(gke)
+    gke.add_argument("--quota-project", help="Project billed for API quota")
     return parser
 
 
@@ -157,6 +181,46 @@ def _scan_gcp(
     }
     result = Runner().run(checks, ScanContext(targets=targets, clients={"gcp": env}))
 
+    return _finish_scan(args, result)
+
+
+def _scan_gke(
+    args: argparse.Namespace, registry: Registry, api_factory: GcpApiFactory | None
+) -> int:
+    try:
+        checks = registry.select(
+            providers=["gke"],
+            include=args.check,
+            exclude=args.exclude_check,
+            min_severity=Severity(args.min_severity),
+        )
+    except UnknownCheckError as exc:
+        sys.stderr.write(f"error: unknown check id(s): {exc.args[0]}\n")
+        return EXIT_USAGE
+    try:
+        api = (api_factory or _default_gcp_api_factory)(args.quota_project)
+    except ImportError:
+        sys.stderr.write(f"error: {GCP_EXTRA_HINT}\n")
+        return EXIT_USAGE
+    except Exception as exc:  # noqa: BLE001 - e.g. DefaultCredentialsError; report and exit
+        sys.stderr.write(f"error: could not initialise GCP credentials: {exc}\n")
+        return EXIT_USAGE
+
+    env = GkeEnvironment(api, projects=args.project, clusters=args.cluster)
+    try:
+        unknown = env.unknown_targets() if args.cluster else set()
+    except GcpApiError:
+        unknown = set()
+    if unknown:
+        sys.stderr.write(f"error: unknown cluster target(s): {', '.join(sorted(unknown))}\n")
+        return EXIT_USAGE
+
+    targets = {"projects": args.project, "clusters": args.cluster}
+    result = Runner().run(checks, ScanContext(targets=targets, clients={"gke": env}))
+    return _finish_scan(args, result)
+
+
+def _finish_scan(args: argparse.Namespace, result: ScanResult) -> int:
     reporter = get_reporter(args.format)
     report = reporter.render(result)
     if args.inline:
@@ -188,6 +252,8 @@ def main(
         return _list_checks(registry, args.provider)
     if args.command == "scan" and args.provider == "gcp":
         return _scan_gcp(args, registry, gcp_api_factory)
+    if args.command == "scan" and args.provider == "gke":
+        return _scan_gke(args, registry, gcp_api_factory)
     return EXIT_USAGE  # pragma: no cover - argparse enforces known subcommands
 
 

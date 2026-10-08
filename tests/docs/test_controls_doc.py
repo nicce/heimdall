@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import secassess.providers.gcp.checks  # noqa: F401 - registers GCP checks
+import secassess.providers.gcp.checks  # registers GCP checks
+import secassess.providers.gke.checks  # noqa: F401 - registers GKE checks
 from secassess.core import default_registry
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
@@ -23,7 +24,7 @@ def _rows() -> dict[str, tuple[str, str]]:
 
 
 def test_controls_doc_lists_every_registered_check() -> None:
-    """REQ-0003-50, REQ-0004-30"""
+    """REQ-0003-50, REQ-0004-30, REQ-0005-40"""
     rows = _rows()
     registered = {c.metadata.id: c.metadata for c in default_registry.all()}
     assert set(rows) == set(registered), "docs/controls.md is out of sync with the registry"
@@ -33,7 +34,7 @@ def test_controls_doc_lists_every_registered_check() -> None:
 
 
 def test_permissions_doc_covers_roles_and_apis() -> None:
-    """REQ-0003-51, REQ-0004-33"""
+    """REQ-0003-51, REQ-0004-33, REQ-0005-41"""
     text = (DOCS / "permissions.md").read_text(encoding="utf-8")
     for role in (
         "roles/iam.securityReviewer",
@@ -50,6 +51,7 @@ def test_permissions_doc_covers_roles_and_apis() -> None:
         "roles/cloudsql.viewer",
         "roles/bigquery.metadataViewer",
         "roles/dataproc.viewer",
+        "roles/container.clusterViewer",
         "storage.buckets.getIamPolicy",
     ):
         assert role in text, role
@@ -69,6 +71,8 @@ def test_permissions_doc_covers_roles_and_apis() -> None:
         "sqladmin",
         "bigquery",
         "dataproc",
+        "container",
+        "containerscanning",
     ):
         assert f"`{api}.googleapis.com`" in text, api
     for prefix in {
@@ -77,6 +81,21 @@ def test_permissions_doc_covers_roles_and_apis() -> None:
         assert f"`{prefix}." in text or f"`{prefix}.*`" in text, prefix
     assert "--exclude-check gcp.bigquery.table_cmek" in text
     assert "--monitoring-project" in text
+
+
+def test_gke_docs_state_api_only_workload_gap() -> None:
+    """REQ-0005-30, REQ-0005-31, REQ-0005-33, REQ-0005-42, REQ-0005-43"""
+    controls = (DOCS / "controls.md").read_text(encoding="utf-8")
+    permissions = (DOCS / "permissions.md").read_text(encoding="utf-8")
+    manual = (DOCS / "manual-checks" / "gcp-workloads-gke.md").read_text(encoding="utf-8")
+    readme = (DOCS.parent / "README.md").read_text(encoding="utf-8")
+    agents = (DOCS.parent / "AGENTS.md").read_text(encoding="utf-8")
+    for text in (controls, manual, readme):
+        assert "pod" in text.lower()
+        assert "workload" in text.lower()
+        assert "Kubernetes API" in text
+    assert "kubeconfig" in permissions
+    assert "🚧 GKE / workload checks" in agents
 
 
 def _cis_v5_ids() -> set[str]:

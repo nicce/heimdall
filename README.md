@@ -9,6 +9,7 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 - Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF) and a minimal CLI.
 - Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
 - GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `secassess scan gcp` with 74 automated checks (specs 0003 and [0004](specs/0004-gcp-resource-checks.md)) for CIS GCP Foundation v5.0.0 §1–8 and an organisation policy baseline. Recommendations that can't be automated map to the manual checklist. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
+- GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `secassess scan gke` with 24 read-only cluster and node-pool configuration checks, including 21 CIS GKE v1.6.0 controls. Pod, workload, Kubernetes RBAC, image-content and node-runtime assessment remain manual or future work.
 
 ## Getting started
 
@@ -51,6 +52,24 @@ to write a report to stdout, or `--output PATH` to choose a specific destination
 | `--monitoring-project` | Central Cloud Monitoring scoping project, also searched for CIS 2.5–2.12 log metric alerts |
 
 A one-line status summary is written to stderr. Exit codes: `0` ok, `1` failures at `--fail-on`, `2` usage or setup error.
+
+## Scanning GKE
+
+The GKE scan uses the same Application Default Credentials and report options.
+It reads Google Cloud cluster and node-pool configuration only; it does not
+connect to the Kubernetes API, use a kubeconfig, or inspect Kubernetes RBAC,
+pods, workloads or image contents.
+
+```bash
+uv run secassess scan gke --project my-project
+uv run secassess scan gke --project my-project \
+    --cluster europe-north1/production --format sarif
+uv run secassess scan gke --project my-project --inline --format json
+```
+
+Grant the read-only roles listed in [docs/permissions.md](docs/permissions.md).
+Use the [GKE manual checklist](docs/manual-checks/gcp-workloads-gke.md) for
+workload and Kubernetes API surfaces not covered by this command.
 
 ## Quality gate
 

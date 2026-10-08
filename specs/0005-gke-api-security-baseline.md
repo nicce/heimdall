@@ -1,6 +1,6 @@
 # 0005 - GKE API security baseline
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-08
 - **Related**: roadmap step 5; specs [0001](0001-core-scaffold.md),
   [0003](0003-gcp-foundation-checks.md), [0004](0004-gcp-resource-checks.md);
@@ -253,14 +253,14 @@ benchmark landing page in check metadata.
 
 ## Acceptance criteria
 
-- [ ] All `MUST` requirements have at least one test referencing their ID.
-- [ ] All 24 checks cover PASS, FAIL and API error/disabled or unavailable-field
+- [x] All `MUST` requirements have at least one test referencing their ID.
+- [x] All 24 checks cover PASS, FAIL and API error/disabled or unavailable-field
       paths without live cloud calls.
-- [ ] Standard and Autopilot behavior is covered by fixtures.
-- [ ] No source module imports a Kubernetes client, kube-bench or Trivy.
-- [ ] `secassess checks --provider gke` works without the `gcp` extra installed.
-- [ ] The full quality gate passes.
-- [ ] Related docs and roadmap status are updated without claiming workload
+- [x] Standard and Autopilot behavior is covered by fixtures.
+- [x] No source module imports a Kubernetes client, kube-bench or Trivy.
+- [x] `secassess checks --provider gke` works without the `gcp` extra installed.
+- [x] The full quality gate passes.
+- [x] Related docs and roadmap status are updated without claiming workload
       coverage.
 
 ## Test plan

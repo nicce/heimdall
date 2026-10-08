@@ -406,6 +406,26 @@ class DiscoveryGcpApi:
             region=region,
         )
 
+    # -- Google Kubernetes Engine ----------------------------------------
+
+    def list_gke_clusters(self, project_id: str) -> list[Json]:
+        return self._list(
+            "container",
+            "v1",
+            ("projects", "locations", "clusters"),
+            "clusters",
+            parent=f"projects/{project_id}/locations/-",
+        )
+
+    def list_gke_node_pools(self, project_id: str, location: str, cluster_name: str) -> list[Json]:
+        return self._list(
+            "container",
+            "v1",
+            ("projects", "locations", "clusters", "nodePools"),
+            "nodePools",
+            parent=f"projects/{project_id}/locations/{location}/clusters/{cluster_name}",
+        )
+
 
 def items_key_for_aggregated(path: tuple[str, ...]) -> str:
     """Compute ``aggregatedList`` nests items per scope under the collection name."""

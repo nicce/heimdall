@@ -1,6 +1,9 @@
-# Permissions for `secassess scan gcp`
+# Permissions for Google Cloud scans
 
-`secassess` only reads configuration. The API wrapper refuses any method other than `get`, `list`, `aggregatedList`, `getIamPolicy` and `getEffectivePolicy`. Grant the scanning identity read-only roles only.
+`secassess scan gcp` and `secassess scan gke` only read configuration. The API
+wrapper refuses any method other than `get`, `list`, `aggregatedList`,
+`getIamPolicy` and `getEffectivePolicy`. Grant the scanning identity read-only
+roles only.
 
 ## Credentials
 
@@ -36,6 +39,7 @@ Grant these at the **organisation** for `--org` scans, or at the folder or proje
 | `roles/bigquery.metadataViewer` | `gcp.bigquery.*` (datasets, tables and their metadata; no table data) |
 | `roles/dataproc.viewer` | `gcp.dataproc.*` |
 | `roles/dns.reader` | `gcp.dns.*`, `gcp.network.dns_logging` |
+| `roles/container.clusterViewer` | GKE cluster and node-pool configuration (`gke.*`) |
 
 `roles/storage.legacyBucketReader` grants `storage.buckets.get` but is granted per bucket and can't list buckets, so a custom role is the simplest least-privilege option for Cloud Storage.
 
@@ -64,8 +68,27 @@ APIs are enabled on the **quota project** (or the project the credentials belong
 | Cloud SQL Admin | `sqladmin.googleapis.com` |
 | BigQuery | `bigquery.googleapis.com` |
 | Dataproc | `dataproc.googleapis.com` |
+| Kubernetes Engine | `container.googleapis.com` |
+| Container Scanning | `containerscanning.googleapis.com` |
 
 Per-project resource APIs (Compute, DNS, KMS, API Keys, Cloud SQL Admin, BigQuery, Dataproc, Monitoring) must also be enabled in each **scanned** project for that project's resources to exist. When an API is disabled in a scanned project, the affected checks report `SKIPPED` for that project with the reason "API disabled".
+
+## GKE scan permissions and scope
+
+The minimal predefined roles for `secassess scan gke` are:
+
+| Role | Used by |
+|------|---------|
+| `roles/container.clusterViewer` | List cluster and node-pool configuration for all `gke.*` checks |
+| `roles/serviceusage.serviceUsageViewer` | Check whether Container Scanning is enabled (`gke.registry.vulnerability_scanning_enabled`) |
+| `roles/compute.networkViewer` | Read VPC Flow Logs state on the cluster subnetwork (`gke.network.flow_logs_and_intranode_visibility`) |
+
+Grant the roles on each scanned project. The scanner needs
+`container.googleapis.com`, `serviceusage.googleapis.com` and
+`compute.googleapis.com`; `containerscanning.googleapis.com` is the service
+whose enabled state is assessed. It does not require Kubernetes RBAC,
+kubeconfig credentials, access to Kubernetes Secrets, privileged workloads or
+node access.
 
 ## Monitoring project
 

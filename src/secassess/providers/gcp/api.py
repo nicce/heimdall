@@ -75,3 +75,9 @@ class GcpApi(Protocol):
 
     # Dataproc
     def list_dataproc_clusters(self, project_id: str, region: str) -> list[Json]: ...
+
+    # Google Kubernetes Engine
+    def list_gke_clusters(self, project_id: str) -> list[Json]: ...
+    def list_gke_node_pools(
+        self, project_id: str, location: str, cluster_name: str
+    ) -> list[Json]: ...

@@ -178,6 +178,8 @@ build(deps): add google-cloud-asset client
 4. ✅ GCP Foundation checks (CIS GCP v5.0.0 sections 1–8).
    - ✅ Provider, `scan gcp` CLI, 26 checks for CIS §1–3 + org policy baseline, `docs/controls.md`, `docs/permissions.md` (spec 0003).
    - ✅ Log metric alerts, LB logging, SSL policies and CIS §4–8; 74 checks in total; manual mapping for the rest (spec 0004).
-5. GKE / workload checks (CIS GKE + hardening guide).
+5. 🚧 GKE / workload checks (CIS GKE + hardening guide).
+   - ✅ Read-only Google API baseline: 24 cluster/node-pool checks, including 21 CIS GKE v1.6.0 controls (spec 0005).
+   - ⬜ Kubernetes RBAC, pod/workload, image and node-runtime assessment.
 6. GitHub org/repo and GitHub Actions workflow checks.
 7. Coverage matrix, permissions doc, CLI polish, CI for this repo.

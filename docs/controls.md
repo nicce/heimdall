@@ -4,7 +4,8 @@ This matrix lists every automated check registered in `secassess` and the benchm
 
 For controls that cannot be automated, see the [manual review checklists](manual-checks/README.md).
 
-**Benchmark versions**: CIS Google Cloud Platform Foundation Benchmark v5.0.0.
+**Benchmark versions**: CIS Google Cloud Platform Foundation Benchmark v5.0.0;
+CIS Google Kubernetes Engine Benchmark v1.6.0.
 
 ## Google Cloud (`provider = gcp`)
 
@@ -86,6 +87,41 @@ Run with `secassess scan gcp`. The IAM roles and APIs required are listed in [pe
 | `gcp.sql.ssl_required` | MEDIUM | CIS GCP v5.0.0 6.4 | Cloud SQL instances require SSL for incoming connections |
 | `gcp.storage.no_public_buckets` | HIGH | CIS GCP v5.0.0 5.1 | Cloud Storage buckets are not publicly accessible |
 | `gcp.storage.uniform_bucket_level_access` | MEDIUM | CIS GCP v5.0.0 5.2 | Cloud Storage buckets have uniform bucket-level access enabled |
+
+## Google Kubernetes Engine (`provider = gke`)
+
+Run with `secassess scan gke`. These checks read cluster and node-pool
+configuration through Google Cloud APIs only. They do **not** connect to the
+Kubernetes API or assess RBAC, pods, workloads, image contents, namespace
+policies, Kubernetes Secrets, Services or Ingresses. See the
+[GKE manual checklist](manual-checks/gcp-workloads-gke.md) for those surfaces.
+
+| Check ID | Severity | References | Title |
+|----------|----------|------------|-------|
+| `gke.auth.client_certificates_disabled` | HIGH | CIS GKE v1.6.0 2.1.1 | Legacy client certificate issuance is disabled |
+| `gke.auth.legacy_abac_disabled` | HIGH | Google GKE hardening guide Legacy ABAC | Legacy ABAC is disabled |
+| `gke.cluster.release_channel_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.4 | Cluster is enrolled in a release channel |
+| `gke.identity.metadata_server_enabled` | HIGH | CIS GKE v1.6.0 5.4.1 | GKE metadata server is enabled |
+| `gke.identity.no_default_node_service_account` | HIGH | CIS GKE v1.6.0 5.2.1 | Node pools use dedicated service accounts |
+| `gke.identity.workload_identity_enabled` | HIGH | CIS GKE v1.6.0 5.2.2 | Workload Identity Federation for GKE is enabled |
+| `gke.network.authorized_networks_enabled` | HIGH | CIS GKE v1.6.0 5.6.3 | Control-plane authorized networks are enabled |
+| `gke.network.flow_logs_and_intranode_visibility` | MEDIUM | CIS GKE v1.6.0 5.6.1 | VPC Flow Logs and intranode visibility are enabled |
+| `gke.network.network_policy_enabled` | MEDIUM | CIS GKE v1.6.0 4.3.1 | Network Policy enforcement is enabled |
+| `gke.network.private_endpoint_enabled` | HIGH | CIS GKE v1.6.0 5.6.4 | Private control-plane endpoint is enabled |
+| `gke.network.private_nodes_enabled` | HIGH | CIS GKE v1.6.0 5.6.5 | Private nodes are enabled |
+| `gke.network.vpc_native` | MEDIUM | CIS GKE v1.6.0 5.6.2 | VPC-native networking is enabled |
+| `gke.nodes.auto_repair_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.2 | Node auto-repair is enabled |
+| `gke.nodes.auto_upgrade_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.3 | Node auto-upgrade is enabled |
+| `gke.nodes.cos_containerd` | MEDIUM | CIS GKE v1.6.0 5.5.1 | Node pools use COS_CONTAINERD |
+| `gke.nodes.insecure_kubelet_readonly_port_disabled` | HIGH | CIS GKE v1.6.0 3.2.4 | Insecure kubelet read-only port is disabled |
+| `gke.nodes.integrity_monitoring_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.6 | Shielded node integrity monitoring is enabled |
+| `gke.nodes.secure_boot_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.7 | Shielded node Secure Boot is enabled |
+| `gke.nodes.shielded_nodes_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.5 | Shielded GKE Nodes are enabled |
+| `gke.observability.logging_monitoring_enabled` | MEDIUM | CIS GKE v1.6.0 5.7.1 | Cloud Logging and Monitoring are enabled |
+| `gke.registry.vulnerability_scanning_enabled` | HIGH | CIS GKE v1.6.0 5.1.1 | Container image vulnerability scanning is enabled |
+| `gke.secrets.application_layer_encryption` | HIGH | CIS GKE v1.6.0 5.3.1 | Kubernetes Secrets use application-layer encryption |
+| `gke.security.posture_enabled` | MEDIUM | Google GKE security posture mode | GKE security posture scanning is enabled |
+| `gke.supply_chain.binary_authorization_enabled` | HIGH | Google GKE hardening guide Binary Authorization | Binary Authorization is enabled |
 
 ### Manual CIS GCP controls
 

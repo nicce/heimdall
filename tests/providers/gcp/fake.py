@@ -164,6 +164,12 @@ class FakeGcpApi:
     def list_dataproc_clusters(self, project_id: str, region: str) -> list[Json]:
         return self._many("list_dataproc_clusters", project_id, region)
 
+    def list_gke_clusters(self, project_id: str) -> list[Json]:
+        return self._many("list_gke_clusters", project_id)
+
+    def list_gke_node_pools(self, project_id: str, location: str, cluster_name: str) -> list[Json]:
+        return self._many("list_gke_node_pools", project_id, location, cluster_name)
+
 
 def project_json(project_id: str, number: str = "1", parent: str = "organizations/9") -> Json:
     return {

@@ -277,6 +277,8 @@ def test_resource_api_methods_build_expected_requests() -> None:
     api.list_tables("p1", "d")
     api.get_table("p1", "d", "t")
     api.list_dataproc_clusters("p1", "europe-north1")
+    api.list_gke_clusters("p1")
+    api.list_gke_node_pools("p1", "europe-north1", "cluster-1")
 
     recorded = {(c[0], c[1], ".".join(c[2])): c[3] for c in factory.calls}
     assert recorded == {
@@ -302,6 +304,12 @@ def test_resource_api_methods_build_expected_requests() -> None:
         ("dataproc", "v1", "projects.regions.clusters.list"): {
             "projectId": "p1",
             "region": "europe-north1",
+        },
+        ("container", "v1", "projects.locations.clusters.list"): {
+            "parent": "projects/p1/locations/-"
+        },
+        ("container", "v1", "projects.locations.clusters.nodePools.list"): {
+            "parent": "projects/p1/locations/europe-north1/clusters/cluster-1"
         },
     }
 
