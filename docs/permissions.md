@@ -15,6 +15,24 @@ Credentials come from [Application Default Credentials](https://cloud.google.com
 
 When using user credentials, some APIs (for example API Keys, Org Policy and Essential Contacts) need a quota project. Pass `--quota-project PROJECT`, or run `gcloud auth application-default set-quota-project PROJECT`. The caller needs `serviceusage.services.use` on that project (included in `roles/serviceusage.serviceUsageConsumer`).
 
+## GitHub scans
+
+`secassess scan github` uses a read-only GitHub token from `GITHUB_TOKEN` or
+`GH_TOKEN`. No write permission is required, and the token is never accepted
+on the command line.
+
+| API surface | Minimum permission | Notes |
+|-------------|--------------------|-------|
+| Organisation settings, members and Actions policy | Fine-grained Organization Administration: read; classic `admin:org` or `read:org` | Full organisation details require an organisation owner. |
+| Repository metadata and contents (`CODEOWNERS`, `SECURITY.md`, dependency configuration) | Metadata: read and Contents: read | Contents are not logged or included in findings. |
+| Branch protection, rulesets and collaborators | Administration: read | Branch protection endpoints may return 403/404 without repository administration access. |
+| Actions repository settings | Administration: read | Includes default workflow token permissions and allowed-actions policy. |
+| Secret scanning and code scanning settings | Administration: read; Secret scanning or Code Security features where plan-gated | Private repositories may return `SKIPPED` when the feature is unavailable. |
+| Dependabot vulnerability alerts | Dependabot alerts: read or Administration: read | The scan reads whether alerts are enabled, not alert contents. |
+
+The client uses only HTTPS `GET` requests to the configured GitHub API host.
+It does not clone repositories, execute workflows, or read secret values.
+
 ## IAM roles
 
 Grant these at the **organisation** for `--org` scans, or at the folder or project you scan. Some checks read ancestor IAM policies and sinks (audit config inheritance, aggregated sinks). In folder or project scope, missing access to ancestors shows up as `ERROR` findings rather than a failed scan.

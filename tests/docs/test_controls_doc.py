@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import secassess.providers.gcp.checks  # registers GCP checks
+import secassess.providers.github.checks
 import secassess.providers.gke.checks  # noqa: F401 - registers GKE checks
 from secassess.core import default_registry
 

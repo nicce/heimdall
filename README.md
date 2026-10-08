@@ -36,6 +36,18 @@ uv run secassess scan gcp --folder 456 --exclude-project 'sandbox-*' \
 uv run secassess scan gcp --project my-project --check gcp.network.no_ssh_from_internet --fail-on HIGH
 ```
 
+GitHub organisation and repository configuration can be scanned with a
+read-only token from `GITHUB_TOKEN` or `GH_TOKEN`:
+
+```bash
+GITHUB_TOKEN=... uv run secassess scan github --org my-org
+GITHUB_TOKEN=... uv run secassess scan github --repo my-org/my-repo --inline
+```
+
+The GitHub baseline does not clone repositories, execute workflows, or read
+secret values. GitHub Actions workflow-file analysis is specified separately
+for the next phase.
+
 Reports are written to `.reports/report-<provider>-YYMMDD-HHMMSS.<extension>` by
 default. Use `--inline` to write a report to stdout, or `--output PATH` to
 choose a specific destination.

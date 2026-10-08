@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 import secassess.providers.gcp.checks  # registers GCP checks
+import secassess.providers.github.checks
 import secassess.providers.gke.checks  # noqa: F401 - registers GKE checks
 from secassess import __version__
 from secassess.core import Runner, ScanContext, ScanResult, Severity, UnknownCheckError
@@ -16,10 +17,14 @@ from secassess.core.registry import Registry, default_registry
 from secassess.providers.gcp.api import GcpApi
 from secassess.providers.gcp.environment import GcpEnvironment
 from secassess.providers.gcp.errors import GcpApiError
+from secassess.providers.github.api import GithubApi
+from secassess.providers.github.environment import GithubEnvironment
+from secassess.providers.github.rest import RestGithubApi, token_from_environment
 from secassess.providers.gke.environment import GkeEnvironment
 from secassess.reporters import available_reporters, get_reporter
 
 GcpApiFactory = Callable[[str | None], "GcpApi"]
+GithubApiFactory = Callable[[str], GithubApi]
 
 EXIT_OK = 0
 EXIT_FINDINGS = 1
@@ -98,6 +103,41 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_output_arguments(gke)
     gke.add_argument("--quota-project", help="Project billed for API quota")
+
+    github = providers.add_parser(
+        "github",
+        help="Scan GitHub organisation and repository configuration",
+        description=(
+            "Scan GitHub organisation and repository settings read-only. "
+            "Credentials come from GITHUB_TOKEN or GH_TOKEN."
+        ),
+    )
+    github_scope = github.add_argument_group("scope (at least one required)")
+    github_scope.add_argument("--org", help="GitHub organisation name")
+    github_scope.add_argument(
+        "--repo",
+        action="append",
+        default=[],
+        metavar="OWNER/REPO",
+        help="Only scan this repository (repeatable)",
+    )
+    github.add_argument(
+        "--exclude-repo",
+        action="append",
+        default=[],
+        metavar="GLOB",
+        help="Skip repositories matching this glob (repeatable)",
+    )
+    github.add_argument("--include-archived", action="store_true")
+    github.add_argument("--include-forks", action="store_true")
+    github.add_argument(
+        "--min-approvals",
+        type=int,
+        default=2,
+        metavar="N",
+        help="Minimum required pull-request approvals (default: 2)",
+    )
+    _add_output_arguments(github)
     return parser
 
 
@@ -220,6 +260,73 @@ def _scan_gke(
     return _finish_scan(args, result)
 
 
+def _default_github_api_factory(token: str) -> RestGithubApi:
+    return RestGithubApi(token)
+
+
+def _scan_github(  # noqa: PLR0911 - distinct usage and credential failures
+    args: argparse.Namespace, registry: Registry, api_factory: GithubApiFactory | None
+) -> int:
+    if not args.org and not args.repo:
+        sys.stderr.write("error: one of --org or --repo is required\n")
+        return EXIT_USAGE
+    if args.min_approvals < 0:
+        sys.stderr.write("error: --min-approvals must be non-negative\n")
+        return EXIT_USAGE
+    invalid = [
+        target for target in args.repo if target.count("/") != 1 or not all(target.split("/"))
+    ]
+    if invalid:
+        sys.stderr.write(f"error: invalid repository target(s): {', '.join(invalid)}\n")
+        return EXIT_USAGE
+    try:
+        checks = registry.select(
+            providers=["github"],
+            include=args.check,
+            exclude=args.exclude_check,
+            min_severity=Severity(args.min_severity),
+        )
+    except UnknownCheckError as exc:
+        sys.stderr.write(f"error: unknown check id(s): {exc.args[0]}\n")
+        return EXIT_USAGE
+    token = token_from_environment()
+    if not token:
+        sys.stderr.write("error: GitHub credentials must be provided by GITHUB_TOKEN or GH_TOKEN\n")
+        return EXIT_USAGE
+    try:
+        api = (api_factory or _default_github_api_factory)(token)
+    except Exception as exc:  # noqa: BLE001 - credential/client initialisation
+        sys.stderr.write(f"error: could not initialise GitHub credentials: {exc}\n")
+        return EXIT_USAGE
+    env = GithubEnvironment(
+        api,
+        org=args.org,
+        repositories=args.repo,
+        exclude_repos=args.exclude_repo,
+        include_archived=args.include_archived,
+        include_forks=args.include_forks,
+    )
+    if args.repo:
+        try:
+            unknown = env.unknown_targets()
+        except Exception as exc:  # noqa: BLE001 - API errors are usage failures during targeting
+            sys.stderr.write(f"error: could not resolve repository target(s): {exc}\n")
+            return EXIT_USAGE
+        if unknown:
+            sys.stderr.write(f"error: unknown repository target(s): {', '.join(sorted(unknown))}\n")
+            return EXIT_USAGE
+    targets = {
+        "org": args.org,
+        "repositories": args.repo,
+        "exclude_repos": args.exclude_repo,
+        "include_archived": args.include_archived,
+        "include_forks": args.include_forks,
+        "min_approvals": args.min_approvals,
+    }
+    result = Runner().run(checks, ScanContext(targets=targets, clients={"github": env}))
+    return _finish_scan(args, result)
+
+
 def _finish_scan(args: argparse.Namespace, result: ScanResult) -> int:
     reporter = get_reporter(args.format)
     report = reporter.render(result)
@@ -246,6 +353,7 @@ def main(
     argv: Sequence[str] | None = None,
     registry: Registry | None = None,
     gcp_api_factory: GcpApiFactory | None = None,
+    github_api_factory: GithubApiFactory | None = None,
 ) -> int:
     args = build_parser().parse_args(argv)
     registry = registry if registry is not None else default_registry
@@ -255,6 +363,8 @@ def main(
         return _scan_gcp(args, registry, gcp_api_factory)
     if args.command == "scan" and args.provider == "gke":
         return _scan_gke(args, registry, gcp_api_factory)
+    if args.command == "scan" and args.provider == "github":
+        return _scan_github(args, registry, github_api_factory)
     return EXIT_USAGE  # pragma: no cover - argparse enforces known subcommands
 
 

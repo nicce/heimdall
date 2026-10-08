@@ -2,7 +2,7 @@
 
 Covers the GitHub organisation, repositories and CI/CD with GitHub Actions, including how pipelines authenticate to and deploy into GCP.
 
-**Benchmark versions**: CIS GitHub Benchmark v1.0.0 (based on the CIS Software Supply Chain Security Guide v1.0.0); GitHub Docs – security hardening for GitHub Actions; OpenSSF Scorecard v5; SLSA v1.0. Confirm control IDs against the benchmark version you are assessing.
+**Benchmark versions**: CIS Software Supply Chain Security Guide v1.0 (June 2022); GitHub Docs – security hardening for GitHub Actions; OpenSSF Scorecard v5; SLSA v1.0. Confirm control IDs against the benchmark version you are assessing.
 
 Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api` commands need a token with read access to organisation administration. Run them as an organisation owner or with a fine-grained token that has read-only administration permissions.
 
@@ -11,7 +11,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.org_owners` – Organisation owners are few, named and protected
 
 - **Severity**: HIGH
-- **References**: CIS GitHub Benchmark v1.0.0 §1.3 (contribution access); GitHub Docs – roles in an organisation
+- **References**: CIS Software Supply Chain Security Guide v1.0 §1.3 (contribution access); GitHub Docs – roles in an organisation
 - **Why it matters**: Org owners can change every security setting, add members, read every repository and delete audit evidence through settings changes.
 - **How to verify**:
   - `gh api "orgs/ORG/members?role=admin" --paginate --jq '.[].login'`.
@@ -22,7 +22,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.sso_and_mfa` – SSO and 2FA are enforced and offboarding is automated
 
 - **Severity**: CRITICAL
-- **References**: CIS GitHub Benchmark v1.0.0 §1.3 (contribution access – MFA, SSO); GitHub Docs – SAML SSO and Enterprise Managed Users
+- **References**: CIS Software Supply Chain Security Guide v1.0 §1.3 (contribution access – MFA, SSO); GitHub Docs – SAML SSO and Enterprise Managed Users
 - **Why it matters**: Developer accounts that outlive employment or lack MFA are a direct route to source code, secrets and deployment pipelines.
 - **How to verify**:
   - `gh api orgs/ORG --jq '{two_factor_requirement_enabled}'`.
@@ -34,7 +34,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.base_permissions` – Base permissions and team access follow least privilege
 
 - **Severity**: HIGH
-- **References**: CIS GitHub Benchmark v1.0.0 §1.3 (contribution access); GitHub Docs – setting base permissions for an organisation
+- **References**: CIS Software Supply Chain Security Guide v1.0 §1.3 (contribution access); GitHub Docs – setting base permissions for an organisation
 - **Why it matters**: A permissive base permission gives every member write access to every repository, including the IaC and deployment repositories.
 - **How to verify**:
   - `gh api orgs/ORG --jq '{default_repository_permission, members_can_create_public_repositories, members_can_fork_private_repositories}'`.
@@ -46,7 +46,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.repository_ownership` – Repositories have owners and correct visibility
 
 - **Severity**: MEDIUM
-- **References**: CIS GitHub Benchmark v1.0.0 §1.2 (repository management)
+- **References**: CIS Software Supply Chain Security Guide v1.0 §1.2 (repository management)
 - **Why it matters**: Abandoned repositories with stale workflows and secrets, or repositories made public by mistake, leak code and credentials.
 - **How to verify**:
   - `gh repo list ORG --limit 1000 --json name,visibility,isArchived,pushedAt`.
@@ -60,7 +60,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.branch_protection` – Default and release branches are protected by rulesets
 
 - **Severity**: HIGH
-- **References**: CIS GitHub Benchmark v1.0.0 §1.1 (code changes); OpenSSF Scorecard – Branch-Protection, Code-Review
+- **References**: CIS Software Supply Chain Security Guide v1.0 §1.1 (code changes); OpenSSF Scorecard – Branch-Protection, Code-Review
 - **Why it matters**: Without enforced review and status checks, one compromised account can push malicious code straight to a branch that deploys to production.
 - **How to verify**:
   - `gh api orgs/ORG/rulesets` and `gh api repos/OWNER/REPO/rulesets` (plus legacy `gh api repos/OWNER/REPO/branches/main/protection`).
@@ -72,7 +72,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.review_practice` – Code review is meaningful and bypasses are audited
 
 - **Severity**: MEDIUM
-- **References**: CIS GitHub Benchmark v1.0.0 §1.1 (code changes); OpenSSF Scorecard – Code-Review
+- **References**: CIS Software Supply Chain Security Guide v1.0 §1.1 (code changes); OpenSSF Scorecard – Code-Review
 - **Why it matters**: Required reviews can be undermined by rubber-stamping, self-approval through a second account, or routine use of bypass.
 - **How to verify**:
   - Sample ten recently merged PRs in critical repositories: who reviewed, review depth, time to approve.
@@ -86,7 +86,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.workflow_permissions` – GITHUB_TOKEN is read-only by default and scoped per job
 
 - **Severity**: HIGH
-- **References**: CIS GitHub Benchmark v1.0.0 §2.3 (pipeline instructions); GitHub Docs – security hardening for GitHub Actions; OpenSSF Scorecard – Token-Permissions
+- **References**: CIS Software Supply Chain Security Guide v1.0 §2.3 (pipeline instructions); GitHub Docs – security hardening for GitHub Actions; OpenSSF Scorecard – Token-Permissions
 - **Why it matters**: A write-scoped `GITHUB_TOKEN` in a compromised step can push code, create releases or approve pull requests.
 - **How to verify**:
   - `gh api orgs/ORG/actions/permissions/workflow` (`default_workflow_permissions`, `can_approve_pull_request_reviews`).
@@ -97,7 +97,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.untrusted_input` – Workflows don't run untrusted code or input with privileges
 
 - **Severity**: CRITICAL
-- **References**: GitHub Docs – security hardening for GitHub Actions (script injection, `pull_request_target`); OpenSSF Scorecard – Dangerous-Workflow; CIS GitHub Benchmark v1.0.0 §2.3
+- **References**: GitHub Docs – security hardening for GitHub Actions (script injection, `pull_request_target`); OpenSSF Scorecard – Dangerous-Workflow; CIS Software Supply Chain Security Guide v1.0 §2.3
 - **Why it matters**: `pull_request_target` and `workflow_run` run with secrets and a write token. If they check out and run fork code, or put attacker-controlled values like `${{ github.event.pull_request.title }}` into `run:`, an external contributor can steal secrets or push code.
 - **How to verify**:
   - `grep -rnE "pull_request_target|workflow_run|issue_comment" .github/workflows/`.
@@ -110,7 +110,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.third_party_actions` – Third-party actions are allowlisted and pinned
 
 - **Severity**: HIGH
-- **References**: CIS GitHub Benchmark v1.0.0 §3 (dependencies); GitHub Docs – using third-party actions; OpenSSF Scorecard – Pinned-Dependencies
+- **References**: CIS Software Supply Chain Security Guide v1.0 §3 (dependencies); GitHub Docs – using third-party actions; OpenSSF Scorecard – Pinned-Dependencies
 - **Why it matters**: Actions run with the job's token and secrets. A compromised or retagged action (as in the `tj-actions/changed-files` incident) runs attacker code in every pipeline that uses it.
 - **How to verify**:
   - `gh api orgs/ORG/actions/permissions` and `gh api orgs/ORG/actions/permissions/selected-actions`.
@@ -122,7 +122,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.self_hosted_runners` – Self-hosted runners are isolated and ephemeral
 
 - **Severity**: HIGH
-- **References**: CIS GitHub Benchmark v1.0.0 §2.2 (build worker); GitHub Docs – security hardening for self-hosted runners
+- **References**: CIS Software Supply Chain Security Guide v1.0 §2.2 (build worker); GitHub Docs – security hardening for self-hosted runners
 - **Why it matters**: Persistent runners keep state between jobs, so one malicious job can backdoor later builds or steal credentials from the runner host and its cloud identity.
 - **How to verify**:
   - `gh api orgs/ORG/actions/runners --paginate` and `gh api orgs/ORG/actions/runner-groups`.
@@ -134,7 +134,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.secrets_and_environments` – Secrets are scoped and production deploys need approval
 
 - **Severity**: HIGH
-- **References**: CIS GitHub Benchmark v1.0.0 §2.4 (pipeline integrity), §5 (deployment); GitHub Docs – using environments for deployment
+- **References**: CIS Software Supply Chain Security Guide v1.0 §2.4 (pipeline integrity), §5 (deployment); GitHub Docs – using environments for deployment
 - **Why it matters**: Org-wide or repository-wide secrets can be read by any workflow on any branch. Without environment protection, anyone who can push a branch can deploy to production.
 - **How to verify**:
   - `gh api orgs/ORG/actions/secrets --jq '.secrets[] | {name, visibility}'`.
@@ -159,7 +159,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.third_party_apps_and_tokens` – GitHub Apps, OAuth apps and tokens are governed
 
 - **Severity**: HIGH
-- **References**: CIS GitHub Benchmark v1.0.0 §1.4 (third-party); GitHub Docs – managing fine-grained personal access tokens policy
+- **References**: CIS Software Supply Chain Security Guide v1.0 §1.4 (third-party); GitHub Docs – managing fine-grained personal access tokens policy
 - **Why it matters**: Integrations and personal access tokens often hold broad, long-lived access to every repository and bypass SSO and review controls.
 - **How to verify**:
   - `gh api orgs/ORG/installations --jq '.installations[] | {app_slug, repository_selection, permissions}'`.
@@ -175,7 +175,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.code_security_features` – Code security features are enabled and findings are triaged
 
 - **Severity**: HIGH
-- **References**: CIS GitHub Benchmark v1.0.0 §1.5 (code risks), §3 (dependencies); GitHub Docs – GitHub Advanced Security
+- **References**: CIS Software Supply Chain Security Guide v1.0 §1.5 (code risks), §3 (dependencies); GitHub Docs – GitHub Advanced Security
 - **Why it matters**: Secret scanning, push protection, dependency alerts and code scanning only help if they are enabled everywhere and someone acts on the alerts.
 - **How to verify**:
   - `gh api orgs/ORG/code-security/configurations` and check which configuration is attached to which repositories.
@@ -187,7 +187,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.artifact_provenance` – Build artifacts carry verifiable provenance
 
 - **Severity**: MEDIUM
-- **References**: CIS GitHub Benchmark v1.0.0 §4 (artifacts); SLSA v1.0 build track; GitHub Docs – using artifact attestations; Google Cloud – Binary Authorization
+- **References**: CIS Software Supply Chain Security Guide v1.0 §4 (artifacts); SLSA v1.0 build track; GitHub Docs – using artifact attestations; Google Cloud – Binary Authorization
 - **Why it matters**: Without provenance, nobody can confirm that a production image was built from reviewed source by the trusted pipeline rather than pushed directly by an attacker.
 - **How to verify**:
   - Check build workflows for `actions/attest-build-provenance` or Sigstore/cosign signing.
@@ -199,7 +199,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.deployment_process` – Deployments are separated from untrusted CI
 
 - **Severity**: HIGH
-- **References**: CIS GitHub Benchmark v1.0.0 §5 (deployment); GitHub Docs – security hardening for GitHub Actions
+- **References**: CIS Software Supply Chain Security Guide v1.0 §5 (deployment); GitHub Docs – security hardening for GitHub Actions
 - **Why it matters**: If the workflows that build untrusted pull requests also hold deployment credentials, any contributor can deploy. Manual or out-of-band deployments skip every control in the pipeline.
 - **How to verify**:
   - Map each workflow to its trigger, the environment it uses and the credentials it can reach.
@@ -211,7 +211,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 ### `manual.github.actions.audit_log_monitoring` – GitHub audit logs are retained and monitored
 
 - **Severity**: MEDIUM
-- **References**: CIS GitHub Benchmark v1.0.0 §1.3 (contribution access); GitHub Docs – streaming the audit log for your enterprise
+- **References**: CIS Software Supply Chain Security Guide v1.0 §1.3 (contribution access); GitHub Docs – streaming the audit log for your enterprise
 - **Why it matters**: Changes to rulesets, owners, apps or Actions policy are high-value attacker actions. Without streaming and alerting, they can't be detected or investigated after the built-in retention period.
 - **How to verify**:
   - Enterprise settings → Audit log → Log streaming: destination configured and healthy.

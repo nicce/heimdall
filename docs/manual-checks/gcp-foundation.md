@@ -36,7 +36,7 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 ### `manual.gcp.foundation.iac_change_management` – Landing zone is managed as code with controlled changes
 
 - **Severity**: HIGH
-- **References**: Google Cloud enterprise foundations blueprint – deployment methodology; CIS GitHub Benchmark v1.0.0 §5
+- **References**: Google Cloud enterprise foundations blueprint – deployment methodology; CIS Software Supply Chain Security Guide v1.0 §5
 - **Why it matters**: Manual console changes bypass review, cause drift and leave no audit trail of intent. A compromised foundation pipeline identity means compromise of the whole organisation.
 - **How to verify**:
   - Identify the IaC repositories (for example Terraform) and the pipeline that applies them.

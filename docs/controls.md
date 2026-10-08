@@ -123,6 +123,47 @@ policies, Kubernetes Secrets, Services or Ingresses. See the
 | `gke.security.posture_enabled` | MEDIUM | Google GKE security posture mode | GKE security posture scanning is enabled |
 | `gke.supply_chain.binary_authorization_enabled` | HIGH | Google GKE hardening guide Binary Authorization | Binary Authorization is enabled |
 
+## GitHub (`provider = github`)
+
+Run with `secassess scan github`. These checks read organisation and
+repository configuration through the GitHub REST API only. They do not clone
+repositories, read secret values, execute workflows or assess workflow
+contents; workflow checks are specified separately in
+[spec 0007](../specs/0007-github-actions-workflow-checks.md).
+
+| Check ID | Severity | References | Title |
+|----------|----------|------------|-------|
+| `github.org.actions_allowed_actions_restricted` | HIGH | CIS SSC v1.0 3.2.1; GitHub Actions hardening security | Organisation Actions policy is restricted |
+| `github.org.actions_cannot_approve_prs` | HIGH | CIS SSC v1.0 1.1.3; GitHub Actions hardening security | Actions cannot approve pull requests |
+| `github.org.actions_default_token_read_only` | HIGH | CIS SSC v1.0 2.3.5; OpenSSF Scorecard v5 Token-Permissions | Organisation default Actions token is read-only |
+| `github.org.actions_sha_pinning_required` | MEDIUM | CIS SSC v1.0 2.4.2; CIS SSC v1.0 3.1.7 | Organisation requires Actions to be pinned by SHA |
+| `github.org.base_permission_restricted` | HIGH | CIS SSC v1.0 1.3.8 | Organisation base repository permission is restricted |
+| `github.org.owner_count` | MEDIUM | CIS SSC v1.0 1.3.3 | Organisation owner count is reviewed |
+| `github.org.repo_creation_restricted` | LOW | CIS SSC v1.0 1.2.2 | Members cannot create public repositories |
+| `github.org.team_creation_restricted` | LOW | CIS SSC v1.0 1.3.2 | Members cannot create teams |
+| `github.org.two_factor_required` | CRITICAL | CIS SSC v1.0 1.3.5 | Organisation requires two-factor authentication |
+| `github.repo.actions_default_token_read_only` | HIGH | CIS SSC v1.0 2.3.5; OpenSSF Scorecard v5 Token-Permissions | Repository default Actions token is read-only |
+| `github.repo.branch_admins_not_exempt` | HIGH | CIS SSC v1.0 1.1.14 | Administrators cannot bypass branch protection |
+| `github.repo.branch_deletion_denied` | MEDIUM | CIS SSC v1.0 1.1.17 | Branch deletion is denied |
+| `github.repo.branch_up_to_date_required` | LOW | CIS SSC v1.0 1.1.10 | Branches must be up to date before merging |
+| `github.repo.code_scanning_enabled` | MEDIUM | CIS SSC v1.0 1.5.4 | Code scanning is enabled |
+| `github.repo.codeowners_present` | MEDIUM | CIS SSC v1.0 1.1.6 | CODEOWNERS is present |
+| `github.repo.conversation_resolution_required` | LOW | CIS SSC v1.0 1.1.11 | Conversations must be resolved |
+| `github.repo.default_branch_protected` | HIGH | CIS SSC v1.0 1.1.16; OpenSSF Scorecard v5 Branch-Protection | Default branch is protected |
+| `github.repo.dependabot_alerts_enabled` | HIGH | CIS SSC v1.0 1.5.5; CIS SSC v1.0 3.2.2; OpenSSF Scorecard v5 Vulnerabilities | Dependabot vulnerability alerts are enabled |
+| `github.repo.dependency_updates_configured` | LOW | CIS SSC v1.0 3.2.2; OpenSSF Scorecard v5 Dependency-Update-Tool | Dependency update automation is configured |
+| `github.repo.force_push_denied` | HIGH | CIS SSC v1.0 1.1.16 | Force pushes are denied |
+| `github.repo.inactive_not_archived` | LOW | CIS SSC v1.0 1.2.7 | Repository activity and archival state are reviewable |
+| `github.repo.linear_history_required` | LOW | CIS SSC v1.0 1.1.13 | Linear history is required |
+| `github.repo.pr_approvals_required` | HIGH | CIS SSC v1.0 1.1.3; OpenSSF Scorecard v5 Code-Review | Pull requests require two approvals |
+| `github.repo.push_protection_enabled` | HIGH | CIS SSC v1.0 1.5.1; GitHub Actions hardening security | Secret scanning push protection is enabled |
+| `github.repo.secret_scanning_enabled` | HIGH | CIS SSC v1.0 1.5.1 | Secret scanning is enabled |
+| `github.repo.security_policy_present` | LOW | CIS SSC v1.0 1.2.1; OpenSSF Scorecard v5 Security-Policy | Security policy is present |
+| `github.repo.signed_commits_required` | LOW | CIS SSC v1.0 1.1.12 | Signed commits are required |
+| `github.repo.stale_reviews_dismissed` | MEDIUM | CIS SSC v1.0 1.1.4 | Stale reviews are dismissed |
+| `github.repo.status_checks_required` | MEDIUM | CIS SSC v1.0 1.1.9 | Required status checks are configured |
+| `github.repo.visibility_reviewed` | MEDIUM | CIS SSC v1.0 1.2.6 | Repository visibility is explicit |
+
 ### Manual CIS GCP controls
 
 These CIS GCP v5.0.0 recommendations need human judgement or access that the APIs don't give, so they are covered by the [GCP foundation checklist](manual-checks/gcp-foundation.md). Together with the table above, every v5.0.0 recommendation is covered. `tests/docs/test_controls_doc.py` checks this.
