@@ -7,7 +7,7 @@ import secassess
 
 
 def test_package_metadata() -> None:
-    """REQ-0001-01, REQ-0003-01"""
+    """REQ-0001-01, REQ-0003-01, REQ-0007-01."""
     dist = metadata.distribution("secassess")
     assert dist.metadata["Name"] == "secassess"
     assert dist.metadata["Requires-Python"] == ">=3.11"

@@ -1,27 +1,51 @@
 from __future__ import annotations
 
 import base64
+import subprocess
+import sys
 from typing import Any
 
 from secassess.core import ScanContext, Status, default_registry
 from secassess.providers.github.checks import actions
-from secassess.providers.github.environment import GithubEnvironment
-from secassess.providers.github.workflow import ToolDiagnostic, ToolResult, _diagnostics
+from secassess.providers.github.environment import (
+    GithubEnvironment,
+    GithubRepository,
+    GithubWorkflow,
+)
+from secassess.providers.github.workflow import (
+    INSTALL_HINT,
+    MAX_OUTPUT,
+    ToolDiagnostic,
+    ToolResult,
+    _diagnostics,
+    _execute,
+    _safe_environment,
+    run_tool,
+)
 from tests.providers.github.test_provider import FakeGithubApi
 
 
+def _workflow(content: str = "name: CI\n") -> GithubWorkflow:
+    return GithubWorkflow(
+        GithubRepository("acme", "app", {"default_branch": "main"}),
+        ".github/workflows/ci.yml",
+        content,
+    )
+
+
 def test_environment_decodes_workflow_files() -> None:
-    """REQ-0007-10: load YAML workflow files from the default branch."""
+    """REQ-0007-02, REQ-0007-10, REQ-0007-15."""
     api = FakeGithubApi()
     api.workflow_entries = [{"path": ".github/workflows/ci.yml", "type": "file"}]
     api.workflow_content = base64.b64encode(b"name: CI\n").decode()
     env = GithubEnvironment(api, repositories=["acme/app"])
     workflows = env.workflows(env.repositories()[0])
     assert workflows[0].content == "name: CI\n"
+    assert workflows[0].resource == "repos/acme/app/.github/workflows/ci.yml"
 
 
 def test_action_check_maps_tool_diagnostic(monkeypatch: Any) -> None:
-    """REQ-0007-11: preserve native analyzer rule identifiers."""
+    """REQ-0007-11, REQ-0007-14: preserve sanitized native diagnostics."""
     result = ToolResult(
         "zizmor",
         "zizmor 1.0",
@@ -39,22 +63,31 @@ def test_action_check_maps_tool_diagnostic(monkeypatch: Any) -> None:
     )
     assert findings[0].status is Status.FAIL
     assert findings[0].evidence["rule_id"] == "template-injection"
+    assert findings[0].evidence["version"] == "zizmor 1.0"
+    assert "name: CI" not in str(findings[0].evidence)
 
 
 def test_action_check_skips_when_tool_is_unavailable(monkeypatch: Any) -> None:
     """REQ-0007-03: missing analyzers produce SKIPPED findings."""
-    result = ToolResult("actionlint", None, unavailable=True, error="actionlint is not installed")
+    result = ToolResult(
+        "actionlint",
+        None,
+        unavailable=True,
+        error=f"actionlint is not installed. {INSTALL_HINT}",
+    )
     api = FakeGithubApi()
     api.workflow_entries = [{"path": ".github/workflows/ci.yml", "type": "file"}]
     api.workflow_content = base64.b64encode(b"name: CI\n").decode()
     monkeypatch.setattr(actions, "run_tool", lambda tool, workflow: result)
-    check = default_registry.get("github.actions.actionlint")()
-    findings = list(
-        check.run(
-            ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
+    for check_id in ("github.actions.actionlint", "github.actions.zizmor"):
+        check = default_registry.get(check_id)()
+        findings = list(
+            check.run(
+                ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
+            )
         )
-    )
-    assert findings[0].status is Status.SKIPPED
+        assert findings[0].status is Status.SKIPPED
+        assert INSTALL_HINT in (findings[0].message + " " + str(findings[0].evidence))
 
 
 def test_zizmor_json_is_normalized() -> None:
@@ -92,3 +125,181 @@ def test_actionlint_json_is_normalized() -> None:
     assert diagnostics[0].rule_id == "expression"
     assert diagnostics[0].message == "undefined variable"
     assert diagnostics[0].column == 18
+
+
+def test_safe_environment_removes_github_credentials(monkeypatch: Any) -> None:
+    """REQ-0007-05: analyzers receive no GitHub credentials."""
+    monkeypatch.setenv("GITHUB_TOKEN", "secret")
+    monkeypatch.setenv("GH_TOKEN", "secret")
+    monkeypatch.setenv("PATH", "/bin")
+    environment = _safe_environment()
+    assert environment["PATH"] == "/bin"
+    assert "GITHUB_TOKEN" not in environment
+    assert "GH_TOKEN" not in environment
+
+
+def test_execute_bounds_stdout_and_stderr() -> None:
+    """REQ-0007-06: analyzer output capture is bounded."""
+    command = [
+        sys.executable,
+        "-c",
+        f"import sys; print('x' * {MAX_OUTPUT + 100}); sys.stderr.write('y' * {MAX_OUTPUT + 100})",
+    ]
+    returncode, stdout, stderr = _execute(command)
+    assert returncode == 0
+    assert len(stdout.encode()) == MAX_OUTPUT
+    assert len(stderr.encode()) == MAX_OUTPUT
+
+
+def test_run_tool_rejects_oversized_workflow(monkeypatch: Any) -> None:
+    """REQ-0007-12: files larger than 1 MiB produce an error."""
+    monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
+    monkeypatch.setattr("secassess.providers.github.workflow._version", lambda executable: "1.0")
+    result = run_tool("zizmor", _workflow("x" * 1_048_577))
+    assert result.error == "Workflow file exceeds the 1 MiB limit"
+
+
+def test_run_tool_reports_timeout(monkeypatch: Any) -> None:
+    """REQ-0007-06: analyzer timeouts produce explicit errors."""
+    monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
+    monkeypatch.setattr("secassess.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr(
+        "secassess.providers.github.workflow._execute",
+        lambda command: (_ for _ in ()).throw(subprocess.TimeoutExpired(command, 30)),
+    )
+    assert run_tool("zizmor", _workflow()).error == "zizmor timed out"
+
+
+def test_run_tool_reports_nonzero_exit(monkeypatch: Any) -> None:
+    """REQ-0007-06: non-zero analyzer exits produce explicit errors."""
+    monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
+    monkeypatch.setattr("secassess.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr(
+        "secassess.providers.github.workflow._execute", lambda command: (2, "", "failed")
+    )
+    assert run_tool("actionlint", _workflow()).error == "actionlint exited with code 2"
+
+
+def test_run_tool_reports_start_failure(monkeypatch: Any) -> None:
+    """REQ-0007-06: analyzer startup failures produce explicit errors."""
+    monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
+    monkeypatch.setattr("secassess.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr(
+        "secassess.providers.github.workflow._execute",
+        lambda command: (_ for _ in ()).throw(OSError("not executable")),
+    )
+    assert "failed to start" in (run_tool("zizmor", _workflow()).error or "")
+
+
+def test_run_tool_reports_invalid_json(monkeypatch: Any) -> None:
+    """REQ-0007-06, REQ-0007-12: invalid analyzer output produces an error."""
+    monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
+    monkeypatch.setattr("secassess.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr(
+        "secassess.providers.github.workflow._execute", lambda command: (1, "not-json", "")
+    )
+    assert "invalid machine-readable output" in (run_tool("zizmor", _workflow()).error or "")
+
+
+def test_no_workflows_is_skipped(monkeypatch: Any) -> None:
+    """REQ-0007-13: repositories without workflows never pass."""
+    monkeypatch.setattr(actions, "run_tool", lambda tool, workflow: ToolResult(tool, "1"))
+    check = default_registry.get("github.actions.zizmor")()
+    findings = list(
+        check.run(
+            ScanContext(
+                clients={"github": GithubEnvironment(FakeGithubApi(), repositories=["acme/app"])}
+            )
+        )
+    )
+    assert findings[0].status is Status.SKIPPED
+
+
+def test_clean_analyzer_result_passes(monkeypatch: Any) -> None:
+    """REQ-0007-04, REQ-0007-20: clean native analyzer output produces PASS."""
+    api = FakeGithubApi()
+    api.workflow_entries = [{"path": ".github/workflows/ci.yml", "type": "file"}]
+    api.workflow_content = base64.b64encode(b"name: CI\n").decode()
+    monkeypatch.setattr(actions, "run_tool", lambda tool, workflow: ToolResult(tool, "1.2.3"))
+    for check_id in ("github.actions.actionlint", "github.actions.zizmor"):
+        check = default_registry.get(check_id)()
+        findings = list(
+            check.run(
+                ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
+            )
+        )
+        assert findings[0].status is Status.PASS
+        assert findings[0].evidence["version"] == "1.2.3"
+
+
+def test_analyzer_error_isolated_to_workflow(monkeypatch: Any) -> None:
+    """REQ-0007-06, REQ-0007-12: analyzer failure produces ERROR."""
+    api = FakeGithubApi()
+    api.workflow_entries = [{"path": ".github/workflows/ci.yml", "type": "file"}]
+    api.workflow_content = base64.b64encode(b"name: CI\n").decode()
+    monkeypatch.setattr(
+        actions,
+        "run_tool",
+        lambda tool, workflow: ToolResult(tool, "1.2.3", error="invalid workflow syntax"),
+    )
+    for check_id in ("github.actions.actionlint", "github.actions.zizmor"):
+        check = default_registry.get(check_id)()
+        findings = list(
+            check.run(
+                ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
+            )
+        )
+        assert findings[0].status is Status.ERROR
+        assert findings[0].resource.endswith("/.github/workflows/ci.yml")
+
+
+def test_broken_workflow_does_not_abort_other_files(monkeypatch: Any) -> None:
+    """REQ-0007-12: one broken workflow does not abort other files."""
+    api = FakeGithubApi()
+    api.workflow_entries = [
+        {"path": ".github/workflows/broken.yml", "type": "file"},
+        {"path": ".github/workflows/safe.yml", "type": "file"},
+    ]
+    encoded = base64.b64encode(b"name: CI\n").decode()
+    api.workflow_contents = {
+        ".github/workflows/broken.yml": encoded,
+        ".github/workflows/safe.yml": encoded,
+    }
+
+    def result(tool: str, workflow: GithubWorkflow) -> ToolResult:
+        if workflow.path.endswith("broken.yml"):
+            return ToolResult(tool, "1.2.3", error="invalid workflow syntax")
+        return ToolResult(tool, "1.2.3")
+
+    monkeypatch.setattr(actions, "run_tool", result)
+    check = default_registry.get("github.actions.actionlint")()
+    findings = list(
+        check.run(
+            ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
+        )
+    )
+    assert [finding.status for finding in findings] == [Status.ERROR, Status.PASS]
+
+
+def test_low_confidence_zizmor_finding_warns(monkeypatch: Any) -> None:
+    """REQ-0007-31: unproven heuristic findings return WARN."""
+    result = ToolResult(
+        "zizmor",
+        "1.0",
+        (
+            ToolDiagnostic(
+                "zizmor", "artipacked", "possible credential persistence", "medium", 1, 1, "low"
+            ),
+        ),
+    )
+    api = FakeGithubApi()
+    api.workflow_entries = [{"path": ".github/workflows/ci.yml", "type": "file"}]
+    api.workflow_content = base64.b64encode(b"name: CI\n").decode()
+    monkeypatch.setattr(actions, "run_tool", lambda tool, workflow: result)
+    check = default_registry.get("github.actions.zizmor")()
+    findings = list(
+        check.run(
+            ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
+        )
+    )
+    assert findings[0].status is Status.WARN

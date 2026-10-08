@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,9 @@ from typing import Any
 from secassess.providers.github.environment import GithubWorkflow
 
 MAX_OUTPUT = 1_000_000
+MAX_WORKFLOW_SIZE = 1_048_576
 TIMEOUT_SECONDS = 30
+INSTALL_HINT = "Install the GitHub extra with: pip install 'secassess[github]'"
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +28,7 @@ class ToolDiagnostic:
     level: str
     line: int | None = None
     column: int | None = None
+    confidence: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,20 +45,56 @@ def _safe_environment() -> dict[str, str]:
     return {key: value for key, value in os.environ.items() if key in allowed}
 
 
+def _capture(stream: Any, chunks: list[bytes]) -> None:
+    size = 0
+    while data := stream.read(65_536):
+        if size < MAX_OUTPUT:
+            retained = data[: MAX_OUTPUT - size]
+            chunks.append(retained)
+            size += len(retained)
+
+
+def _execute(command: list[str]) -> tuple[int, str, str]:
+    process = subprocess.Popen(  # noqa: S603 - executable is resolved from PATH
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=_safe_environment(),
+    )
+    stdout_chunks: list[bytes] = []
+    stderr_chunks: list[bytes] = []
+    if process.stdout is None or process.stderr is None:
+        process.kill()
+        raise RuntimeError("Analyzer output pipes were not created")
+    readers = (
+        threading.Thread(target=_capture, args=(process.stdout, stdout_chunks), daemon=True),
+        threading.Thread(target=_capture, args=(process.stderr, stderr_chunks), daemon=True),
+    )
+    for reader in readers:
+        reader.start()
+    try:
+        returncode = process.wait(timeout=TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+        raise
+    finally:
+        for reader in readers:
+            reader.join()
+    return (
+        returncode,
+        b"".join(stdout_chunks).decode("utf-8", errors="replace"),
+        b"".join(stderr_chunks).decode("utf-8", errors="replace"),
+    )
+
+
 def _version(executable: str) -> str | None:
     try:
-        completed = subprocess.run(  # noqa: S603 - executable is resolved from PATH
-            [executable, "--version"],
-            capture_output=True,
-            text=True,
-            timeout=TIMEOUT_SECONDS,
-            check=False,
-            env=_safe_environment(),
-        )
+        returncode, stdout, stderr = _execute([executable, "--version"])
     except (OSError, subprocess.TimeoutExpired):
         return None
-    output = (completed.stdout or completed.stderr).strip()
-    return output[:200] if completed.returncode == 0 and output else None
+    output = (stdout or stderr).strip()
+    return output[:200] if returncode == 0 and output else None
 
 
 def _diagnostics(tool: str, payload: str) -> tuple[ToolDiagnostic, ...] | None:
@@ -106,6 +146,7 @@ def _zizmor_diagnostic(record: dict[str, Any]) -> ToolDiagnostic:
         level=str(determinations.get("severity") or "warning").lower(),
         line=point.get("row"),
         column=point.get("column"),
+        confidence=str(determinations.get("confidence") or "").lower() or None,
     )
 
 
@@ -137,12 +178,19 @@ def _sarif_diagnostic(tool: str, record: dict[str, Any]) -> ToolDiagnostic:
     )
 
 
-def run_tool(tool: str, workflow: GithubWorkflow) -> ToolResult:
+def run_tool(tool: str, workflow: GithubWorkflow) -> ToolResult:  # noqa: PLR0911
     """Run one external analyzer against one workflow without executing it."""
     executable = shutil.which(tool)
     if executable is None:
-        return ToolResult(tool, None, unavailable=True, error=f"{tool} is not installed")
+        return ToolResult(
+            tool,
+            None,
+            unavailable=True,
+            error=f"{tool} is not installed. {INSTALL_HINT}",
+        )
     version = _version(executable)
+    if len(workflow.content.encode("utf-8")) > MAX_WORKFLOW_SIZE:
+        return ToolResult(tool, version, error="Workflow file exceeds the 1 MiB limit")
     with tempfile.TemporaryDirectory(prefix="secassess-workflow-") as directory:
         path = Path(directory) / Path(workflow.path).name
         path.write_text(workflow.content, encoding="utf-8")
@@ -152,23 +200,13 @@ def run_tool(tool: str, workflow: GithubWorkflow) -> ToolResult:
             else [executable, "-format", "{{json .}}", str(path)]
         )
         try:
-            completed = subprocess.run(  # noqa: S603 - executable is resolved from PATH
-                command,
-                capture_output=True,
-                text=True,
-                timeout=TIMEOUT_SECONDS,
-                check=False,
-                env=_safe_environment(),
-            )
+            returncode, stdout, _stderr = _execute(command)
         except subprocess.TimeoutExpired:
             return ToolResult(tool, version, error=f"{tool} timed out")
         except OSError as exc:
             return ToolResult(tool, version, error=f"{tool} failed to start: {exc}")
-        stdout = completed.stdout[:MAX_OUTPUT]
-        if completed.returncode != 0 and not stdout:
-            return ToolResult(
-                tool, version, error=f"{tool} exited with code {completed.returncode}"
-            )
+        if returncode != 0 and not stdout:
+            return ToolResult(tool, version, error=f"{tool} exited with code {returncode}")
         diagnostics = _diagnostics(tool, stdout)
         if stdout and diagnostics is None:
             return ToolResult(

@@ -25,7 +25,7 @@ def _rows() -> dict[str, tuple[str, str]]:
 
 
 def test_controls_doc_lists_every_registered_check() -> None:
-    """REQ-0003-50, REQ-0004-30, REQ-0005-40"""
+    """REQ-0003-50, REQ-0004-30, REQ-0005-40, REQ-0007-40."""
     rows = _rows()
     registered = {c.metadata.id: c.metadata for c in default_registry.all()}
     assert set(rows) == set(registered), "docs/controls.md is out of sync with the registry"
@@ -97,6 +97,20 @@ def test_gke_docs_state_api_only_workload_gap() -> None:
         assert "Kubernetes API" in text
     assert "kubeconfig" in permissions
     assert "🚧 GKE / workload checks" in agents
+
+
+def test_github_workflow_docs_and_roadmap_are_complete() -> None:
+    """REQ-0007-30, REQ-0007-40, REQ-0007-41."""
+    permissions = (DOCS / "permissions.md").read_text(encoding="utf-8")
+    readme = (DOCS.parent / "README.md").read_text(encoding="utf-8")
+    agents = (DOCS.parent / "AGENTS.md").read_text(encoding="utf-8")
+    spec = (DOCS.parent / "specs" / "0007-github-actions-workflow-checks.md").read_text(
+        encoding="utf-8"
+    )
+    assert "Contents: read" in permissions
+    assert "not proof" in readme
+    assert "6. ✅ GitHub org/repo and GitHub Actions workflow checks." in agents
+    assert "- **Status**: Implemented" in spec
 
 
 def _cis_v5_ids() -> set[str]:

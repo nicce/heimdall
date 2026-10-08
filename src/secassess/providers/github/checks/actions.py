@@ -56,12 +56,13 @@ def _findings(check: GithubCheck, resource: str, result: ToolResult) -> Iterator
             "line": diagnostic.line,
             "column": diagnostic.column,
             "message": diagnostic.message,
+            "confidence": diagnostic.confidence,
         }
-        yield check.failed(
-            resource,
-            f"{result.tool} reported {diagnostic.rule_id}: {diagnostic.message}",
-            evidence,
-        )
+        message = f"{result.tool} reported {diagnostic.rule_id}: {diagnostic.message}"
+        if diagnostic.confidence == "low":
+            yield check.warn(resource, message, evidence)
+        else:
+            yield check.failed(resource, message, evidence)
 
 
 def _analyzer_check(tool: str, check_id: str, title: str, severity: Severity) -> None:

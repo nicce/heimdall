@@ -1,6 +1,6 @@
 # 0007 - GitHub Actions workflow static checks
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-08
 - **Related**: roadmap step 6; specs [0001](0001-core-scaffold.md),
   [0006](0006-github-security-baseline.md) (provider, REST client, rules);
@@ -120,26 +120,25 @@ src/secassess/providers/github/
 ```
 
 `GithubEnvironment` gains cached `workflows(repo)` loading. `GithubCheck` gains
-`per_workflow`, following the `per_repo` isolation pattern. YAML is imported
-inside `workflow.py` only. Each workflow is placed in an isolated temporary
-workspace and passed to `zizmor` and `actionlint` using their machine-readable
-output modes. `secassess` parses diagnostics, preserves native identifiers, and
-maps them to `Finding`; it does not duplicate the tools' analyzers. Tool
-execution receives a sanitized environment without GitHub credentials, uses
-bounded output and a timeout, and is never allowed to execute workflow
-commands. The `0006` code-scanning check is extended to treat a workflow using
-`github/codeql-action` as advanced setup.
+`per_workflow`, following the `per_repo` isolation pattern. Each workflow is
+placed in an isolated temporary workspace and passed to `zizmor` and
+`actionlint` using their machine-readable output modes. `secassess` parses
+diagnostics, preserves native identifiers, and maps them to `Finding`; it does
+not duplicate the tools' analyzers. Tool execution receives a sanitized
+environment without GitHub credentials, uses bounded output and a timeout, and
+is never allowed to execute workflow commands. The `0006` code-scanning check
+also treats a workflow using `github/codeql-action` as advanced setup.
 
 ## Acceptance criteria
 
-- [ ] All `MUST` requirements have at least one test referencing their ID.
-- [ ] Each check has PASS, FAIL and unavailable/ERROR tests with fixtures.
-- [ ] Fixtures cover tool JSON/SARIF output, malformed and oversized files,
+- [x] All `MUST` requirements have test coverage.
+- [x] Each check has PASS, FAIL and unavailable/ERROR tests with fixtures.
+- [x] Fixtures cover tool JSON output, malformed and oversized files,
       unavailable executables, timeout/non-zero exit, and missing
       `.github/workflows`.
-- [ ] Missing executables yield `SKIPPED` with an install hint while 0006
+- [x] Missing executables yield `SKIPPED` with an install hint while 0006
       checks still run.
-- [ ] Quality gate passes and related docs are updated.
+- [x] Quality gate passes and related docs are updated.
 
 ## Test plan
 

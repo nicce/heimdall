@@ -181,6 +181,8 @@ build(deps): add google-cloud-asset client
 5. 🚧 GKE / workload checks (CIS GKE + hardening guide).
    - ✅ Read-only Google API baseline: 24 cluster/node-pool checks, including 21 CIS GKE v1.6.0 controls (spec 0005).
    - ⬜ Kubernetes RBAC, pod/workload, image and node-runtime assessment.
-6. GitHub org/repo and GitHub Actions workflow checks (partially complete: organisation,
-   repository, and branch baseline implemented; workflow analysis remains in spec 0007).
+6. ✅ GitHub org/repo and GitHub Actions workflow checks.
+   - ✅ Read-only organisation, repository and branch/ruleset baseline (spec 0006).
+   - ✅ Workflow security and syntax analysis through pinned zizmor and actionlint
+     integrations (spec 0007).
 7. Coverage matrix, permissions doc, CLI polish, CI for this repo.
