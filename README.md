@@ -45,7 +45,10 @@ GITHUB_TOKEN=... uv run secassess scan github --repo my-org/my-repo --inline
 ```
 
 The GitHub baseline does not clone repositories, execute workflows, or read
-secret values. GitHub Actions workflow-file analysis is specified separately
+secret values. Workflow files can additionally be analyzed locally with
+`zizmor` and `actionlint`; those tools require no extra GitHub permissions.
+They must be installed and pinned by the deployment environment. Missing tools
+produce skipped workflow findings while the API-based checks still run.
 for the next phase.
 
 Reports are written to `.reports/report-<provider>-YYMMDD-HHMMSS.<extension>` by

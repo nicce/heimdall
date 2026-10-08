@@ -127,9 +127,9 @@ policies, Kubernetes Secrets, Services or Ingresses. See the
 
 Run with `secassess scan github`. These checks read organisation and
 repository configuration through the GitHub REST API only. They do not clone
-repositories, read secret values, execute workflows or assess workflow
-contents; workflow checks are specified separately in
-[spec 0007](../specs/0007-github-actions-workflow-checks.md).
+repositories, read secret values or execute workflows. Workflow files are
+optionally passed to locally installed `zizmor` and `actionlint` analyzers;
+their findings are reported separately below.
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
@@ -163,6 +163,8 @@ contents; workflow checks are specified separately in
 | `github.repo.stale_reviews_dismissed` | MEDIUM | CIS SSC v1.0 1.1.4 | Stale reviews are dismissed |
 | `github.repo.status_checks_required` | MEDIUM | CIS SSC v1.0 1.1.9 | Required status checks are configured |
 | `github.repo.visibility_reviewed` | MEDIUM | CIS SSC v1.0 1.2.6 | Repository visibility is explicit |
+| `github.actions.actionlint` | MEDIUM | GitHub Actions hardening security | Workflow passes actionlint validation |
+| `github.actions.zizmor` | HIGH | GitHub Actions hardening security | Workflow passes zizmor security analysis |
 
 ### Manual CIS GCP controls
 

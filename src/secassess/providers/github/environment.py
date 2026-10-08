@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from dataclasses import dataclass
 from fnmatch import fnmatch
 
@@ -27,6 +28,17 @@ class GithubRepository:
         return str(self.data.get("default_branch") or "")
 
 
+@dataclass(frozen=True, slots=True)
+class GithubWorkflow:
+    repository: GithubRepository
+    path: str
+    content: str
+
+    @property
+    def resource(self) -> str:
+        return f"{self.repository.resource}/{self.path}"
+
+
 class GithubEnvironment:
     def __init__(  # noqa: PLR0913 - scan scope options are part of the public API
         self,
@@ -45,6 +57,7 @@ class GithubEnvironment:
         self.include_archived = include_archived
         self.include_forks = include_forks
         self._repos: tuple[GithubRepository, ...] | None = None
+        self._workflows: dict[str, tuple[GithubWorkflow, ...]] = {}
 
     def repositories(self) -> list[GithubRepository]:
         if self._repos is None:
@@ -77,3 +90,27 @@ class GithubEnvironment:
 
     def unknown_targets(self) -> set[str]:
         return set(self.repository_targets) - {repo.full_name for repo in self.repositories()}
+
+    def workflows(self, repo: GithubRepository) -> list[GithubWorkflow]:
+        cached = self._workflows.get(repo.full_name)
+        if cached is not None:
+            return list(cached)
+        workflows: list[GithubWorkflow] = []
+        entries = self.api.list_workflow_files(repo.owner, repo.name, repo.default_branch or None)
+        for entry in entries:
+            path = str(entry.get("path") or "")
+            if not path.endswith((".yml", ".yaml")) or entry.get("type") != "file":
+                continue
+            data = self.api.get_workflow_file(
+                repo.owner, repo.name, path, repo.default_branch or None
+            )
+            encoded = data.get("content")
+            if not isinstance(encoded, str):
+                raise ValueError(f"Workflow file {path} has no content")
+            try:
+                content = base64.b64decode(encoded, validate=False).decode("utf-8")
+            except (ValueError, UnicodeDecodeError) as exc:
+                raise ValueError(f"Workflow file {path} is not valid UTF-8") from exc
+            workflows.append(GithubWorkflow(repo, path, content))
+        self._workflows[repo.full_name] = tuple(workflows)
+        return list(workflows)

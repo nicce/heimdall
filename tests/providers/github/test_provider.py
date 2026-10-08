@@ -29,6 +29,8 @@ class FakeGithubApi:
                 "secret_scanning_push_protection": {"status": "enabled"},
             },
         }
+        self.workflow_entries: list[dict[str, Any]] = []
+        self.workflow_content = ""
 
     def get_org(self, org: str) -> dict[str, Any]:
         return self.org_data
@@ -96,11 +98,21 @@ class FakeGithubApi:
     def get_community_profile(self, owner: str, repo: str) -> dict[str, Any]:
         return {}
 
+    def list_workflow_files(
+        self, owner: str, repo: str, ref: str | None = None
+    ) -> list[dict[str, Any]]:
+        return self.workflow_entries
+
+    def get_workflow_file(
+        self, owner: str, repo: str, path: str, ref: str | None = None
+    ) -> dict[str, Any]:
+        return {"content": self.workflow_content}
+
 
 def test_github_registry_has_spec_0006_checks() -> None:
     """REQ-0006-16: register the organisation and repository check catalog."""
     ids = {check.metadata.id for check in default_registry.select(providers=["github"])}
-    assert len(ids) == 30
+    assert len(ids) == 32
     assert "github.org.two_factor_required" in ids
     assert "github.repo.default_branch_protected" in ids
 

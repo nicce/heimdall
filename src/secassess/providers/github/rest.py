@@ -137,6 +137,15 @@ class RestGithubApi(GithubApi):
         query = f"?ref={urllib.parse.quote(ref)}" if ref else ""
         return self._get(f"/repos/{owner}/{repo}/contents/{path}{query}")[0]
 
+    def list_workflow_files(self, owner: str, repo: str, ref: str | None = None) -> list[Json]:
+        query = f"?ref={urllib.parse.quote(ref)}" if ref else ""
+        payload, _ = self._get(f"/repos/{owner}/{repo}/contents/.github/workflows{query}")
+        entries = payload.get("items", [])
+        return [entry for entry in entries if isinstance(entry, dict)]
+
+    def get_workflow_file(self, owner: str, repo: str, path: str, ref: str | None = None) -> Json:
+        return self.get_content(owner, repo, path, ref)
+
     def get_actions_permissions(self, owner: str, repo: str) -> Json:
         return self._get(f"/repos/{owner}/{repo}/actions/permissions")[0]
 

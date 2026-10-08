@@ -24,7 +24,7 @@ on the command line.
 | API surface | Minimum permission | Notes |
 |-------------|--------------------|-------|
 | Organisation settings, members and Actions policy | Fine-grained Organization Administration: read; classic `admin:org` or `read:org` | Full organisation details require an organisation owner. |
-| Repository metadata and contents (`CODEOWNERS`, `SECURITY.md`, dependency configuration) | Metadata: read and Contents: read | Contents are not logged or included in findings. |
+| Repository metadata and contents (`CODEOWNERS`, `SECURITY.md`, dependency configuration and workflows) | Metadata: read and Contents: read | Contents are passed only to local analyzers and are not logged or included in findings. |
 | Branch protection, rulesets and collaborators | Administration: read | Branch protection endpoints may return 403/404 without repository administration access. |
 | Actions repository settings | Administration: read | Includes default workflow token permissions and allowed-actions policy. |
 | Secret scanning and code scanning settings | Administration: read; Secret scanning or Code Security features where plan-gated | Private repositories may return `SKIPPED` when the feature is unavailable. |
@@ -32,6 +32,9 @@ on the command line.
 
 The client uses only HTTPS `GET` requests to the configured GitHub API host.
 It does not clone repositories, execute workflows, or read secret values.
+`zizmor` and `actionlint` run locally without GitHub credentials; they need no
+additional GitHub permission. Their executables must be installed and pinned
+by the deployment environment before scanning.
 
 ## IAM roles
 

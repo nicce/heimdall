@@ -79,24 +79,12 @@ workflow files themselves using the same read-only client.
 - **REQ-0007-15**: Findings MUST use the resource
   `repos/OWNER/REPO/.github/workflows/FILE`.
 
-### Classification
+### Analyzer boundary
 
-- **REQ-0007-20**: `uses:` references MUST be classified as `local` (`./…`),
-  `docker` (`docker://…`) or `remote` (`owner/repo[/path]@ref`). Only `remote`
-  references need SHA pinning; `docker` references MUST be pinned by
-  `@sha256:` digest.
-- **REQ-0007-21**: A remote reference is pinned only when the ref is a 40-hex
-  commit SHA. Tags and branches (including `v4`, `main`) MUST NOT count as
-  pinned.
-- **REQ-0007-22**: Untrusted contexts MUST be an explicit allow-list that at
-  minimum includes `github.event.issue.title/body`,
-  `github.event.pull_request.title/body/head.ref/head.label`,
-  `github.event.comment.body`, `github.event.review.body`,
-  `github.event.head_commit.message/author.email/author.name` and
-  `github.head_ref`.
-- **REQ-0007-23**: Script-injection analysis MUST inspect only `run:` steps and
-  `actions/github-script` `script:` inputs, and MUST NOT flag interpolation
-  into `env:` values.
+- **REQ-0007-20**: Workflow security and syntax semantics MUST be delegated to
+  the pinned external analyzers. `secassess` MUST preserve their native
+  identifiers and MUST NOT claim coverage that the selected tool versions do
+  not provide.
 
 ### Coverage and honesty
 
@@ -119,12 +107,8 @@ All checks use `provider="github"` and `scope="actions"`.
 
 | Check ID | Ref | Severity | Required evaluation |
 |----------|-----|----------|---------------------|
-| `github.actions.permissions_declared` | CIS SSC 2.3.5; SC Token-Permissions | MEDIUM | FAIL when neither the workflow nor every job declares `permissions:`; FAIL on `write-all`. |
-| `github.actions.actions_pinned_by_sha` | CIS SSC 2.4.2, 3.1.7; SC Pinned-Dependencies | HIGH | FAIL for each unpinned remote `uses:` and each docker image without a digest. |
-| `github.actions.no_dangerous_triggers` | GH; SC Dangerous-Workflow | CRITICAL | FAIL when `pull_request_target` or `workflow_run` checks out or runs code from the PR head. |
-| `github.actions.no_script_injection` | GH; SC Dangerous-Workflow | HIGH | FAIL when an untrusted context is interpolated into a `run:` step or github-script (REQ-0007-22/23). |
-| `github.actions.self_hosted_runner_risk` | CIS SSC 2.2.1; GH | HIGH | FAIL when a public repository uses `self-hosted`; WARN for private repositories (ephemerality is not visible in YAML). |
-| `github.actions.gcp_no_service_account_key` | GH; CIS GCP 1.4 | HIGH | FAIL when `google-github-actions/auth` uses `credentials_json`; PASS when it uses `workload_identity_provider` with `id-token: write`. |
+| `github.actions.zizmor` | GitHub Actions hardening | HIGH | Normalize zizmor security diagnostics; clean workflows PASS and unavailable tools SKIP. |
+| `github.actions.actionlint` | GitHub Actions hardening | MEDIUM | Normalize actionlint workflow diagnostics; clean workflows PASS and unavailable tools SKIP. |
 
 ## Design
 
@@ -167,7 +151,6 @@ commands. The `0006` code-scanning check is extended to treat a workflow using
 
 ## Open questions
 
-- None. A workflow using `pull_request_target` without an identifiable
-  pull-request-head checkout or execution returns `WARN`, because the trigger
-  is security-sensitive and requires review. When static analysis identifies
-  pull-request code being checked out or executed, the finding is `FAIL`.
+- None. The exact rule coverage is defined by the pinned zizmor and actionlint
+  versions supplied by the deployment environment and is reported through
+  their native identifiers.
