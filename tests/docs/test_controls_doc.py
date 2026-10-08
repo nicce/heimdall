@@ -34,6 +34,18 @@ def test_controls_doc_lists_every_registered_check() -> None:
         assert rows[check_id] == (meta.severity.value, expected_refs), check_id
 
 
+def test_controls_doc_provider_counts_match_registry() -> None:
+    """REQ-0008-21."""
+    text = (DOCS / "controls.md").read_text(encoding="utf-8")
+    labels = {"gcp": "Google Cloud", "gke": "Google Kubernetes Engine", "github": "GitHub"}
+    for provider, label in labels.items():
+        section = text.split(f"## {label} (`provider = {provider}`)", 1)[1].split("\n## ", 1)[0]
+        documented = re.search(r"\*\*Automated checks: (?P<count>\d+)\*\*", section)
+        assert documented, provider
+        actual = len(default_registry.select(providers=[provider]))
+        assert int(documented["count"]) == actual, provider
+
+
 def test_permissions_doc_covers_roles_and_apis() -> None:
     """REQ-0003-51, REQ-0004-33, REQ-0005-41"""
     text = (DOCS / "permissions.md").read_text(encoding="utf-8")
@@ -111,6 +123,22 @@ def test_github_workflow_docs_and_roadmap_are_complete() -> None:
     assert "not proof" in readme
     assert "6. ✅ GitHub org/repo and GitHub Actions workflow checks." in agents
     assert "- **Status**: Implemented" in spec
+
+
+def test_permissions_doc_covers_all_provider_boundaries() -> None:
+    """REQ-0008-22."""
+    text = (DOCS / "permissions.md").read_text(encoding="utf-8")
+    for phrase in (
+        "Application Default Credentials",
+        "roles/iam.securityReviewer",
+        "GKE scan permissions and scope",
+        "roles/container.clusterViewer",
+        "GITHUB_TOKEN",
+        "Contents: read",
+        "does not require Kubernetes RBAC",
+        "does not clone repositories",
+    ):
+        assert phrase in text
 
 
 def _cis_v5_ids() -> set[str]:

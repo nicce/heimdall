@@ -5,11 +5,14 @@ This matrix lists every automated check registered in `secassess` and the benchm
 For controls that cannot be automated, see the [manual review checklists](manual-checks/README.md).
 
 **Benchmark versions**: CIS Google Cloud Platform Foundation Benchmark v5.0.0;
-CIS Google Kubernetes Engine Benchmark v1.6.0.
+CIS Google Kubernetes Engine Benchmark v1.6.0; CIS Software Supply Chain
+Security Guide v1.0; OpenSSF Scorecard v5.
 
 ## Google Cloud (`provider = gcp`)
 
 Run with `secassess scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
+
+**Automated checks: 74**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
@@ -96,6 +99,8 @@ Kubernetes API or assess RBAC, pods, workloads, image contents, namespace
 policies, Kubernetes Secrets, Services or Ingresses. See the
 [GKE manual checklist](manual-checks/gcp-workloads-gke.md) for those surfaces.
 
+**Automated checks: 24**
+
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
 | `gke.auth.client_certificates_disabled` | HIGH | CIS GKE v1.6.0 2.1.1 | Legacy client certificate issuance is disabled |
@@ -130,6 +135,8 @@ repository configuration through the GitHub REST API only. They do not clone
 repositories, read secret values or execute workflows. Workflow files are
 optionally passed to locally installed `zizmor` and `actionlint` analyzers;
 their findings are reported separately below.
+
+**Automated checks: 32**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|

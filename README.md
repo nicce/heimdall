@@ -20,6 +20,7 @@ Requires Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
 uv sync --all-extras        # create .venv with dev tools and provider SDKs
 uv run secassess --version
 uv run secassess checks     # list registered checks
+uv run secassess checks --format json
 ```
 
 To use it outside the repo, install the extra for the provider you need:
@@ -28,6 +29,10 @@ To use it outside the repo, install the extra for the provider you need:
 pip install 'secassess[gcp]'     # Google API clients
 pip install 'secassess[github]'  # GitHub CA bundle and workflow analyzers
 ```
+
+The `checks` command writes a stable tab-separated catalog by default. Use
+`--format json` for a deterministic machine-readable catalog, and repeat
+`--provider {gcp,gke,github}` to select one or more providers.
 
 ## Scanning GCP
 
@@ -151,7 +156,10 @@ workload and Kubernetes API surfaces not covered by this command.
 
 ## Quality gate
 
-All must pass before a change is committed:
+The pinned, read-only GitHub Actions
+[quality workflow](.github/workflows/quality.yml) runs the same gate for pull
+requests and pushes to `main`. All commands must also pass locally before a
+change is committed:
 
 ```bash
 uv sync --all-extras

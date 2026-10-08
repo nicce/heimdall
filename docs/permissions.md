@@ -1,4 +1,4 @@
-# Permissions for Google Cloud scans
+# Provider scan permissions
 
 `secassess scan gcp` and `secassess scan gke` only read configuration. The API
 wrapper refuses any method other than `get`, `list`, `aggregatedList`,

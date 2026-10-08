@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Callable, Sequence
 from datetime import datetime
@@ -30,6 +31,7 @@ EXIT_OK = 0
 EXIT_FINDINGS = 1
 EXIT_USAGE = 2
 FAIL_ON_NEVER = "never"
+PROVIDERS = ("gcp", "gke", "github")
 GCP_EXTRA_HINT = "The 'gcp' extra is not installed. Install it with: pip install 'secassess[gcp]'"
 
 
@@ -42,7 +44,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     checks = subparsers.add_parser("checks", help="List registered checks")
     checks.add_argument(
-        "--provider", action="append", help="Only list checks for this provider (repeatable)"
+        "--provider",
+        action="append",
+        choices=PROVIDERS,
+        help="Only list checks for this provider (repeatable)",
+    )
+    checks.add_argument(
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="Catalog output format (default: text)",
     )
 
     scan = subparsers.add_parser("scan", help="Run checks against a live environment")
@@ -164,8 +175,33 @@ def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _list_checks(registry: Registry, providers: list[str] | None) -> int:
-    for check_cls in registry.select(providers=providers):
+def _list_checks(registry: Registry, providers: list[str] | None, output_format: str) -> int:
+    selected = registry.select(providers=providers)
+    if output_format == "json":
+        catalog = [
+            {
+                "id": check_cls.metadata.id,
+                "provider": check_cls.metadata.provider,
+                "scope": check_cls.metadata.scope,
+                "severity": check_cls.metadata.severity.value,
+                "title": check_cls.metadata.title,
+                "description": check_cls.metadata.description,
+                "references": [
+                    {
+                        "framework": reference.framework,
+                        "control_id": reference.control_id,
+                        "version": reference.version,
+                        "url": reference.url,
+                    }
+                    for reference in check_cls.metadata.references
+                ],
+                "remediation": check_cls.metadata.remediation,
+            }
+            for check_cls in selected
+        ]
+        sys.stdout.write(json.dumps(catalog, indent=2, sort_keys=True) + "\n")
+        return EXIT_OK
+    for check_cls in selected:
         meta = check_cls.metadata
         sys.stdout.write(f"{meta.id}\t{meta.severity.value}\t{meta.title}\n")
     return EXIT_OK
@@ -358,7 +394,7 @@ def main(
     args = build_parser().parse_args(argv)
     registry = registry if registry is not None else default_registry
     if args.command == "checks":
-        return _list_checks(registry, args.provider)
+        return _list_checks(registry, args.provider, args.format)
     if args.command == "scan" and args.provider == "gcp":
         return _scan_gcp(args, registry, gcp_api_factory)
     if args.command == "scan" and args.provider == "gke":

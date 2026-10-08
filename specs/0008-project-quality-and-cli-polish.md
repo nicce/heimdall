@@ -1,6 +1,6 @@
 # 0008 - Project quality automation and CLI polish
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-08
 - **Related**: roadmap step 7; specs [0001](0001-core-scaffold.md),
   [0003](0003-gcp-foundation-checks.md), [0005](0005-gke-api-security-baseline.md),
@@ -95,14 +95,14 @@ packaging regressions are caught without contacting live provider APIs.
 
 ## Acceptance criteria
 
-- [ ] Every `MUST` requirement has at least one test or workflow assertion
+- [x] Every `MUST` requirement has at least one test or workflow assertion
       referencing its requirement ID.
-- [ ] CI runs the same locked full quality gate documented for contributors.
-- [ ] Existing `checks` output remains backward compatible.
-- [ ] JSON check output is deterministic and complete.
-- [ ] Coverage counts and provider permission surfaces are test-backed.
-- [ ] The full local quality gate passes.
-- [ ] Roadmap point 7 is marked complete.
+- [x] CI runs the same locked full quality gate documented for contributors.
+- [x] Existing `checks` output remains backward compatible.
+- [x] JSON check output is deterministic and complete.
+- [x] Coverage counts and provider permission surfaces are test-backed.
+- [x] The full local quality gate passes.
+- [x] Roadmap point 7 is marked complete.
 
 ## Test plan
 

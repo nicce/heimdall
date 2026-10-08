@@ -185,4 +185,4 @@ build(deps): add google-cloud-asset client
    - ✅ Read-only organisation, repository and branch/ruleset baseline (spec 0006).
    - ✅ Workflow security and syntax analysis through pinned zizmor and actionlint
      integrations (spec 0007).
-7. Coverage matrix, permissions doc, CLI polish, CI for this repo.
+7. ✅ Coverage matrix, permissions doc, CLI polish, CI for this repo (spec 0008).
