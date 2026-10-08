@@ -21,6 +21,8 @@ def test_package_metadata() -> None:
     assert any(req.startswith("google-api-python-client") for req in requires)
     assert any(req.startswith("google-auth") for req in requires)
     assert any(req.startswith("certifi") for req in requires)
+    assert any(req.startswith("zizmor==") for req in requires)
+    assert any(req.startswith("actionlint-py==") for req in requires)
     assert "src/secassess" in str(secassess.__file__).replace("\\", "/")
 
 

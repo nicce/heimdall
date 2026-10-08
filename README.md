@@ -25,7 +25,7 @@ To use it outside the repo, install the extra for the provider you need:
 
 ```bash
 pip install 'secassess[gcp]'     # Google API clients
-pip install 'secassess[github]'  # Portable CA bundle for GitHub HTTPS
+pip install 'secassess[github]'  # GitHub CA bundle and workflow analyzers
 ```
 
 ## Scanning GCP
@@ -86,14 +86,19 @@ The scan supports organization-level checks, repository settings, default
 branch protection, rulesets, and GitHub Actions workflow analysis. It does not
 clone repositories, read secret values, execute workflows, or modify GitHub.
 Workflow files are retrieved through the Contents API and analyzed locally by
-`zizmor` and `actionlint`. Install and pin those executables in the deployment
-environment; they require no additional GitHub permissions:
+`zizmor` and `actionlint`. The `github` extra installs pinned versions in the
+Python environment; they require no additional GitHub permissions:
 
 ```bash
-zizmor --version
-actionlint -version
+uv sync --all-extras
+uv run zizmor --version
+uv run actionlint -version
 GITHUB_TOKEN=... uv run secassess scan github --org my-org
 ```
+
+`zizmor` is installed from its official PyPI package. `actionlint-py` is a
+third-party Python wrapper that downloads the pinned upstream actionlint binary
+during dependency installation; no tool is downloaded during a scan.
 
 If either analyzer is unavailable, the API-based checks still run and the
 affected workflow checks are reported as `SKIPPED`. Analyzer failures and

@@ -44,8 +44,9 @@ workflow files themselves using the same read-only client.
 
 ### Packaging
 
-- **REQ-0007-01**: Workflow analysis MUST invoke pinned, externally managed
-  `zizmor` and `actionlint` executables. The tools MUST NOT be downloaded or
+- **REQ-0007-01**: The optional `github` extra MUST install pinned `zizmor` and
+  `actionlint-py` packages that expose the `zizmor` and `actionlint`
+  executables in the Python environment. The tools MUST NOT be downloaded or
   installed during a scan.
 - **REQ-0007-02**: Workflow checks MUST use `GithubApi` from 0006 and add only
   read (`GET`) operations for listing and fetching workflow files.

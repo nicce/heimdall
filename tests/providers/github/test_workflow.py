@@ -6,7 +6,7 @@ from typing import Any
 from secassess.core import ScanContext, Status, default_registry
 from secassess.providers.github.checks import actions
 from secassess.providers.github.environment import GithubEnvironment
-from secassess.providers.github.workflow import ToolDiagnostic, ToolResult
+from secassess.providers.github.workflow import ToolDiagnostic, ToolResult, _diagnostics
 from tests.providers.github.test_provider import FakeGithubApi
 
 
@@ -55,3 +55,40 @@ def test_action_check_skips_when_tool_is_unavailable(monkeypatch: Any) -> None:
         )
     )
     assert findings[0].status is Status.SKIPPED
+
+
+def test_zizmor_json_is_normalized() -> None:
+    """REQ-0007-11: normalize the pinned zizmor JSON schema."""
+    payload = """[
+      {
+        "ident": "unpinned-uses",
+        "desc": "unpinned action reference",
+        "determinations": {"severity": "High"},
+        "locations": [{
+          "symbolic": {"kind": "Primary"},
+          "concrete": {"location": {"start_point": {"row": 7, "column": 14}}}
+        }]
+      }
+    ]"""
+    diagnostics = _diagnostics("zizmor", payload)
+    assert diagnostics is not None
+    assert diagnostics[0].rule_id == "unpinned-uses"
+    assert diagnostics[0].level == "high"
+    assert diagnostics[0].line == 7
+
+
+def test_actionlint_json_is_normalized() -> None:
+    """REQ-0007-11: normalize the pinned actionlint JSON schema."""
+    payload = """[
+      {
+        "message": "undefined variable",
+        "line": 5,
+        "column": 18,
+        "kind": "expression"
+      }
+    ]"""
+    diagnostics = _diagnostics("actionlint", payload)
+    assert diagnostics is not None
+    assert diagnostics[0].rule_id == "expression"
+    assert diagnostics[0].message == "undefined variable"
+    assert diagnostics[0].column == 18

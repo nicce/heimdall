@@ -76,25 +76,65 @@ def _diagnostics(tool: str, payload: str) -> tuple[ToolDiagnostic, ...] | None:
     for record in records:
         if not isinstance(record, dict):
             continue
-        rule = record.get("ruleId") or record.get("rule_id") or record.get("code") or tool
-        message_value = record.get("message", "")
-        message = (
-            message_value.get("text", "") if isinstance(message_value, dict) else message_value
-        )
-        location = record.get("locations", [{}])[0] if record.get("locations") else {}
-        physical = location.get("physicalLocation", {}) if isinstance(location, dict) else {}
-        region = physical.get("region", {}) if isinstance(physical, dict) else {}
-        results.append(
-            ToolDiagnostic(
-                tool=tool,
-                rule_id=str(rule),
-                message=str(message)[:200],
-                level=str(record.get("level") or record.get("severity") or "warning"),
-                line=region.get("startLine") if isinstance(region, dict) else None,
-                column=region.get("startColumn") if isinstance(region, dict) else None,
-            )
-        )
+        if tool == "zizmor":
+            results.append(_zizmor_diagnostic(record))
+            continue
+        if tool == "actionlint":
+            results.append(_actionlint_diagnostic(record))
+            continue
+        results.append(_sarif_diagnostic(tool, record))
     return tuple(results)
+
+
+def _zizmor_diagnostic(record: dict[str, Any]) -> ToolDiagnostic:
+    locations = record.get("locations", [])
+    primary = next(
+        (
+            location
+            for location in locations
+            if isinstance(location, dict) and location.get("symbolic", {}).get("kind") == "Primary"
+        ),
+        locations[0] if locations else {},
+    )
+    concrete = primary.get("concrete", {}) if isinstance(primary, dict) else {}
+    point = concrete.get("location", {}).get("start_point", {})
+    determinations = record.get("determinations", {})
+    return ToolDiagnostic(
+        tool="zizmor",
+        rule_id=str(record.get("ident") or "zizmor"),
+        message=str(record.get("desc") or "zizmor security finding")[:200],
+        level=str(determinations.get("severity") or "warning").lower(),
+        line=point.get("row"),
+        column=point.get("column"),
+    )
+
+
+def _actionlint_diagnostic(record: dict[str, Any]) -> ToolDiagnostic:
+    return ToolDiagnostic(
+        tool="actionlint",
+        rule_id=str(record.get("kind") or "actionlint"),
+        message=str(record.get("message") or "actionlint diagnostic")[:200],
+        level="error",
+        line=record.get("line"),
+        column=record.get("column"),
+    )
+
+
+def _sarif_diagnostic(tool: str, record: dict[str, Any]) -> ToolDiagnostic:
+    rule = record.get("ruleId") or record.get("rule_id") or record.get("code") or tool
+    message_value = record.get("message", "")
+    message = message_value.get("text", "") if isinstance(message_value, dict) else message_value
+    location = record.get("locations", [{}])[0] if record.get("locations") else {}
+    physical = location.get("physicalLocation", {}) if isinstance(location, dict) else {}
+    region = physical.get("region", {}) if isinstance(physical, dict) else {}
+    return ToolDiagnostic(
+        tool=tool,
+        rule_id=str(rule),
+        message=str(message)[:200],
+        level=str(record.get("level") or record.get("severity") or "warning"),
+        line=region.get("startLine") if isinstance(region, dict) else None,
+        column=region.get("startColumn") if isinstance(region, dict) else None,
+    )
 
 
 def run_tool(tool: str, workflow: GithubWorkflow) -> ToolResult:
