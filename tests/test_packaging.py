@@ -15,7 +15,7 @@ def test_package_metadata() -> None:
     requires = dist.requires or []
     assert requires, "expected optional extras"
     extras_are_optional = all(
-        re.search(r"extra\s*==\s*['\"](?:gcp|github)['\"]", req) for req in requires
+        re.search(r"extra\s*==\s*['\"](?:gcp|github|prowler)['\"]", req) for req in requires
     )
     assert extras_are_optional, requires
     assert any(req.startswith("google-api-python-client") for req in requires)
@@ -23,6 +23,7 @@ def test_package_metadata() -> None:
     assert any(req.startswith("certifi") for req in requires)
     assert any(req.startswith("zizmor==") for req in requires)
     assert any(req.startswith("actionlint-py==") for req in requires)
+    assert any(req.startswith("prowler==") for req in requires)
     assert "src/secassess" in str(secassess.__file__).replace("\\", "/")
 
 

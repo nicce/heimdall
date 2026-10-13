@@ -21,9 +21,12 @@ Prowler is not a provider (providers are named after the target: `gcp`, `gke`,
 `github`). It is an **engine** that produces findings for the existing targets.
 
 Prowler pins a large dependency tree (for example `google-api-python-client`,
-`kubernetes`, `pydantic`, `pandas`, `cryptography`). Installing it in the
-`secassess` environment risks version conflicts, so it is run as an
-**external executable** via a subprocess and never imported.
+`kubernetes`, `pydantic`, `pandas`, `cryptography`). It is installed through
+the optional `prowler` extra, like `zizmor` and `actionlint`, but it is run as
+an **external executable** via a subprocess and never imported, so its
+internals are not part of the `secassess` API. Prowler 5.44.0 pins
+`google-api-python-client==2.163.0`, so the `gcp` extra floor is lowered from
+`>=2.201.0` to `>=2.163.0` to keep the extras co-installable.
 
 ## Goals
 
@@ -36,7 +39,7 @@ Prowler pins a large dependency tree (for example `google-api-python-client`,
 ## Non-goals
 
 - Importing Prowler as a library, or running it in a container (the executable
-  location is configurable, so either can be used by the operator).
+  location is configurable, so an operator can use either).
 - Re-implementing Prowler checks natively.
 - Prowler providers other than `gcp` and `kubernetes` (AWS, Azure, GitHub, ...).
 - Prowler's own report formats, dashboard, SaaS upload and mutelist management.
@@ -46,17 +49,21 @@ Prowler pins a large dependency tree (for example `google-api-python-client`,
 
 ### Packaging and discovery
 
-- **REQ-0010-01**: `secassess` MUST NOT depend on or import Prowler. Prowler is
-  located as an executable: `--prowler-path`, then `SECASSESS_PROWLER_PATH`,
-  then `prowler` on `PATH`.
-- **REQ-0010-02**: Documentation MUST recommend installing Prowler in its own
-  environment (for example `pipx install prowler` or `uv tool install prowler`)
-  with a version pinned by the operator.
+- **REQ-0010-01**: `secassess` MUST NOT import Prowler. Prowler is located as an
+  executable: `--prowler-path`, then `SECASSESS_PROWLER_PATH`, then the
+  `prowler` executable next to the running Python interpreter, then `PATH`.
+- **REQ-0010-02**: The optional `prowler` extra MUST install `prowler` pinned to
+  an exact version (initially `5.44.0`, restricted to Python < 3.14 as Prowler
+  requires), so `uv sync --all-extras` provides the executable. It MUST NOT be
+  downloaded or installed during a scan. The `gcp` and `prowler` extras MUST be
+  co-installable. Operators MAY use a separate Prowler installation through
+  REQ-0010-01.
 - **REQ-0010-03**: If the executable is missing, Prowler checks MUST yield
   `SKIPPED` with an installation hint, and all native checks MUST still run.
 - **REQ-0010-04**: The integration MUST record the executable path and the
-  output of `prowler --version` in scan metadata. A version outside the
-  tested range (documented constant) MUST produce a `WARN`, not a failure.
+  output of `prowler --version` in scan metadata. A version other than the
+  tested one (documented constant, initially 5.44.x) MUST produce a `WARN`, not
+  a failure.
 
 ### Invocation
 
@@ -108,12 +115,19 @@ Prowler pins a large dependency tree (for example `google-api-python-client`,
 
 ### CLI
 
-- **REQ-0010-40**: `secassess scan gcp --engine {native,prowler,both}` and
-  `secassess scan gke --engine ...` MUST be supported. The default MUST remain
-  `native`.
-- **REQ-0010-41**: `secassess scan kubernetes --engine prowler` MUST run
-  Prowler's Kubernetes provider for in-cluster assessment, since no native
-  Kubernetes checks exist yet.
+- **REQ-0010-40**: `secassess scan gcp` and `secassess scan gke` MUST accept
+  `--engine NAME` (repeatable) with `all` as the default. `all` runs every
+  registered engine (currently `native` and `prowler`); engines added later are
+  included automatically. `--engine native` or `--engine prowler` restricts the
+  scan. Engine names are open-ended, not a fixed pair.
+- **REQ-0010-41**: `scan gke` with the `prowler` engine MUST also run Prowler's
+  Kubernetes provider for in-cluster assessment (RBAC, pod security), since no
+  native in-cluster checks exist yet. No separate `scan kubernetes` command is
+  added.
+- **REQ-0010-43**: When Prowler is unavailable under the default `all`, the scan
+  MUST continue with the remaining engines (REQ-0010-03); an explicitly
+  requested `--engine prowler` with Prowler unavailable MUST report `SKIPPED`
+  findings and a non-zero exit only if the CLI already does so for `SKIPPED`.
 - **REQ-0010-42**: `secassess checks` MUST list Prowler-backed checks without
   requiring Prowler to be installed.
 
@@ -125,7 +139,9 @@ Prowler pins a large dependency tree (for example `google-api-python-client`,
   `roles/iam.securityReviewer`.
 - **REQ-0010-51**: `docs/controls.md` MUST state that Prowler results are
   third-party and describe the native/Prowler overlap using the mapping file.
-- **REQ-0010-52**: The roadmap MUST be updated when implemented.
+- **REQ-0010-52**: `README.md` MUST document the `prowler` extra, the `--engine`
+  option and the lowered `gcp` extra floor.
+- **REQ-0010-53**: The roadmap MUST be updated when implemented.
 
 ## Check catalog
 
@@ -161,19 +177,23 @@ has no provider SDK imports, so `secassess checks` works without Prowler.
 
 ## Test plan
 
+- Packaging test asserts the pinned `prowler==` requirement and the `prowler`
+  extra.
 - Parser tests on OCSF fixtures: PASS, FAIL, MANUAL, muted, malformed record.
 - Runner tests with a stub script: argument list, allow-listed environment,
   timeout, exit codes, temp directory cleanup, stderr truncation.
 - De-duplication tests: corroborate, disagree, unmapped.
-- CLI tests for `--engine` values and `scan kubernetes`.
+- CLI tests for the `--engine` default (`all`), restricting to one engine, and
+  in-cluster Prowler checks under `scan gke`.
 
 ## Open questions
 
 - Exact Prowler CLI flags and OCSF field names (output mode, quiet/no-banner,
   exit-code override, organisation selection, check/compliance fields) MUST be
-  verified against the pinned Prowler version before implementation; they are
-  not assumed here.
-- Which Prowler version range to test against initially?
+  verified against Prowler 5.44.0 before implementation; they are not assumed
+  here.
 - Should the first iteration include de-duplication (REQ-0010-30..32) or ship
-  Prowler as additive findings only and add the mapping in a follow-up?
-- Should `scan kubernetes` be a new top-level command, or part of `scan gke`?
+  Prowler as additive findings only and add the mapping in a follow-up? Without
+  de-duplication, the default `all` reports overlapping native and Prowler
+  findings for the same control, so the first iteration would need to label
+  them clearly.
