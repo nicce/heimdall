@@ -54,6 +54,7 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 │   │   │   └── checks/  # base.GcpCheck + one module per area: iam, kms, apikeys, org, logging, monitoring, network, dns, compute, storage, sql, bigquery, dataproc
 │   │   ├── kubernetes/  # In-cluster checks via kube API (RBAC, pod security, network policies)
 │   │   └── github/      # Org, repo, and Actions workflow checks
+│   ├── engines/         # External scanners run as subprocesses; engines/prowler: runner, OCSF parser, checks (spec 0010)
 │   ├── benchmarks/      # Control catalogs (CIS GCP, CIS GKE, CIS GitHub, GCP best practices) as data (YAML)
 │   ├── reporters/       # json, sarif, markdown, csv
 │   └── cli.py           # Entry point, e.g. `secassess scan gcp --org <id>`
@@ -80,6 +81,7 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 - **Python** ≥ 3.11 (dev env pinned to 3.11 via `.python-version`), packaged with `pyproject.toml` and managed with **uv** (`uv add` / `uv add --dev` for dependencies; commit `uv.lock`). Type hints everywhere; frozen standard-library dataclasses for data structures. The package has no unconditional runtime dependencies; provider SDKs are **optional extras** (e.g. `uv add --optional gcp ...`, installed with `pip install 'secassess[gcp]'`) and are imported lazily so `secassess checks` works without them.
 - **Core API** (`secassess.core`, spec [0001](specs/0001-core-scaffold.md)): subclass `Check`, set `metadata = CheckMetadata(...)`, implement `run(context)` yielding findings via `self.passed/failed/warn/manual(...)`, and decorate with `@register`. Get API clients with `context.client("name")`; raise `SkipCheck("reason")` when not applicable. Don't catch broad exceptions inside checks just to report errors – the `Runner` converts them to `ERROR` findings.
 - **GCP provider** (spec [0003](specs/0003-gcp-foundation-checks.md)): subclass `GcpCheck` (`secassess.providers.gcp.checks.base`), get the environment with `self.env(context)` (`.api`, `.projects()`, `.hierarchy()`, `.org_resource`, `.now()`), and wrap per-resource work in `self.per_project(...)` / `self.per_resource(...)` so `ApiDisabledError` → `SKIPPED` and other `GcpApiError` → `ERROR` for that resource only. Add any new API call to the `GcpApi` Protocol, `DiscoveryGcpApi` (read methods only) and `tests/providers/gcp/fake.py`. Import new check modules in `checks/__init__.py`, and never import `googleapiclient` from check modules.
+- **Engines** (spec [0010](specs/0010-prowler-integration.md)): every check has an `engine` (`native` by default; `prowler` for checks that run the external Prowler executable). `scan gcp` / `scan gke` default to `--engine prowler`; select `native` or `all` explicitly. Prowler is installed through the pinned `prowler` extra, run only as a subprocess with an allow-listed environment, never imported. Dynamic checks declare `finding_prefix` so they can emit one finding per external rule.
 - **Tooling**: `ruff` (lint + format), `mypy` (strict where practical), `pytest` (+ `pytest-mock`/`responses`). All must pass before committing – see [Development workflow](#development-workflow).
 - **Tests**: every check has unit tests covering PASS, FAIL, and ERROR/permission-denied paths using recorded/mocked API responses. Tests must not call live cloud or GitHub APIs.
 - **Benchmark versions**: target the latest published version of each benchmark (currently CIS GCP Foundation v5.0.0, `CIS_GCP_VERSION`). Confirm the version and control numbers against the benchmark document when writing a spec; never rely on memory.
@@ -180,7 +182,8 @@ build(deps): add google-cloud-asset client
    - ✅ Log metric alerts, LB logging, SSL policies and CIS §4–8; 74 checks in total; manual mapping for the rest (spec 0004).
 5. 🚧 GKE / workload checks (CIS GKE + hardening guide).
    - ✅ Read-only Google API baseline: 24 cluster/node-pool checks, including 21 CIS GKE v1.6.0 controls (spec 0005).
-   - ⬜ Kubernetes RBAC, pod/workload, image and node-runtime assessment.
+   - ✅ Prowler as default engine for `scan gcp` / `scan gke`, including its in-cluster Kubernetes provider (spec 0010). Mapping to native checks is deferred.
+   - ⬜ Native Kubernetes RBAC, pod/workload, image and node-runtime assessment.
 6. ✅ GitHub org/repo and GitHub Actions workflow checks.
    - ✅ Read-only organisation, repository and branch/ruleset baseline (spec 0006).
    - ✅ Workflow security and syntax analysis through pinned zizmor and actionlint

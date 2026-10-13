@@ -57,11 +57,12 @@ class Registry:
     def __contains__(self, check_id: object) -> bool:
         return check_id in self._checks
 
-    def select(
+    def select(  # noqa: PLR0913 - independent keyword-only filters
         self,
         *,
         providers: Iterable[str] | None = None,
         scopes: Iterable[str] | None = None,
+        engines: Iterable[str] | None = None,
         include: Iterable[str] | None = None,
         exclude: Iterable[str] | None = None,
         min_severity: Severity = Severity.INFO,
@@ -74,6 +75,7 @@ class Registry:
                 raise UnknownCheckError(", ".join(sorted(unknown)))
         provider_set = set(providers) if providers is not None else None
         scope_set = set(scopes) if scopes is not None else None
+        engine_set = set(engines) if engines is not None else None
         exclude_set = set(exclude or ())
 
         selected = []
@@ -87,7 +89,10 @@ class Registry:
                 continue
             if scope_set is not None and meta.scope not in scope_set:
                 continue
-            if meta.severity < min_severity:
+            if engine_set is not None and meta.engine not in engine_set:
+                continue
+            # Dynamic checks (finding_prefix) apply the threshold to each finding themselves.
+            if not meta.finding_prefix and meta.severity < min_severity:
                 continue
             selected.append(check_cls)
         return selected

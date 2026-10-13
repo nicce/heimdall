@@ -1,6 +1,6 @@
 # 0010 - Prowler integration (external GCP and Kubernetes scanner)
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-13
 - **Related**: specs [0001](0001-core-scaffold.md), [0003](0003-gcp-foundation-checks.md),
   [0005](0005-gke-api-security-baseline.md), [0007](0007-github-actions-workflow-checks.md)
@@ -62,8 +62,8 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   REQ-0010-01.
 - **REQ-0010-03**: If the executable is missing, Prowler checks MUST yield
   `SKIPPED` with an installation hint, and all native checks MUST still run.
-- **REQ-0010-04**: The integration MUST record the executable path and the
-  output of `prowler --version` in scan metadata. A version other than the
+- **REQ-0010-04**: The integration MUST record the output of `prowler --version`
+  as `engine_version` in each finding's evidence. A version other than the
   tested one (documented constant, initially 5.44.x) MUST produce a `WARN`, not
   a failure.
 
@@ -74,11 +74,14 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   stdout/stderr capture.
 - **REQ-0010-11**: Output MUST be written to a private temporary directory using
   Prowler's JSON-OCSF output mode, with banner and progress output disabled,
-  and the directory MUST be removed after parsing.
+  and the directory MUST be removed after parsing. The `--quota-project` option
+  is passed to Prowler as `GOOGLE_CLOUD_QUOTA_PROJECT`.
 - **REQ-0010-12**: The subprocess environment MUST be an allow-list: `PATH`,
   `HOME`, ADC variables (`GOOGLE_APPLICATION_CREDENTIALS`,
-  `GOOGLE_CLOUD_QUOTA_PROJECT`, `CLOUDSDK_CONFIG`) and `KUBECONFIG`. GitHub
-  tokens and other secrets MUST NOT be passed.
+  `GOOGLE_CLOUD_QUOTA_PROJECT`, `CLOUDSDK_CONFIG`) and `KUBECONFIG`. 
+  certificate and proxy settings (`SSL_CERT_FILE`, `SSL_CERT_DIR`,
+  `REQUESTS_CA_BUNDLE`, `HTTP(S)_PROXY`, `NO_PROXY`) and locale/temp variables.
+  GitHub tokens and other secrets MUST NOT be passed.
 - **REQ-0010-13**: Prowler's "findings present" exit code MUST NOT be treated as
   an error; timeouts, other non-zero exits and unparsable output MUST produce
   an explicit `ERROR` finding including a sanitized stderr tail (at most 500
@@ -96,11 +99,12 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   `PASS`/`FAIL`, `MANUAL` to `MANUAL`, and muted results to `SKIPPED`.
 - **REQ-0010-21**: Severity MUST be mapped from Prowler severity
   (`critical`/`high`/`medium`/`low`/`informational`) to the core severities.
-- **REQ-0010-22**: The resource MUST be the canonical resource name Prowler
-  reports (for GCP, project and resource name), and references MUST include the
+- **REQ-0010-22**: The resource MUST be the resource UID (else name) Prowler
+  reports, with the project in evidence, and references MUST include the
   Prowler check ID and every compliance requirement ID it reports.
-- **REQ-0010-23**: Evidence MUST contain only Prowler status text and region or
-  location, truncated to 200 characters.
+- **REQ-0010-23**: Evidence MUST contain only the engine, engine version, Prowler
+  check ID, region, project and namespace. The finding message is Prowler's
+  status text truncated to 500 characters.
 - **REQ-0010-24**: Malformed individual records MUST yield an `ERROR` finding for
   that record without aborting the rest.
 
@@ -121,8 +125,14 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   pair.
 - **REQ-0010-41**: `scan gke` with the `prowler` engine MUST also run Prowler's
   Kubernetes provider for in-cluster assessment (RBAC, pod security), since no
-  native in-cluster checks exist yet. No separate `scan kubernetes` command is
-  added.
+  native in-cluster checks exist yet, once per `--kube-context` (repeatable).
+  Without a context that check MUST report `SKIPPED` with a hint. No separate
+  `scan kubernetes` command is added. `--cluster` filters Prowler's GKE
+  cluster results by `LOCATION/NAME`.
+- **REQ-0010-44**: `--check` ids given without `--engine` MUST search all
+  engines, so a native check id still runs under the Prowler default.
+- **REQ-0010-45**: `secassess checks --engine NAME` MUST filter the catalog and
+  the JSON catalog MUST include each check's `engine`.
 - **REQ-0010-43**: When Prowler is unavailable, the scan MUST continue with any
   other selected engines (REQ-0010-03) and report `SKIPPED` findings for
   Prowler; it MUST NOT silently fall back to native checks.
@@ -144,10 +154,20 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
 
 ## Check catalog
 
-| Check ID | Ref | Severity | Required evaluation |
-|----------|-----|----------|---------------------|
-| `prowler.gcp.<id>` | Prowler check ID plus reported CIS/other IDs | per Prowler | One finding per Prowler result. |
-| `prowler.kubernetes.<id>` | Prowler check ID plus reported CIS/other IDs | per Prowler | One finding per Prowler result. |
+| Registered check | Used by | Findings |
+|------------------|---------|----------|
+| `prowler.gcp.scan` | `scan gcp` | `prowler.gcp.<prowler_check_id>` |
+| `prowler.gke.cluster_scan` | `scan gke` | `prowler.gcp.<prowler_check_id>` (`--service gke`) |
+| `prowler.gke.in_cluster_scan` | `scan gke --kube-context` | `prowler.kubernetes.<prowler_check_id>` |
+
+## Core changes
+
+- `CheckMetadata.engine` (default `native`) and `Registry.select(engines=...)`.
+- `CheckMetadata.finding_prefix`: a dynamic check may emit findings whose ids
+  start with this prefix (`prowler.gcp`, `prowler.kubernetes`) instead of only
+  its own id, and its minimum severity is applied per finding rather than to
+  the check (`--min-severity`).
+- The `gcp` extra floor was lowered to `google-api-python-client>=2.163.0`.
 
 ## Design
 
@@ -165,12 +185,12 @@ has no provider SDK imports, so `secassess checks` works without Prowler.
 
 ## Acceptance criteria
 
-- [ ] All `MUST` requirements have at least one test referencing their ID.
-- [ ] Tests use recorded OCSF fixtures and a fake executable; no live calls.
-- [ ] Missing executable, timeout, non-zero exit and malformed output paths are
+- [x] All `MUST` requirements have at least one test referencing their ID.
+- [x] Tests use recorded OCSF fixtures and a fake executable; no live calls.
+- [x] Missing executable, timeout, non-zero exit and malformed output paths are
       covered.
-- [ ] Quality gate passes (lint, format, type check, tests).
-- [ ] Docs updated.
+- [x] Quality gate passes (lint, format, type check, tests).
+- [x] Docs updated.
 
 ## Test plan
 

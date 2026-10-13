@@ -15,6 +15,9 @@ import secassess.providers.gke.checks  # noqa: F401 - registers GKE checks
 from secassess import __version__
 from secassess.core import Runner, ScanContext, ScanResult, Severity, UnknownCheckError
 from secassess.core.registry import Registry, default_registry
+from secassess.engines import ALL, DEFAULT_ENGINE, ENGINES, resolve_engines
+from secassess.engines.prowler import checks as prowler_checks  # noqa: F401 - registers checks
+from secassess.engines.prowler.runner import DEFAULT_TIMEOUT_SECONDS, ProwlerEngine
 from secassess.providers.gcp.api import GcpApi
 from secassess.providers.gcp.environment import GcpEnvironment
 from secassess.providers.gcp.errors import GcpApiError
@@ -48,6 +51,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         choices=PROVIDERS,
         help="Only list checks for this provider (repeatable)",
+    )
+    checks.add_argument(
+        "--engine",
+        action="append",
+        choices=ENGINES,
+        help="Only list checks of this engine (repeatable; default: all engines)",
     )
     checks.add_argument(
         "--format",
@@ -88,6 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PROJECT",
         help="Central project holding log-based metrics and alert policies (CIS 2.5-2.12)",
     )
+    _add_engine_arguments(gcp)
     _add_output_arguments(gcp)
     gcp.add_argument("--quota-project", help="Project billed for API quota")
 
@@ -112,6 +122,14 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="LOCATION/NAME",
         help="Only scan this exact cluster (repeatable)",
     )
+    gke.add_argument(
+        "--kube-context",
+        action="append",
+        default=[],
+        metavar="CONTEXT",
+        help="kubeconfig context for the Prowler in-cluster scan (repeatable)",
+    )
+    _add_engine_arguments(gke)
     _add_output_arguments(gke)
     gke.add_argument("--quota-project", help="Project billed for API quota")
 
@@ -152,6 +170,31 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _add_engine_arguments(parser: argparse.ArgumentParser) -> None:
+    group = parser.add_argument_group("engines")
+    group.add_argument(
+        "--engine",
+        action="append",
+        choices=[*ENGINES, ALL],
+        help=(
+            f"Engine to run (repeatable; '{ALL}' runs every engine). Default: {DEFAULT_ENGINE}, "
+            f"or all engines when --check is given"
+        ),
+    )
+    group.add_argument(
+        "--prowler-path",
+        metavar="PATH",
+        help="Prowler executable (default: SECASSESS_PROWLER_PATH, the venv, then PATH)",
+    )
+    group.add_argument(
+        "--prowler-timeout",
+        type=int,
+        default=DEFAULT_TIMEOUT_SECONDS,
+        metavar="SECONDS",
+        help=f"Timeout per Prowler run (default: {DEFAULT_TIMEOUT_SECONDS})",
+    )
+
+
 def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
     severities = [s.value for s in Severity]
     parser.add_argument("--check", action="append", help="Only run this check id (repeatable)")
@@ -175,13 +218,16 @@ def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _list_checks(registry: Registry, providers: list[str] | None, output_format: str) -> int:
-    selected = registry.select(providers=providers)
+def _list_checks(
+    registry: Registry, providers: list[str] | None, engines: list[str] | None, output_format: str
+) -> int:
+    selected = registry.select(providers=providers, engines=engines)
     if output_format == "json":
         catalog = [
             {
                 "id": check_cls.metadata.id,
                 "provider": check_cls.metadata.provider,
+                "engine": check_cls.metadata.engine,
                 "scope": check_cls.metadata.scope,
                 "severity": check_cls.metadata.severity.value,
                 "title": check_cls.metadata.title,
@@ -213,6 +259,12 @@ def _default_gcp_api_factory(quota_project: str | None) -> GcpApi:
     return create_discovery_api(quota_project)
 
 
+def _prowler_engine(args: argparse.Namespace) -> ProwlerEngine:
+    return ProwlerEngine(
+        args.prowler_path, timeout=args.prowler_timeout, quota_project=args.quota_project
+    )
+
+
 def _scan_gcp(
     args: argparse.Namespace, registry: Registry, api_factory: GcpApiFactory | None
 ) -> int:
@@ -222,6 +274,7 @@ def _scan_gcp(
     try:
         checks = registry.select(
             providers=["gcp"],
+            engines=resolve_engines(args.engine, explicit_checks=bool(args.check)),
             include=args.check,
             exclude=args.exclude_check,
             min_severity=Severity(args.min_severity),
@@ -254,8 +307,10 @@ def _scan_gcp(
         "exclude_projects": args.exclude_project,
         "allowed_domains": args.allowed_domain,
         "monitoring_project": args.monitoring_project,
+        "min_severity": Severity(args.min_severity),
     }
-    result = Runner().run(checks, ScanContext(targets=targets, clients={"gcp": env}))
+    clients = {"gcp": env, "prowler": _prowler_engine(args)}
+    result = Runner().run(checks, ScanContext(targets=targets, clients=clients))
 
     return _finish_scan(args, result)
 
@@ -266,6 +321,7 @@ def _scan_gke(
     try:
         checks = registry.select(
             providers=["gke"],
+            engines=resolve_engines(args.engine, explicit_checks=bool(args.check)),
             include=args.check,
             exclude=args.exclude_check,
             min_severity=Severity(args.min_severity),
@@ -291,8 +347,14 @@ def _scan_gke(
         sys.stderr.write(f"error: unknown cluster target(s): {', '.join(sorted(unknown))}\n")
         return EXIT_USAGE
 
-    targets = {"projects": args.project, "clusters": args.cluster}
-    result = Runner().run(checks, ScanContext(targets=targets, clients={"gke": env}))
+    targets = {
+        "projects": args.project,
+        "clusters": args.cluster,
+        "kube_contexts": args.kube_context,
+        "min_severity": Severity(args.min_severity),
+    }
+    clients = {"gke": env, "prowler": _prowler_engine(args)}
+    result = Runner().run(checks, ScanContext(targets=targets, clients=clients))
     return _finish_scan(args, result)
 
 
@@ -394,7 +456,7 @@ def main(
     args = build_parser().parse_args(argv)
     registry = registry if registry is not None else default_registry
     if args.command == "checks":
-        return _list_checks(registry, args.provider, args.format)
+        return _list_checks(registry, args.provider, args.engine, args.format)
     if args.command == "scan" and args.provider == "gcp":
         return _scan_gcp(args, registry, gcp_api_factory)
     if args.command == "scan" and args.provider == "gke":

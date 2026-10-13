@@ -8,6 +8,23 @@ For controls that cannot be automated, see the [manual review checklists](manual
 CIS Google Kubernetes Engine Benchmark v1.6.0; CIS Software Supply Chain
 Security Guide v1.0; OpenSSF Scorecard v5.
 
+## Prowler engine (`engine = prowler`)
+
+Prowler is the default engine for `secassess scan gcp` and `secassess scan gke`.
+These results come from a third-party tool, pinned to 5.44.x, so its checks, severities and
+compliance mappings are Prowler's, not `secassess`'s. Native and Prowler coverage overlaps and is
+not mapped or merged yet; run `--engine all` to see both.
+
+Three checks run Prowler; each yields one finding per Prowler result, with the Prowler check ID and
+every compliance requirement ID it reports as references.
+
+- `prowler.gcp.scan` (`scan gcp`): all Prowler Google Cloud checks for the projects in scope.
+  Findings: `prowler.gcp.<prowler_check_id>`.
+- `prowler.gke.cluster_scan` (`scan gke`): Prowler's `gke` service checks. Findings:
+  `prowler.gcp.<prowler_check_id>`.
+- `prowler.gke.in_cluster_scan` (`scan gke --kube-context`): Prowler's Kubernetes provider for
+  RBAC and pod security. Findings: `prowler.kubernetes.<prowler_check_id>`.
+
 ## Google Cloud (`provider = gcp`)
 
 Run with `secassess scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).

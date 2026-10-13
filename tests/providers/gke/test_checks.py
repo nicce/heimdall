@@ -18,7 +18,7 @@ from tests.providers.gke.fake import (
     set_nested,
 )
 
-GKE_CHECKS = default_registry.select(providers=["gke"])
+GKE_CHECKS = default_registry.select(providers=["gke"], engines=["native"])
 
 
 @pytest.mark.parametrize("check_cls", GKE_CHECKS, ids=lambda check: check.metadata.id)

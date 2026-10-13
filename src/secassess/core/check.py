@@ -33,6 +33,9 @@ class CheckMetadata:
     severity: Severity
     references: Sequence[Reference] = ()
     remediation: str = ""
+    engine: str = "native"
+    # Engines such as Prowler yield one finding per external rule, with ids under this prefix.
+    finding_prefix: str = ""
 
     def __post_init__(self) -> None:
         if not CHECK_ID_PATTERN.match(self.id):
@@ -41,6 +44,12 @@ class CheckMetadata:
                 "(e.g. 'gcp.iam.no_primitive_roles')"
             )
         object.__setattr__(self, "references", tuple(self.references))
+
+    def owns(self, check_id: str) -> bool:
+        """Whether a finding with this id may be produced by the check."""
+        if check_id == self.id:
+            return True
+        return bool(self.finding_prefix) and check_id.startswith(f"{self.finding_prefix}.")
 
 
 @dataclass(frozen=True, slots=True)

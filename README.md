@@ -10,6 +10,7 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 - Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
 - GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `secassess scan gcp` with 74 automated checks (specs 0003 and [0004](specs/0004-gcp-resource-checks.md)) for CIS GCP Foundation v5.0.0 §1–8 and an organisation policy baseline. Recommendations that can't be automated map to the manual checklist. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
 - GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `secassess scan gke` with 24 read-only cluster and node-pool configuration checks, including 21 CIS GKE v1.6.0 controls. Pod, workload, Kubernetes RBAC, image-content and node-runtime assessment remain manual or future work.
+- Prowler engine (spec [0010](specs/0010-prowler-integration.md)): `scan gcp` and `scan gke` run [Prowler](https://github.com/prowler-cloud/prowler) as the default engine, as a read-only subprocess, and normalise its results. The native checks remain available with `--engine native`.
 - GitHub provider (specs [0006](specs/0006-github-security-baseline.md) and [0007](specs/0007-github-actions-workflow-checks.md)): `secassess scan github` with read-only organisation, repository, branch/ruleset and GitHub Actions workflow assessment using pinned zizmor and actionlint analyzers.
 
 ## Getting started
@@ -28,7 +29,11 @@ To use it outside the repo, install the extra for the provider you need:
 ```bash
 pip install 'secassess[gcp]'     # Google API clients
 pip install 'secassess[github]'  # GitHub CA bundle and workflow analyzers
+pip install 'secassess[prowler]' # Prowler 5.44.0 (default engine for scan gcp / scan gke)
 ```
+
+The `gcp` and `prowler` extras are co-installable because the `gcp` extra accepts
+`google-api-python-client>=2.163.0`, the version Prowler 5.44.0 pins.
 
 The `checks` command writes a stable tab-separated catalog by default. Use
 `--format json` for a deterministic machine-readable catalog, and repeat
@@ -136,6 +141,25 @@ initialization errors. See the [GitHub manual checklist](docs/manual-checks/gith
 for controls that require human review, such as repository ownership,
 third-party action approval, release processes, and environment protection.
 
+## Engines
+
+Each check belongs to an engine. `scan gcp` and `scan gke` accept `--engine` (repeatable):
+
+| Value | Runs |
+|-------|------|
+| `prowler` (default) | Prowler 5.44.x as an external read-only subprocess; one finding per Prowler result, ID `prowler.<provider>.<prowler_check_id>`, with Prowler's compliance IDs as references |
+| `native` | The built-in checks (`gcp.*`, `gke.*`) |
+| `all` | Every engine. Findings are not merged yet, so overlapping controls appear once per engine |
+
+Naming `--check` ids without `--engine` searches all engines. If Prowler is not
+installed its checks report `SKIPPED` with an installation hint; the scan never
+falls back to the native checks silently. Prowler options: `--prowler-path`
+(otherwise `SECASSESS_PROWLER_PATH`, the virtualenv, then `PATH`) and
+`--prowler-timeout`. Prowler gets only the credential variables it needs (ADC,
+`CLOUDSDK_CONFIG`, `KUBECONFIG`) and no GitHub tokens. Its permissions exceed the
+native scan; see [docs/permissions.md](docs/permissions.md). `secassess checks
+--engine {native,prowler}` lists each engine's checks.
+
 ## Scanning GKE
 
 The GKE scan uses the same Application Default Credentials and report options.
@@ -149,6 +173,12 @@ uv run secassess scan gke --project my-project \
     --cluster europe-north1/production --format sarif
 uv run secassess scan gke --project my-project --inline --format json
 ```
+
+With the default Prowler engine the scan also runs Prowler's in-cluster
+Kubernetes provider (RBAC, pod security) for each `--kube-context CONTEXT`
+(repeatable; a kubeconfig context you have already set up). Without a context
+that check reports `SKIPPED`. Use `--engine native` for the API-only scan
+described above.
 
 Grant the read-only roles listed in [docs/permissions.md](docs/permissions.md).
 Use the [GKE manual checklist](docs/manual-checks/gcp-workloads-gke.md) for

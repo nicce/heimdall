@@ -56,6 +56,7 @@ def test_checks_json_is_complete_and_sorted(
     assert [item["id"] for item in catalog] == ["gcp.iam.a", "github.repo.b"]
     assert catalog[0] == {
         "description": "A check used in tests",
+        "engine": "native",
         "id": "gcp.iam.a",
         "provider": "gcp",
         "references": [

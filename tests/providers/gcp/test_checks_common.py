@@ -89,7 +89,7 @@ EXPECTED: dict[str, tuple[Severity, tuple[str, ...]]] = {
     "gcp.dataproc.cmek": (L, ("8.1",)),
 }
 
-GCP_CHECKS = default_registry.select(providers=["gcp"])
+GCP_CHECKS = default_registry.select(providers=["gcp"], engines=["native"])
 API_METHODS = [
     name
     for name in vars(FakeGcpApi)

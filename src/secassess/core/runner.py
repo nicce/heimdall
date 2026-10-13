@@ -87,7 +87,7 @@ class Runner:
 
         results: list[Finding] = []
         for finding in produced:
-            if not isinstance(finding, Finding) or finding.check_id != meta.id:
+            if not isinstance(finding, Finding) or not meta.owns(finding.check_id):
                 got = finding.check_id if isinstance(finding, Finding) else type(finding).__name__
                 results.append(
                     self._synthetic(

@@ -27,7 +27,7 @@ def _factory(api: FakeGcpApi, seen: list[str | None] | None = None) -> GcpApiFac
 
 
 def _scan(api: FakeGcpApi, *args: str, seen: list[str | None] | None = None) -> int:
-    return main(["scan", "gke", *args], gcp_api_factory=_factory(api, seen))
+    return main(["scan", "gke", "--engine", "native", *args], gcp_api_factory=_factory(api, seen))
 
 
 def test_scan_gke_inline_json(capsys: pytest.CaptureFixture[str]) -> None:
@@ -146,7 +146,7 @@ def test_gke_checks_list_without_gcp_extra_or_kubernetes_client() -> None:
         "import sys;"
         "sys.modules['googleapiclient'] = None; sys.modules['google.auth'] = None;"
         "from secassess.cli import main;"
-        "sys.exit(main(['checks', '--provider', 'gke']))"
+        "sys.exit(main(['checks', '--provider', 'gke', '--engine', 'native']))"
     )
     result = subprocess.run(  # noqa: S603 - fixed argv
         [sys.executable, "-c", code], capture_output=True, text=True, check=True

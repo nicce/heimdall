@@ -113,6 +113,25 @@ whose enabled state is assessed. It does not require Kubernetes RBAC,
 kubeconfig credentials, access to Kubernetes Secrets, privileged workloads or
 node access.
 
+## Prowler engine permissions
+
+The default `prowler` engine needs more than the least-privilege set above.
+Prowler documents these requirements for Google Cloud:
+
+| Requirement | Purpose |
+|-------------|---------|
+| `roles/viewer` on the scanned projects, folders or organisation | Read resources across services |
+| `roles/serviceusage.serviceUsageConsumer` | Resource scanning |
+| Custom role with `storage.buckets.getIamPolicy` | Not included in `roles/viewer` |
+| `iam.googleapis.com` enabled in at least one project, and a quota project (`--quota-project` or `GOOGLE_CLOUD_QUOTA_PROJECT`) | Prowler API access |
+
+These exceed `roles/iam.securityReviewer`; use `--engine native` to stay within
+the narrower set. The in-cluster Kubernetes scan (`--kube-context`) uses your
+kubeconfig and needs read access to cluster objects (RBAC, pods, namespaces,
+nodes, and so on); it makes no changes. Prowler runs with an allow-listed
+environment: `PATH`, `HOME`, Application Default Credentials variables,
+`CLOUDSDK_CONFIG`, `KUBECONFIG`, certificate and proxy settings.
+
 ## Monitoring project
 
 The log metric alert checks (`gcp.monitoring.*`, CIS 2.5–2.12) look for metrics and alert policies in the scanned project first. If you centralise alerting in a scoping project, pass `--monitoring-project PROJECT`. The scanner then also looks there, and needs `roles/logging.viewer` and `roles/monitoring.viewer` on that project.

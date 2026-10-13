@@ -27,7 +27,7 @@ def _rows() -> dict[str, tuple[str, str]]:
 def test_controls_doc_lists_every_registered_check() -> None:
     """REQ-0003-50, REQ-0004-30, REQ-0005-40, REQ-0007-40."""
     rows = _rows()
-    registered = {c.metadata.id: c.metadata for c in default_registry.all()}
+    registered = {c.metadata.id: c.metadata for c in default_registry.select(engines=["native"])}
     assert set(rows) == set(registered), "docs/controls.md is out of sync with the registry"
     for check_id, meta in registered.items():
         expected_refs = "; ".join(str(r) for r in meta.references)
@@ -42,7 +42,7 @@ def test_controls_doc_provider_counts_match_registry() -> None:
         section = text.split(f"## {label} (`provider = {provider}`)", 1)[1].split("\n## ", 1)[0]
         documented = re.search(r"\*\*Automated checks: (?P<count>\d+)\*\*", section)
         assert documented, provider
-        actual = len(default_registry.select(providers=[provider]))
+        actual = len(default_registry.select(providers=[provider], engines=["native"]))
         assert int(documented["count"]) == actual, provider
 
 
@@ -89,7 +89,8 @@ def test_permissions_doc_covers_roles_and_apis() -> None:
     ):
         assert f"`{api}.googleapis.com`" in text, api
     for prefix in {
-        c.metadata.id.rsplit(".", 1)[0] for c in default_registry.select(providers=["gcp"])
+        c.metadata.id.rsplit(".", 1)[0]
+        for c in default_registry.select(providers=["gcp"], engines=["native"])
     }:
         assert f"`{prefix}." in text or f"`{prefix}.*`" in text, prefix
     assert "--exclude-check gcp.bigquery.table_cmek" in text
@@ -182,7 +183,7 @@ def test_cis_gcp_v5_fully_covered() -> None:
     """REQ-0004-31"""
     automated = {
         m["id"]
-        for c in default_registry.select(providers=["gcp"])
+        for c in default_registry.select(providers=["gcp"], engines=["native"])
         for ref in c.metadata.references
         if (m := CIS_REF.fullmatch(str(ref)))
     }
@@ -215,3 +216,24 @@ def test_manual_table_entries_exist() -> None:
         assert re.search(rf"(?<![\d.]){re.escape(cis_id)}(?![\d.])", refs[1]), (cis_id, entry)
     for cis_id in ("1.18", "2.2", "3.9", "3.12", "4.7", "4.10", "4.12", "6.1.1", "6.6", "7.4"):
         assert cis_id in manual, cis_id
+
+
+def test_prowler_docs_cover_registered_engine_checks() -> None:
+    """REQ-0010-50, REQ-0010-51, REQ-0010-52, REQ-0010-53."""
+    controls = (DOCS / "controls.md").read_text(encoding="utf-8")
+    permissions = (DOCS / "permissions.md").read_text(encoding="utf-8")
+    readme = (DOCS.parent / "README.md").read_text(encoding="utf-8")
+    agents = (DOCS.parent / "AGENTS.md").read_text(encoding="utf-8")
+    for check in default_registry.select(engines=["prowler"]):
+        assert f"`{check.metadata.id}`" in controls, check.metadata.id
+    assert "third-party" in controls
+    for phrase in (
+        "roles/viewer",
+        "roles/serviceusage.serviceUsageConsumer",
+        "storage.buckets.getIamPolicy",
+        "roles/iam.securityReviewer",
+    ):
+        assert phrase in permissions
+    for phrase in ("secassess[prowler]", "--engine", ">=2.163.0"):
+        assert phrase in readme
+    assert "Prowler as default engine" in agents
