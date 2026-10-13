@@ -60,6 +60,7 @@ GCP-specific options:
 | `--exclude-project GLOB` | Skip matching project IDs |
 | `--allowed-domain` | Corporate domains for `gcp.iam.no_consumer_accounts` |
 | `--check`, `--exclude-check`, `--min-severity` | Select checks |
+| `--no-progress` | Disable the stderr progress spinner (shown only on a terminal; never written to reports or stdout) |
 | `--format {json,markdown,csv,sarif}` | Report format (default `markdown`) |
 | `--output PATH`, `--inline` | Explicit destination, or write the report to stdout |
 | `--fail-on SEVERITY` | Exit 1 if a `FAIL` finding meets the threshold (default `never`) |

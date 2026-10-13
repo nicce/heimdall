@@ -48,17 +48,29 @@ class ScanResult:
         )
 
 
+ProgressCallback = Callable[[int, int, str], None]
+"""Called as ``(index, total, check_id)`` just before each check runs (index is 1-based)."""
+
+
 class Runner:
     """Runs checks against a context, isolating failures per check."""
 
     def __init__(self, clock: Callable[[], datetime] | None = None) -> None:
         self._clock = clock or (lambda: datetime.now(UTC))
 
-    def run(self, checks: Iterable[type[Check]], context: ScanContext) -> ScanResult:
+    def run(
+        self,
+        checks: Iterable[type[Check]],
+        context: ScanContext,
+        on_progress: ProgressCallback | None = None,
+    ) -> ScanResult:
         started_at = self._clock()
         executed: list[str] = []
         findings: list[Finding] = []
-        for check_cls in checks:
+        planned = list(checks)
+        for index, check_cls in enumerate(planned, start=1):
+            if on_progress is not None:
+                on_progress(index, len(planned), check_cls.metadata.id)
             executed.append(check_cls.metadata.id)
             findings.extend(self._run_one(check_cls, context))
         return ScanResult(

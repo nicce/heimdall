@@ -18,6 +18,7 @@ from secassess.core.registry import Registry, default_registry
 from secassess.engines import ALL, DEFAULT_ENGINE, ENGINES, resolve_engines
 from secassess.engines.prowler import checks as prowler_checks  # noqa: F401 - registers checks
 from secassess.engines.prowler.runner import DEFAULT_TIMEOUT_SECONDS, ProwlerEngine
+from secassess.progress import progress_for
 from secassess.providers.gcp.api import GcpApi
 from secassess.providers.gcp.environment import GcpEnvironment
 from secassess.providers.gcp.errors import GcpApiError
@@ -203,6 +204,11 @@ def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--min-severity", choices=severities, default=Severity.INFO.value)
     parser.add_argument("--format", choices=available_reporters(), default="markdown")
+    parser.add_argument(
+        "--no-progress",
+        action="store_true",
+        help="Disable the progress indicator (it is only shown when stderr is a terminal)",
+    )
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--output", type=Path, help="Write the report to this path")
     destination.add_argument(
@@ -310,7 +316,12 @@ def _scan_gcp(
         "min_severity": Severity(args.min_severity),
     }
     clients = {"gcp": env, "prowler": _prowler_engine(args)}
-    result = Runner().run(checks, ScanContext(targets=targets, clients=clients))
+    with progress_for(args) as progress:
+        result = Runner().run(
+            checks,
+            ScanContext(targets=targets, clients=clients),
+            on_progress=progress,
+        )
 
     return _finish_scan(args, result)
 
@@ -354,7 +365,12 @@ def _scan_gke(
         "min_severity": Severity(args.min_severity),
     }
     clients = {"gke": env, "prowler": _prowler_engine(args)}
-    result = Runner().run(checks, ScanContext(targets=targets, clients=clients))
+    with progress_for(args) as progress:
+        result = Runner().run(
+            checks,
+            ScanContext(targets=targets, clients=clients),
+            on_progress=progress,
+        )
     return _finish_scan(args, result)
 
 
@@ -421,7 +437,12 @@ def _scan_github(  # noqa: PLR0911 - distinct usage and credential failures
         "include_forks": args.include_forks,
         "min_approvals": args.min_approvals,
     }
-    result = Runner().run(checks, ScanContext(targets=targets, clients={"github": env}))
+    with progress_for(args) as progress:
+        result = Runner().run(
+            checks,
+            ScanContext(targets=targets, clients={"github": env}),
+            on_progress=progress,
+        )
     return _finish_scan(args, result)
 
 
