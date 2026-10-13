@@ -1,6 +1,6 @@
 # 0010 - Prowler integration (external GCP and Kubernetes scanner)
 
-- **Status**: Draft
+- **Status**: Accepted
 - **Created**: 2026-10-13
 - **Related**: specs [0001](0001-core-scaffold.md), [0003](0003-gcp-foundation-checks.md),
   [0005](0005-gke-api-security-baseline.md), [0007](0007-github-actions-workflow-checks.md)
@@ -40,7 +40,9 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
 
 - Importing Prowler as a library, or running it in a container (the executable
   location is configurable, so an operator can use either).
-- Re-implementing Prowler checks natively.
+- Re-implementing Prowler checks natively, or mapping/merging Prowler and
+  native findings (later spec; native may eventually be replaced by Prowler,
+  which is Apache-2.0 licensed).
 - Prowler providers other than `gcp` and `kubernetes` (AWS, Azure, GitHub, ...).
 - Prowler's own report formats, dashboard, SaaS upload and mutelist management.
 - Installing or downloading Prowler during a scan.
@@ -102,32 +104,28 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
 - **REQ-0010-24**: Malformed individual records MUST yield an `ERROR` finding for
   that record without aborting the rest.
 
-### De-duplication
+### De-duplication (deferred)
 
-- **REQ-0010-30**: A versioned mapping file (`benchmarks/prowler-map.yaml`)
-  MUST map Prowler check IDs to native check IDs. A Prowler `FAIL`/`PASS`
-  for a mapped check on the same resource MUST be reported as `corroborates`
-  evidence on the native finding rather than a separate finding.
-- **REQ-0010-31**: Disagreement between a native and a mapped Prowler result
-  MUST be reported as `WARN` with both results in evidence.
-- **REQ-0010-32**: Prowler checks without a mapping MUST be reported
-  separately, labelled as Prowler-only coverage.
+- **REQ-0010-30**: Native and Prowler findings MUST remain separate in this
+  iteration. Prowler findings are identified by the `prowler.` check ID prefix
+  and a `engine` field in evidence, so overlaps are visible. Mapping Prowler
+  checks to native checks is deferred to a later spec.
 
 ### CLI
 
 - **REQ-0010-40**: `secassess scan gcp` and `secassess scan gke` MUST accept
-  `--engine NAME` (repeatable) with `all` as the default. `all` runs every
-  registered engine (currently `native` and `prowler`); engines added later are
-  included automatically. `--engine native` or `--engine prowler` restricts the
-  scan. Engine names are open-ended, not a fixed pair.
+  `--engine NAME` (repeatable) and `--engine all`. The default MUST be
+  `prowler`. `all` runs every registered engine (currently `native` and
+  `prowler`; engines added later are included automatically). `--engine native`
+  restores the native-only behaviour. Engine names are open-ended, not a fixed
+  pair.
 - **REQ-0010-41**: `scan gke` with the `prowler` engine MUST also run Prowler's
   Kubernetes provider for in-cluster assessment (RBAC, pod security), since no
   native in-cluster checks exist yet. No separate `scan kubernetes` command is
   added.
-- **REQ-0010-43**: When Prowler is unavailable under the default `all`, the scan
-  MUST continue with the remaining engines (REQ-0010-03); an explicitly
-  requested `--engine prowler` with Prowler unavailable MUST report `SKIPPED`
-  findings and a non-zero exit only if the CLI already does so for `SKIPPED`.
+- **REQ-0010-43**: When Prowler is unavailable, the scan MUST continue with any
+  other selected engines (REQ-0010-03) and report `SKIPPED` findings for
+  Prowler; it MUST NOT silently fall back to native checks.
 - **REQ-0010-42**: `secassess checks` MUST list Prowler-backed checks without
   requiring Prowler to be installed.
 
@@ -138,7 +136,8 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   `storage.buckets.getIamPolicy`, a quota project) and note that these exceed
   `roles/iam.securityReviewer`.
 - **REQ-0010-51**: `docs/controls.md` MUST state that Prowler results are
-  third-party and describe the native/Prowler overlap using the mapping file.
+  third-party, that Prowler is the default engine, and that native and Prowler
+  coverage overlaps without a mapping yet.
 - **REQ-0010-52**: `README.md` MUST document the `prowler` extra, the `--engine`
   option and the lowered `gcp` extra floor.
 - **REQ-0010-53**: The roadmap MUST be updated when implemented.
@@ -155,9 +154,7 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
 ```text
 src/secassess/engines/prowler/
 ├── runner.py        # discovery, allow-listed env, subprocess, timeout, temp dir
-├── parser.py        # OCSF JSON -> Finding, severity and status mapping
-└── dedupe.py        # prowler-map.yaml based merge with native findings
-src/secassess/benchmarks/prowler-map.yaml
+└── parser.py        # OCSF JSON -> Finding, severity and status mapping
 ```
 
 Prowler checks are dynamic, so they are produced by one registered check per
@@ -182,8 +179,7 @@ has no provider SDK imports, so `secassess checks` works without Prowler.
 - Parser tests on OCSF fixtures: PASS, FAIL, MANUAL, muted, malformed record.
 - Runner tests with a stub script: argument list, allow-listed environment,
   timeout, exit codes, temp directory cleanup, stderr truncation.
-- De-duplication tests: corroborate, disagree, unmapped.
-- CLI tests for the `--engine` default (`all`), restricting to one engine, and
+- CLI tests for the `--engine` default (`prowler`), `all`, restricting to one engine, and
   in-cluster Prowler checks under `scan gke`.
 
 ## Open questions
@@ -192,8 +188,4 @@ has no provider SDK imports, so `secassess checks` works without Prowler.
   exit-code override, organisation selection, check/compliance fields) MUST be
   verified against Prowler 5.44.0 before implementation; they are not assumed
   here.
-- Should the first iteration include de-duplication (REQ-0010-30..32) or ship
-  Prowler as additive findings only and add the mapping in a follow-up? Without
-  de-duplication, the default `all` reports overlapping native and Prowler
-  findings for the same control, so the first iteration would need to label
-  them clearly.
+- Mapping between Prowler and native checks (deferred, see REQ-0010-30).
