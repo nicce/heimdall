@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from secassess.core import Finding, ScanContext, Severity
+from secassess.engines import ANALYZERS
 from secassess.providers.github.checks.base import GithubCheck, field_check, github_guidance
 from secassess.providers.github.errors import GithubApiError
 from secassess.providers.github.workflow import ToolResult, run_tool
@@ -75,6 +76,7 @@ def _analyzer_check(tool: str, check_id: str, title: str, severity: Severity) ->
         references=github_guidance(),
         remediation=f"Review and remediate the {tool} finding.",
         runner=lambda self, context: _run_analyzer(self, context, tool),
+        engine=ANALYZERS,
     )
 
 

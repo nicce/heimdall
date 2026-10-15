@@ -184,12 +184,14 @@ class ProwlerGithubScan(ProwlerCheck):
     def invocations(self, context: ScanContext) -> list[Invocation]:
         org: str | None = context.targets.get("org")
         repositories: Sequence[str] = context.targets.get("repositories", ())
-        arguments: list[str] = []
+        # Prowler's zizmor integration misreads current zizmor JSON and reports PASS; the
+        # analyzers engine covers workflows instead.
+        arguments: list[str] = ["--no-github-actions"]
         if org:
             arguments += ["--organization", org]
         if repositories:
             arguments += ["--repository", *repositories]
-        if not arguments:
+        if len(arguments) == 1:
             raise SkipCheck("No organisation or repository in scope")
         return [Invocation("github", "github", arguments)]
 

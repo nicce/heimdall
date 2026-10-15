@@ -27,7 +27,9 @@ def _rows() -> dict[str, tuple[str, str]]:
 def test_controls_doc_lists_every_registered_check() -> None:
     """REQ-0003-50, REQ-0004-30, REQ-0005-40, REQ-0007-40."""
     rows = _rows()
-    registered = {c.metadata.id: c.metadata for c in default_registry.select(engines=["native"])}
+    registered = {
+        c.metadata.id: c.metadata for c in default_registry.select(engines=["native", "analyzers"])
+    }
     assert set(rows) == set(registered), "docs/controls.md is out of sync with the registry"
     for check_id, meta in registered.items():
         expected_refs = "; ".join(str(r) for r in meta.references)
@@ -42,7 +44,7 @@ def test_controls_doc_provider_counts_match_registry() -> None:
         section = text.split(f"## {label} (`provider = {provider}`)", 1)[1].split("\n## ", 1)[0]
         documented = re.search(r"\*\*Automated checks: (?P<count>\d+)\*\*", section)
         assert documented, provider
-        actual = len(default_registry.select(providers=[provider], engines=["native"]))
+        actual = len(default_registry.select(providers=[provider], engines=["native", "analyzers"]))
         assert int(documented["count"]) == actual, provider
 
 
@@ -90,7 +92,7 @@ def test_permissions_doc_covers_roles_and_apis() -> None:
         assert f"`{api}.googleapis.com`" in text, api
     for prefix in {
         c.metadata.id.rsplit(".", 1)[0]
-        for c in default_registry.select(providers=["gcp"], engines=["native"])
+        for c in default_registry.select(providers=["gcp"], engines=["native", "analyzers"])
     }:
         assert f"`{prefix}." in text or f"`{prefix}.*`" in text, prefix
     assert "--exclude-check gcp.bigquery.table_cmek" in text
@@ -183,7 +185,7 @@ def test_cis_gcp_v5_fully_covered() -> None:
     """REQ-0004-31"""
     automated = {
         m["id"]
-        for c in default_registry.select(providers=["gcp"], engines=["native"])
+        for c in default_registry.select(providers=["gcp"], engines=["native", "analyzers"])
         for ref in c.metadata.references
         if (m := CIS_REF.fullmatch(str(ref)))
     }

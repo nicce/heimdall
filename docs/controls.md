@@ -25,9 +25,11 @@ every compliance requirement ID it reports as references.
 - `prowler.gke.in_cluster_scan` (`scan gke --kube-context`): Prowler's Kubernetes provider for
   RBAC and pod security. Findings: `prowler.kubernetes.<prowler_check_id>`.
 - `prowler.github.scan` (`scan github`): Prowler's GitHub provider for the organisation and
-  repositories in scope, including its zizmor-based workflow check. Findings:
-  `prowler.github.<prowler_check_id>`. The native zizmor and actionlint analysers (`github.*`)
-  only run with `--engine native` or `--engine all`.
+  repositories in scope, settings and branch protection (Prowler's own workflow check is disabled). Findings:
+  `prowler.github.<prowler_check_id>`. The zizmor and actionlint analysers (`github.actions.*`)
+  run in the separate `analyzers` engine (part of the default set), because Prowler's own
+  workflow check is disabled (`--no-github-actions`): Prowler 5.44 cannot parse the pinned
+  zizmor's output and would report a false PASS.
 
 ## Google Cloud (`provider = gcp`)
 

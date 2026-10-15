@@ -4,11 +4,15 @@ from __future__ import annotations
 
 NATIVE = "native"
 PROWLER = "prowler"
+# Workflow/code analysers (zizmor, actionlint) that run on every scan: Prowler 5.44's own
+# zizmor integration cannot read the pinned zizmor's JSON, so it is disabled for GitHub scans.
+ANALYZERS = "analyzers"
 ALL = "all"
 
 # Every engine selectable with ``--engine``; ``all`` expands to these.
-ENGINES = (NATIVE, PROWLER)
+ENGINES = (NATIVE, PROWLER, ANALYZERS)
 DEFAULT_ENGINE = PROWLER
+DEFAULT_ENGINES = (PROWLER, ANALYZERS)
 
 
 def resolve_engines(
@@ -20,7 +24,7 @@ def resolve_engines(
     to any of them.
     """
     if not requested:
-        return None if explicit_checks else [DEFAULT_ENGINE]
+        return None if explicit_checks else list(DEFAULT_ENGINES)
     if ALL in requested:
         return None
     return list(dict.fromkeys(requested))

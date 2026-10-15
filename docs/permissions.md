@@ -137,10 +137,8 @@ environment: `PATH`, `HOME`, Application Default Credentials variables,
 The token from `GITHUB_TOKEN` / `GH_TOKEN` is passed to Prowler only as
 `GITHUB_PERSONAL_ACCESS_TOKEN`, never on the command line. Prowler needs
 read access to repository settings and branch protection, and to organisation
-settings for org checks. Its workflow check clones each repository shallowly
-(contents read) to run zizmor; the native engine does not clone. Prowler
-finds `zizmor` next to its own executable, so install `secassess[github]`
-as well, otherwise that workflow check is skipped by Prowler.
+settings for org checks. Prowler's own workflow (zizmor) check is disabled;
+workflows are analysed by the `analyzers` engine through the contents API.
 
 ## Monitoring project
 

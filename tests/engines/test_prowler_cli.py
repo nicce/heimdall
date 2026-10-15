@@ -56,7 +56,7 @@ def findings(capsys: pytest.CaptureFixture[str]) -> list[dict[str, object]]:
 
 def test_resolve_engines_default_and_all() -> None:
     """REQ-0010-40"""
-    assert resolve_engines(None) == ["prowler"]
+    assert resolve_engines(None) == ["prowler", "analyzers"]
     assert resolve_engines(["native", "native"]) == ["native"]
     assert resolve_engines(["native", "all"]) is None
     assert resolve_engines(None, explicit_checks=True) is None
@@ -194,6 +194,7 @@ def test_github_scan_builds_read_only_scope_arguments() -> None:
     [invocation] = ProwlerGithubScan().invocations(context)
     assert invocation.provider == "github"
     assert list(invocation.arguments) == [
+        "--no-github-actions",
         "--organization",
         "acme",
         "--repository",

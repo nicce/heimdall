@@ -116,7 +116,7 @@ def test_github_registry_has_spec_0006_checks() -> None:
     """REQ-0006-16: register the organisation and repository check catalog."""
     ids = {
         check.metadata.id
-        for check in default_registry.select(providers=["github"], engines=["native"])
+        for check in default_registry.select(providers=["github"], engines=["native", "analyzers"])
     }
     assert len(ids) == 32
     assert "github.org.two_factor_required" in ids

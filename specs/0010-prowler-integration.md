@@ -136,10 +136,12 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   `--organization` for `--org` and `--repository` for each `--repo`. The token
   from `GITHUB_TOKEN`/`GH_TOKEN` MUST reach Prowler only as the environment
   variable `GITHUB_PERSONAL_ACCESS_TOKEN`, never in arguments.
-- **REQ-0010-61**: `prowler` is the default engine for `scan github`. The native
-  zizmor and actionlint analysers (spec 0007) are native-engine checks and run
-  only with `--engine native|all`; Prowler's own zizmor-based workflow check
-  runs as part of the Prowler scan. Native-only filters (`--exclude-repo`,
+- **REQ-0010-61**: `prowler` is the default engine for `scan github`. The
+  zizmor and actionlint analysers (spec 0007) belong to a separate `analyzers`
+  engine that is part of the default engine set (`prowler`, `analyzers`).
+  Prowler 5.44's own zizmor check cannot read the pinned zizmor's JSON
+  (`verbatim_path` vs `given_path`) and also reports a false `PASS` when its
+  clone fails, so `prowler.github.scan` MUST pass `--no-github-actions`. Native-only filters (`--exclude-repo`,
   `--include-archived`, `--include-forks`, `--min-approvals`) do not apply to
   Prowler.
 - **REQ-0010-44**: `--check` ids given without `--engine` MUST search all

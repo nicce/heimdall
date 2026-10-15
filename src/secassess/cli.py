@@ -15,7 +15,7 @@ import secassess.providers.gke.checks  # noqa: F401 - registers GKE checks
 from secassess import __version__
 from secassess.core import Runner, ScanContext, ScanResult, Severity, UnknownCheckError
 from secassess.core.registry import Registry, default_registry
-from secassess.engines import ALL, DEFAULT_ENGINE, ENGINES, resolve_engines
+from secassess.engines import ALL, DEFAULT_ENGINES, ENGINES, resolve_engines
 from secassess.engines.prowler import checks as prowler_checks  # noqa: F401 - registers checks
 from secassess.engines.prowler.runner import DEFAULT_TIMEOUT_SECONDS, ProwlerEngine
 from secassess.progress import progress_for
@@ -179,8 +179,8 @@ def _add_engine_arguments(parser: argparse.ArgumentParser) -> None:
         action="append",
         choices=[*ENGINES, ALL],
         help=(
-            f"Engine to run (repeatable; '{ALL}' runs every engine). Default: {DEFAULT_ENGINE}, "
-            f"or all engines when --check is given"
+            f"Engine to run (repeatable; '{ALL}' runs every engine). "
+            f"Default: {', '.join(DEFAULT_ENGINES)}, or all engines when --check is given"
         ),
     )
     group.add_argument(

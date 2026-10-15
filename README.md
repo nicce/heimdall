@@ -149,7 +149,8 @@ Each check belongs to an engine. `scan gcp`, `scan gke` and `scan github` accept
 | Value | Runs |
 |-------|------|
 | `prowler` (default) | Prowler 5.44.x as an external read-only subprocess; one finding per Prowler result, ID `prowler.<provider>.<prowler_check_id>`, with Prowler's compliance IDs as references |
-| `native` | The built-in checks (`gcp.*`, `gke.*`, `github.*`, including the zizmor and actionlint analysers) |
+| `native` | The built-in checks (`gcp.*`, `gke.*`, `github.*` settings checks) |
+| `analyzers` (default, alongside `prowler`) | Workflow analysis for `scan github`: pinned zizmor and actionlint (`github.actions.zizmor`, `github.actions.actionlint`). Prowler's own zizmor check is disabled because Prowler 5.44 cannot parse the pinned zizmor's output and reports a false PASS |
 | `all` | Every engine. Findings are not merged yet, so overlapping controls appear once per engine |
 
 Naming `--check` ids without `--engine` searches all engines. If Prowler is not
@@ -158,7 +159,7 @@ falls back to the native checks silently. Prowler options: `--prowler-path`
 (otherwise `SECASSESS_PROWLER_PATH`, the virtualenv, then `PATH`) and
 `--prowler-timeout`. Prowler gets only the credential variables it needs (ADC,
 `CLOUDSDK_CONFIG`, `KUBECONFIG`); for `scan github` the token is passed as
-`GITHUB_PERSONAL_ACCESS_TOKEN`, and Prowler clones repositories shallowly for its workflow check. Its permissions exceed the
+`GITHUB_PERSONAL_ACCESS_TOKEN`. Its permissions exceed the
 native scan; see [docs/permissions.md](docs/permissions.md). `secassess checks
 --engine {native,prowler}` lists each engine's checks.
 

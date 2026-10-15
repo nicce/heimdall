@@ -7,6 +7,7 @@ from functools import partial
 from typing import Any, cast
 
 from secassess.core import Check, CheckMetadata, Finding, Reference, ScanContext, register
+from secassess.engines import NATIVE
 from secassess.providers.github.environment import GithubEnvironment, GithubRepository
 from secassess.providers.github.errors import (
     FeatureUnavailableError,
@@ -93,6 +94,7 @@ def field_check(  # noqa: PLR0913 - metadata fields are intentionally explicit
     references: tuple[Reference, ...],
     remediation: str,
     runner: Callable[[GithubCheck, ScanContext], Iterator[Finding]],
+    engine: str = NATIVE,
 ) -> type[GithubCheck]:
     cls = type(
         "".join(part.title() for part in check_id.split(".")),
@@ -107,6 +109,7 @@ def field_check(  # noqa: PLR0913 - metadata fields are intentionally explicit
                 severity=severity,
                 references=references,
                 remediation=remediation,
+                engine=engine,
             ),
             "run": runner,
         },
