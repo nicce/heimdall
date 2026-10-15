@@ -133,6 +133,11 @@ def test_untested_version_warns_and_min_severity_applies(
     assert "not the tested version" in str(result[0]["message"])
 
 
+@pytest.fixture(autouse=True)
+def _isolated_kubeconfig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("KUBECONFIG", str(tmp_path / "no-kubeconfig"))
+
+
 def test_scan_gke_runs_cluster_service_and_filters_clusters(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -202,3 +207,14 @@ def test_github_scan_builds_read_only_scope_arguments() -> None:
         "acme/b",
     ]
     assert "--personal-access-token" not in invocation.arguments
+
+
+def test_no_in_cluster_drops_the_check(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """REQ-0010-48"""
+    path, _log = stub(tmp_path, [record()])
+    main(
+        ["scan", "gke", "--project", "p1", "--no-in-cluster", "--prowler-path", path,
+         "--format", "json", "--inline"],
+        gcp_api_factory=lambda _quota: gke_api(),
+    )  # fmt: skip
+    assert "prowler.gke.in_cluster_scan" not in {f["check_id"] for f in findings(capsys)}

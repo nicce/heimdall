@@ -22,7 +22,7 @@ every compliance requirement ID it reports as references.
   Findings: `prowler.gcp.<prowler_check_id>`.
 - `prowler.gke.cluster_scan` (`scan gke`): Prowler's `gke` service checks. Findings:
   `prowler.gcp.<prowler_check_id>`.
-- `prowler.gke.in_cluster_scan` (`scan gke --kube-context`): Prowler's Kubernetes provider for
+- `prowler.gke.in_cluster_scan` (`scan gke`, auto-detected kubeconfig contexts or `--kube-context`): Prowler's Kubernetes provider for
   RBAC and pod security. Findings: `prowler.kubernetes.<prowler_check_id>`.
 - `prowler.github.scan` (`scan github`): Prowler's GitHub provider for the organisation and
   repositories in scope, settings and branch protection (Prowler's own workflow check is disabled). Findings:

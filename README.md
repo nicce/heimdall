@@ -178,9 +178,12 @@ uv run secassess scan gke --project my-project --inline --format json
 ```
 
 With the default Prowler engine the scan also runs Prowler's in-cluster
-Kubernetes provider (RBAC, pod security) for each `--kube-context CONTEXT`
-(repeatable; a kubeconfig context you have already set up). Without a context
-that check reports `SKIPPED`. Use `--engine native` for the API-only scan
+Kubernetes provider (RBAC, pod security). It uses your existing kubeconfig
+contexts named `gke_<project>_<location>_<cluster>` (what
+`gcloud container clusters get-credentials` creates) for the clusters in scope,
+or the contexts you give with `--kube-context` (repeatable). Nothing is fetched
+or modified. If no context matches, that check reports `SKIPPED` with the exact
+`get-credentials` command to run. `--no-in-cluster` skips it. Use `--engine native` for the API-only scan
 described above.
 
 Grant the read-only roles listed in [docs/permissions.md](docs/permissions.md).

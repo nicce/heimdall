@@ -36,6 +36,7 @@ EXIT_FINDINGS = 1
 EXIT_USAGE = 2
 FAIL_ON_NEVER = "never"
 PROVIDERS = ("gcp", "gke", "github")
+IN_CLUSTER_CHECK_IDS = ("prowler.gke.in_cluster_scan",)
 GCP_EXTRA_HINT = "The 'gcp' extra is not installed. Install it with: pip install 'secassess[gcp]'"
 
 
@@ -128,7 +129,15 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="CONTEXT",
-        help="kubeconfig context for the Prowler in-cluster scan (repeatable)",
+        help=(
+            "kubeconfig context for the Prowler in-cluster scan (repeatable). Default: "
+            "contexts named gke_<project>_<location>_<cluster> found in your kubeconfig"
+        ),
+    )
+    gke.add_argument(
+        "--no-in-cluster",
+        action="store_true",
+        help="Skip the Prowler in-cluster Kubernetes scan",
     )
     _add_engine_arguments(gke)
     _add_output_arguments(gke)
@@ -335,12 +344,15 @@ def _scan_gcp(
 def _scan_gke(
     args: argparse.Namespace, registry: Registry, api_factory: GcpApiFactory | None
 ) -> int:
+    exclude = list(args.exclude_check)
+    if args.no_in_cluster:
+        exclude.extend(IN_CLUSTER_CHECK_IDS)
     try:
         checks = registry.select(
             providers=["gke"],
             engines=resolve_engines(args.engine, explicit_checks=bool(args.check)),
             include=args.check,
-            exclude=args.exclude_check,
+            exclude=exclude,
             min_severity=Severity(args.min_severity),
         )
     except UnknownCheckError as exc:

@@ -128,7 +128,10 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
 - **REQ-0010-41**: `scan gke` with the `prowler` engine MUST also run Prowler's
   Kubernetes provider for in-cluster assessment (RBAC, pod security), since no
   native in-cluster checks exist yet, once per `--kube-context` (repeatable).
-  Without a context that check MUST report `SKIPPED` with a hint. No separate
+  When no `--kube-context` is given, contexts named
+  `gke_<project>_<location>_<cluster>` (the gcloud convention) in the
+  kubeconfig (`KUBECONFIG`, else `~/.kube/config`) for clusters in scope are
+  used (REQ-0010-46). No separate
   `scan kubernetes` command is added. `--cluster` filters Prowler's GKE
   cluster results by `LOCATION/NAME`.
 - **REQ-0010-60**: `scan github` MUST support the `prowler` engine through
@@ -144,6 +147,16 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   clone fails, so `prowler.github.scan` MUST pass `--no-github-actions`. Native-only filters (`--exclude-repo`,
   `--include-archived`, `--include-forks`, `--min-approvals`) do not apply to
   Prowler.
+- **REQ-0010-46**: Context discovery MUST be read-only: it only reads kubeconfig
+  files and MUST NOT run `gcloud`, fetch credentials or modify any kubeconfig.
+  Explicit `--kube-context` values replace discovery.
+- **REQ-0010-47**: If no context matches, the in-cluster check MUST report
+  `SKIPPED` with the exact `gcloud container clusters get-credentials ...`
+  command per cluster (at most five listed), `--kube-context` and
+  `--no-in-cluster`. A matched context that cannot reach its cluster yields an
+  `ERROR` for that context only.
+- **REQ-0010-48**: `scan gke --no-in-cluster` MUST NOT run or report the
+  in-cluster check.
 - **REQ-0010-44**: `--check` ids given without `--engine` MUST search all
   engines, so a native check id still runs under the Prowler default.
 - **REQ-0010-45**: `secassess checks --engine NAME` MUST filter the catalog and

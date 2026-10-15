@@ -126,7 +126,7 @@ Prowler documents these requirements for Google Cloud:
 | `iam.googleapis.com` enabled in at least one project, and a quota project (`--quota-project` or `GOOGLE_CLOUD_QUOTA_PROJECT`) | Prowler API access |
 
 These exceed `roles/iam.securityReviewer`; use `--engine native` to stay within
-the narrower set. The in-cluster Kubernetes scan (`--kube-context`) uses your
+the narrower set. The in-cluster Kubernetes scan (auto-detected or `--kube-context`) uses your
 kubeconfig and needs read access to cluster objects (RBAC, pods, namespaces,
 nodes, and so on); it makes no changes. Prowler runs with an allow-listed
 environment: `PATH`, `HOME`, Application Default Credentials variables,

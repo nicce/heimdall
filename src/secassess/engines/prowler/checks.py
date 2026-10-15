@@ -15,6 +15,11 @@ from secassess.core.check import Check, CheckMetadata, ScanContext, SkipCheck
 from secassess.core.models import Finding, Reference, Severity
 from secassess.core.registry import register
 from secassess.engines import PROWLER
+from secassess.engines.prowler.kubeconfig import (
+    credentials_command,
+    gke_context_names,
+    match_contexts,
+)
 from secassess.engines.prowler.parser import RecordFilter, parse_records, record_cluster
 from secassess.engines.prowler.runner import (
     TESTED_VERSION_PREFIX,
@@ -26,10 +31,7 @@ from secassess.engines.prowler.runner import (
 PROWLER_REFERENCE = Reference(
     "Prowler", "Prowler CLI", url="https://github.com/prowler-cloud/prowler"
 )
-NO_KUBE_CONTEXT = (
-    "No Kubernetes context given. Pass --kube-context (repeatable) with a kubeconfig context "
-    "that can reach the cluster to assess RBAC and pod security in-cluster."
-)
+MAX_LISTED_CLUSTERS = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,11 +157,26 @@ class ProwlerKubernetesScan(ProwlerCheck):
     def invocations(self, context: ScanContext) -> list[Invocation]:
         kube_contexts: Sequence[str] = context.targets.get("kube_contexts", ())
         if not kube_contexts:
-            raise SkipCheck(NO_KUBE_CONTEXT)
+            kube_contexts = self._discover(context)
         return [
             Invocation("kubernetes", f"kubernetes/{name}", ["--context", name])
             for name in kube_contexts
         ]
+
+    @staticmethod
+    def _discover(context: ScanContext) -> list[str]:
+        env = context.client("gke")
+        clusters = [
+            (cluster.project_id, cluster.location, cluster.name)
+            for project_id in env.projects
+            for cluster in env.clusters(project_id)
+        ]
+        if not clusters:
+            raise SkipCheck("No GKE clusters in scope for an in-cluster scan")
+        matched, missing = match_contexts(clusters, gke_context_names())
+        if matched:
+            return matched
+        raise SkipCheck(_no_context_message(missing))
 
 
 @register
@@ -194,6 +211,20 @@ class ProwlerGithubScan(ProwlerCheck):
         if len(arguments) == 1:
             raise SkipCheck("No organisation or repository in scope")
         return [Invocation("github", "github", arguments)]
+
+
+def _no_context_message(missing: Sequence[tuple[str, str, str]]) -> str:
+    shown = [credentials_command(*cluster) for cluster in missing[:MAX_LISTED_CLUSTERS]]
+    more = len(missing) - len(shown)
+    lines = [
+        "No kubeconfig context found for the GKE clusters in scope, so RBAC and pod security "
+        "were not assessed in-cluster. Create one with:",
+        *shown,
+    ]
+    if more > 0:
+        lines.append(f"(and {more} more)")
+    lines.append("or pass --kube-context CONTEXT; use --no-in-cluster to skip this scan.")
+    return "\n".join(lines)
 
 
 def _cluster_filter(targets: Iterable[str]) -> RecordFilter | None:
