@@ -166,9 +166,14 @@ native scan; see [docs/permissions.md](docs/permissions.md). `secassess checks
 ## Scanning GKE
 
 The GKE scan uses the same Application Default Credentials and report options.
-It reads Google Cloud cluster and node-pool configuration only; it does not
-connect to the Kubernetes API, use a kubeconfig, or inspect Kubernetes RBAC,
-pods, workloads or image contents.
+It has two parts, depending on the engine:
+
+- **Cluster configuration** (Prowler's `gke` service checks and the native
+  `gke.*` checks): reads Google Cloud cluster and node-pool configuration
+  through Google Cloud APIs only. It does not connect to the Kubernetes API.
+- **In-cluster** (Prowler only, `prowler.gke.in_cluster_scan`): connects to the
+  Kubernetes API through your kubeconfig to assess RBAC, pods and other
+  workload settings. Read-only; it never reads image contents.
 
 ```bash
 uv run secassess scan gke --project my-project
@@ -177,14 +182,14 @@ uv run secassess scan gke --project my-project \
 uv run secassess scan gke --project my-project --inline --format json
 ```
 
-With the default Prowler engine the scan also runs Prowler's in-cluster
-Kubernetes provider (RBAC, pod security). It uses your existing kubeconfig
-contexts named `gke_<project>_<location>_<cluster>` (what
+The in-cluster part uses your existing kubeconfig contexts named
+`gke_<project>_<location>_<cluster>` (what
 `gcloud container clusters get-credentials` creates) for the clusters in scope,
 or the contexts you give with `--kube-context` (repeatable). Nothing is fetched
 or modified. If no context matches, that check reports `SKIPPED` with the exact
-`get-credentials` command to run. `--no-in-cluster` skips it. Use `--engine native` for the API-only scan
-described above.
+`get-credentials` command to run. `--no-in-cluster` skips it. With
+`--engine native` the scan is API-only: no kubeconfig and no Kubernetes API
+access.
 
 Grant the read-only roles listed in [docs/permissions.md](docs/permissions.md).
 Use the [GKE manual checklist](docs/manual-checks/gcp-workloads-gke.md) for

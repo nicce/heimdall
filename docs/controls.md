@@ -116,11 +116,12 @@ Run with `secassess scan gcp`. The IAM roles and APIs required are listed in [pe
 
 ## Google Kubernetes Engine (`provider = gke`)
 
-Run with `secassess scan gke`. These checks read cluster and node-pool
+Run with `secassess scan gke --engine native`. These native checks read cluster and node-pool
 configuration through Google Cloud APIs only. They do **not** connect to the
 Kubernetes API or assess RBAC, pods, workloads, image contents, namespace
-policies, Kubernetes Secrets, Services or Ingresses. See the
-[GKE manual checklist](manual-checks/gcp-workloads-gke.md) for those surfaces.
+policies, Kubernetes Secrets, Services or Ingresses. The default Prowler engine adds an
+in-cluster scan (see above) for part of that surface; see the
+[GKE manual checklist](manual-checks/gcp-workloads-gke.md) for what remains manual.
 
 **Automated checks: 24**
 

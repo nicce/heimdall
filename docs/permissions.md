@@ -109,7 +109,7 @@ The minimal predefined roles for `secassess scan gke` are:
 Grant the roles on each scanned project. The scanner needs
 `container.googleapis.com`, `serviceusage.googleapis.com` and
 `compute.googleapis.com`; `containerscanning.googleapis.com` is the service
-whose enabled state is assessed. It does not require Kubernetes RBAC,
+whose enabled state is assessed. With `--engine native` the scan does not require Kubernetes RBAC,
 kubeconfig credentials, access to Kubernetes Secrets, privileged workloads or
 node access.
 
