@@ -1,0 +1,21 @@
+# Only these files are needed to build the image.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!docker/entrypoint.sh
+src/**/__pycache__
+src/**/*.py[cod]
+
+# Never send credentials, scan output or local environments to the daemon,
+# even if the allow-list above is widened later.
+.env
+.env.*
+**/*.json.key
+**/*credentials*.json
+.reports/
+reports/
+*.sarif
+.venv/
+.git/

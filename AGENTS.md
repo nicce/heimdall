@@ -45,6 +45,8 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 ```
 .
 ├── AGENTS.md
+├── Dockerfile           # Container image: `full` (default, with gcloud) and `slim` targets (spec 0011)
+├── docker/entrypoint.sh # Container entrypoint wrapper
 ├── README.md
 ├── pyproject.toml
 ├── src/secassess/
@@ -82,6 +84,7 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 - **Core API** (`secassess.core`, spec [0001](specs/0001-core-scaffold.md)): subclass `Check`, set `metadata = CheckMetadata(...)`, implement `run(context)` yielding findings via `self.passed/failed/warn/manual(...)`, and decorate with `@register`. Get API clients with `context.client("name")`; raise `SkipCheck("reason")` when not applicable. Don't catch broad exceptions inside checks just to report errors – the `Runner` converts them to `ERROR` findings.
 - **GCP provider** (spec [0003](specs/0003-gcp-foundation-checks.md)): subclass `GcpCheck` (`secassess.providers.gcp.checks.base`), get the environment with `self.env(context)` (`.api`, `.projects()`, `.hierarchy()`, `.org_resource`, `.now()`), and wrap per-resource work in `self.per_project(...)` / `self.per_resource(...)` so `ApiDisabledError` → `SKIPPED` and other `GcpApiError` → `ERROR` for that resource only. Add any new API call to the `GcpApi` Protocol, `DiscoveryGcpApi` (read methods only) and `tests/providers/gcp/fake.py`. Import new check modules in `checks/__init__.py`, and never import `googleapiclient` from check modules.
 - **Engines** (spec [0010](specs/0010-prowler-integration.md)): every check has an `engine` (`native` by default; `prowler` for checks that run the external Prowler executable). `scan gcp` / `scan gke` default to `--engine prowler`; select `native` or `all` explicitly. Prowler is installed through the pinned `prowler` extra, run only as a subprocess with an allow-listed environment, never imported. Dynamic checks declare `finding_prefix` so they can emit one finding per external rule.
+- **Container** (spec [0011](specs/0011-container-image.md)): when adding a dependency, extra or external tool, make sure the `Dockerfile` still installs it (it uses `uv sync --locked --all-extras`) and that the `container` CI job smoke-tests any new executable. Keep base images pinned by digest; bump `GCLOUD_CLI_VERSION` deliberately. The image never contains credentials.
 - **Tooling**: `ruff` (lint + format), `mypy` (strict where practical), `pytest` (+ `pytest-mock`/`responses`). All must pass before committing – see [Development workflow](#development-workflow).
 - **Tests**: every check has unit tests covering PASS, FAIL, and ERROR/permission-denied paths using recorded/mocked API responses. Tests must not call live cloud or GitHub APIs.
 - **Benchmark versions**: target the latest published version of each benchmark (currently CIS GCP Foundation v5.0.0, `CIS_GCP_VERSION`). Confirm the version and control numbers against the benchmark document when writing a spec; never rely on memory.
@@ -189,3 +192,4 @@ build(deps): add google-cloud-asset client
    - ✅ Workflow security and syntax analysis through pinned zizmor and actionlint
      integrations (spec 0007).
 7. ✅ Coverage matrix, permissions doc, CLI polish, CI for this repo (spec 0008).
+8. ✅ Container image for CI/CD use, `full` and `slim` targets (spec 0011). ⬜ Publish signed images to a registry.

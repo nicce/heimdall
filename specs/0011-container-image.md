@@ -1,6 +1,6 @@
 # 0011 - Container image
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-15
 - **Related**: specs [0007](0007-github-actions-workflow-checks.md) (zizmor/actionlint),
   [0008](0008-project-quality-and-cli-polish.md) (CI quality gate),
@@ -121,10 +121,10 @@ the container. Finding sets (check, status, resource) were identical:
 
 ## Acceptance criteria
 
-- [ ] All `MUST` requirements have at least one test referencing their ID.
-- [ ] Quality gate passes (lint, format, type check, tests).
-- [ ] Both targets build and pass the smoke tests locally and in CI.
-- [ ] Related docs updated.
+- [x] All `MUST` requirements have at least one test referencing their ID.
+- [x] Quality gate passes (lint, format, type check, tests).
+- [x] Both targets build and pass the smoke tests locally and in CI.
+- [x] Related docs updated.
 
 ## Test plan
 

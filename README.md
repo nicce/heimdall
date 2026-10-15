@@ -12,6 +12,7 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 - GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `secassess scan gke` with 24 read-only cluster and node-pool configuration checks, including 21 CIS GKE v1.6.0 controls. Pod, workload, Kubernetes RBAC, image-content and node-runtime assessment remain manual or future work.
 - Prowler engine (spec [0010](specs/0010-prowler-integration.md)): `scan gcp`, `scan gke` and `scan github` run [Prowler](https://github.com/prowler-cloud/prowler) as the default engine, as a read-only subprocess, and normalise its results. The native checks remain available with `--engine native`.
 - GitHub provider (specs [0006](specs/0006-github-security-baseline.md) and [0007](specs/0007-github-actions-workflow-checks.md)): `secassess scan github` with read-only organisation, repository, branch/ruleset and GitHub Actions workflow assessment using pinned zizmor and actionlint analyzers.
+- Container image (spec [0011](specs/0011-container-image.md)): a `Dockerfile` with every tool bundled, for CI/CD pipelines; see [Running in a container](#running-in-a-container).
 
 ## Getting started
 
@@ -194,6 +195,105 @@ access.
 Grant the read-only roles listed in [docs/permissions.md](docs/permissions.md).
 Use the [GKE manual checklist](docs/manual-checks/gcp-workloads-gke.md) for
 workload and Kubernetes API surfaces not covered by this command.
+
+## Running in a container
+
+The [`Dockerfile`](Dockerfile) (spec [0011](specs/0011-container-image.md))
+packages the CLI with every extra and external tool it uses, installed from
+`uv.lock`: Prowler, zizmor and actionlint. The image entrypoint is `secassess`,
+so arguments, reports, stderr messages and exit codes are the same as a local
+install. The image runs as the non-root user `secassess` in `/work`.
+
+| Target | Contents | Use |
+|--------|----------|-----|
+| `full` (default) | CLI + Google Cloud CLI + `gke-gcloud-auth-plugin` | Everything, including the GKE in-cluster scan with `gcloud`-generated kubeconfigs |
+| `slim` | CLI only (~600 MB smaller) | `scan gcp`, `scan github`, and `scan gke` without the in-cluster part (or with kubeconfigs that don't use the auth plugin) |
+
+```bash
+docker build -t secassess .
+docker build --target slim -t secassess:slim .
+docker run --rm secassess checks
+```
+
+The image holds no credentials. Pass them at run time, read-only:
+
+| Scan | Pass to `docker run` |
+|------|----------------------|
+| `scan gcp`, `scan gke` | `-v "$HOME/.config/gcloud:/home/secassess/.config/gcloud:ro"` (your ADC), or a credential file with `-v /path/creds.json:/creds.json:ro -e GOOGLE_APPLICATION_CREDENTIALS=/creds.json` |
+| `scan gke` in-cluster | In addition `-v "$HOME/.kube/config:/home/secassess/.kube/config:ro"` (`full` image) |
+| `scan github` | `-e GITHUB_TOKEN` (or `-e GH_TOKEN`) |
+
+Mount a directory at `/work` to keep reports; the default `.reports/` path is
+relative to it. Use `--inline` to stream the report to stdout instead.
+
+```bash
+docker run --rm -v "$HOME/.config/gcloud:/home/secassess/.config/gcloud:ro" \
+    -v "$PWD:/work" secassess scan gcp --project my-project --format sarif
+
+docker run --rm -v "$HOME/.config/gcloud:/home/secassess/.config/gcloud:ro" \
+    -v "$HOME/.kube/config:/home/secassess/.kube/config:ro" \
+    -v "$PWD:/work" secassess scan gke --project my-project
+
+GITHUB_TOKEN=... docker run --rm -e GITHUB_TOKEN secassess:slim \
+    scan github --org my-org --inline --format json > github.json
+```
+
+Notes:
+
+- `gcloud` (used by `gke-gcloud-auth-plugin`) needs a writable config
+  directory. When the mounted gcloud config is read-only, the entrypoint uses a
+  private copy (without logs) in the container's temporary directory for that
+  run; your host files are never modified.
+- On Linux, add `--user "$(id -u):$(id -g)"` so the container can read your
+  `0600` credential files and write reports into the bind-mounted directory.
+  Docker Desktop and colima on macOS map file ownership, so it is optional
+  there. Only directories shared with the Docker VM can be mounted.
+- Report file names use the container's time zone (UTC); set `-e TZ=Europe/Stockholm`
+  to match your local clock.
+
+### GitHub Actions
+
+Build the image (or pull it from your registry), authenticate to Google Cloud
+with Workload Identity Federation, and mount the workspace, where
+`google-github-actions/auth` writes its short-lived credential file:
+
+```yaml
+jobs:
+  assess:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: docker build --tag secassess .
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: projects/123456789/locations/global/workloadIdentityPools/ci/providers/github
+          service_account: secassess-reader@my-project.iam.gserviceaccount.com
+      - name: Scan GCP
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$GITHUB_WORKSPACE:/work" \
+            -e GOOGLE_APPLICATION_CREDENTIALS="/work/$(basename "$GOOGLE_APPLICATION_CREDENTIALS")" \
+            secassess scan gcp --project my-project --format sarif \
+            --output /work/gcp.sarif --fail-on HIGH
+      - name: Scan GitHub
+        env:
+          GITHUB_TOKEN: ${{ secrets.SECASSESS_GITHUB_TOKEN }} # read-only fine-grained token
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$GITHUB_WORKSPACE:/work" \
+            -e GITHUB_TOKEN secassess scan github --org my-org \
+            --format sarif --output /work/github.sarif
+```
+
+For the GKE in-cluster scan in CI, run
+`google-github-actions/get-gke-credentials` after `auth`. By default it writes
+a kubeconfig with a short-lived token (no auth plugin needed, so `slim` works)
+into the workspace, with the context names `secassess` looks for. Pass it with
+`-e KUBECONFIG="/work/$(basename "$KUBECONFIG")"` alongside
+`GOOGLE_APPLICATION_CREDENTIALS`.
 
 ## Quality gate
 
