@@ -20,7 +20,12 @@ from secassess.engines.prowler.kubeconfig import (
     gke_context_names,
     match_contexts,
 )
-from secassess.engines.prowler.parser import RecordFilter, parse_records, record_cluster
+from secassess.engines.prowler.parser import (
+    RecordFilter,
+    parse_records,
+    record_cluster,
+    record_cluster_name,
+)
 from secassess.engines.prowler.runner import (
     TESTED_VERSION_PREFIX,
     ProwlerEngine,
@@ -233,6 +238,6 @@ def _cluster_filter(targets: Iterable[str]) -> RecordFilter | None:
         return None
 
     def keep(record: Mapping[str, Any]) -> bool:
-        return record_cluster(record) in wanted
+        return record_cluster(record) in wanted or record_cluster_name(record) in wanted
 
     return keep

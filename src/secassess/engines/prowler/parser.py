@@ -31,6 +31,11 @@ def record_cluster(record: Mapping[str, Any]) -> str | None:
     return f"{region}/{name}" if name and region else None
 
 
+def record_cluster_name(record: Mapping[str, Any]) -> str | None:
+    name = _first_resource(record).get("name")
+    return str(name) if name else None
+
+
 def parse_records(
     records: Iterable[Mapping[str, Any]],
     *,

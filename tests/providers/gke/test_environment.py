@@ -76,3 +76,23 @@ def test_invalid_cluster_response_is_explicit() -> None:
     api = FakeGcpApi().set("list_gke_clusters", "p1", value=[{"name": "c"}])
     with pytest.raises(ValueError, match="location"):
         GkeEnvironment(api, projects=["p1"]).clusters("p1")
+
+
+def test_bare_cluster_name_selects_matching_clusters() -> None:
+    """REQ-0005-11"""
+    api = FakeGcpApi().set(
+        "list_gke_clusters",
+        "p1",
+        value=[
+            secure_cluster(name="a", location="europe-north1"),
+            secure_cluster(name="a", location="us-central1"),
+            secure_cluster(name="b", location="us-central1"),
+        ],
+    )
+    env = GkeEnvironment(api, projects=["p1"], clusters=["a"])
+    assert [cluster.target for cluster in env.clusters("p1")] == [
+        "europe-north1/a",
+        "us-central1/a",
+    ]
+    assert env.unknown_targets() == set()
+    assert GkeEnvironment(api, projects=["p1"], clusters=["nope"]).unknown_targets() == {"nope"}

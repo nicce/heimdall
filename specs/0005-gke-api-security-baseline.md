@@ -84,7 +84,7 @@ Kubernetes API or external-scanner specification.
 - **REQ-0005-10**: `secassess scan gke` MUST require at least one repeatable
   `--project PROJECT` and MUST scan every GKE cluster in those projects by
   default.
-- **REQ-0005-11**: `--cluster LOCATION/NAME` MUST be repeatable and, when
+- **REQ-0005-11**: `--cluster LOCATION/NAME` (or a bare cluster `NAME`, which matches every cluster of that name in scope) MUST be repeatable and, when
   present, MUST limit the scan to those exact clusters. A requested cluster
   that is not discovered MUST be a usage error rather than silently ignored.
 - **REQ-0005-12**: `scan gke` MUST support the common selection and reporting

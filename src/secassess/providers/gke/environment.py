@@ -23,6 +23,10 @@ class GkeCluster:
     def target(self) -> str:
         return f"{self.location}/{self.name}"
 
+    def matches(self, targets: frozenset[str]) -> bool:
+        """Whether ``LOCATION/NAME`` or the bare cluster name is selected."""
+        return self.target in targets or self.name in targets
+
     @property
     def mode(self) -> str:
         return "AUTOPILOT" if self.data.get("autopilot", {}).get("enabled") is True else "STANDARD"
@@ -49,7 +53,7 @@ class GkeEnvironment:
             discovered: dict[str, GkeCluster] = {}
             for data in self.api.list_gke_clusters(project_id):
                 cluster = _cluster(project_id, data)
-                if self.cluster_targets and cluster.target not in self.cluster_targets:
+                if self.cluster_targets and not cluster.matches(self.cluster_targets):
                     continue
                 discovered[cluster.resource] = cluster
             self._clusters[project_id] = tuple(discovered[key] for key in sorted(discovered))
@@ -64,9 +68,10 @@ class GkeEnvironment:
         return list(self._node_pools[cluster.resource])
 
     def unknown_targets(self) -> set[str]:
-        discovered = {
-            cluster.target for project_id in self.projects for cluster in self.clusters(project_id)
-        }
+        discovered: set[str] = set()
+        for project_id in self.projects:
+            for cluster in self.clusters(project_id):
+                discovered.update((cluster.target, cluster.name))
         return set(self.cluster_targets) - discovered
 
 

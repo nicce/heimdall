@@ -121,8 +121,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--cluster",
         action="append",
         default=[],
-        metavar="LOCATION/NAME",
-        help="Only scan this exact cluster (repeatable)",
+        metavar="NAME|LOCATION/NAME",
+        help=(
+            "Only scan this cluster (repeatable). A bare name matches every cluster with that "
+            "name; use LOCATION/NAME to be exact"
+        ),
     )
     gke.add_argument(
         "--kube-context",
