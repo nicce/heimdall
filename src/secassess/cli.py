@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 
@@ -167,6 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="Minimum required pull-request approvals (default: 2)",
     )
+    _add_engine_arguments(github)
     _add_output_arguments(github)
     return parser
 
@@ -265,9 +266,14 @@ def _default_gcp_api_factory(quota_project: str | None) -> GcpApi:
     return create_discovery_api(quota_project)
 
 
-def _prowler_engine(args: argparse.Namespace) -> ProwlerEngine:
+def _prowler_engine(
+    args: argparse.Namespace, extra_env: Mapping[str, str] | None = None
+) -> ProwlerEngine:
     return ProwlerEngine(
-        args.prowler_path, timeout=args.prowler_timeout, quota_project=args.quota_project
+        args.prowler_path,
+        timeout=args.prowler_timeout,
+        quota_project=getattr(args, "quota_project", None),
+        extra_env=extra_env,
     )
 
 
@@ -399,6 +405,7 @@ def _scan_github(  # noqa: PLR0911 - distinct usage and credential failures
             include=args.check,
             exclude=args.exclude_check,
             min_severity=Severity(args.min_severity),
+            engines=resolve_engines(args.engine, explicit_checks=bool(args.check)),
         )
     except UnknownCheckError as exc:
         sys.stderr.write(f"error: unknown check id(s): {exc.args[0]}\n")
@@ -436,11 +443,16 @@ def _scan_github(  # noqa: PLR0911 - distinct usage and credential failures
         "include_archived": args.include_archived,
         "include_forks": args.include_forks,
         "min_approvals": args.min_approvals,
+        "min_severity": Severity(args.min_severity),
+    }
+    clients = {
+        "github": env,
+        "prowler": _prowler_engine(args, {"GITHUB_PERSONAL_ACCESS_TOKEN": token}),
     }
     with progress_for(args) as progress:
         result = Runner().run(
             checks,
-            ScanContext(targets=targets, clients={"github": env}),
+            ScanContext(targets=targets, clients=clients),
             on_progress=progress,
         )
     return _finish_scan(args, result)

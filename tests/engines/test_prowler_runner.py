@@ -92,7 +92,7 @@ def test_scan_arguments_environment_and_exit_code_3(tmp_path: Path) -> None:
     assert kwargs["shell"] is False
     assert kwargs["timeout"] == 1800
     assert kwargs["env"] == {
-        "PATH": environ["PATH"],
+        "PATH": f"{Path(stub).parent}{os.pathsep}{environ['PATH']}",
         "HOME": str(tmp_path),
         "GOOGLE_APPLICATION_CREDENTIALS": "/adc.json",
         "GOOGLE_CLOUD_QUOTA_PROJECT": "billing",
@@ -160,3 +160,12 @@ def test_sanitized_environment_drops_other_secrets() -> None:
     """REQ-0010-12"""
     env = sanitized_environment({"GH_TOKEN": "t", "KUBECONFIG": "/k", "PATH": "/bin"})
     assert env == {"KUBECONFIG": "/k", "PATH": "/bin"}
+
+
+def test_extra_env_reaches_prowler_only_when_given() -> None:
+    """REQ-0010-60"""
+    base = {"PATH": "/bin", "GITHUB_TOKEN": "ghp_secret"}
+    assert "GITHUB_PERSONAL_ACCESS_TOKEN" not in sanitized_environment(base)
+    env = sanitized_environment(base, extra={"GITHUB_PERSONAL_ACCESS_TOKEN": "t"})
+    assert env["GITHUB_PERSONAL_ACCESS_TOKEN"] == "t"  # noqa: S105 - test value
+    assert "GITHUB_TOKEN" not in env

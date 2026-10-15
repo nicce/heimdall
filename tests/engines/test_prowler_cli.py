@@ -10,7 +10,9 @@ from pathlib import Path
 import pytest
 
 from secassess.cli import main
+from secassess.core import ScanContext
 from secassess.engines import resolve_engines
+from secassess.engines.prowler.checks import ProwlerGithubScan
 from tests.engines.test_prowler_parser import record
 from tests.providers.gcp.fake import api_with_projects
 from tests.providers.gke.fake import gke_api
@@ -178,4 +180,24 @@ def test_checks_lists_prowler_without_prowler_installed(
     """REQ-0010-42"""
     assert main(["checks", "--engine", "prowler"]) == 0
     ids = [line.split("\t")[0] for line in capsys.readouterr().out.splitlines()]
-    assert ids == ["prowler.gcp.scan", "prowler.gke.cluster_scan", "prowler.gke.in_cluster_scan"]
+    assert ids == [
+        "prowler.gcp.scan",
+        "prowler.github.scan",
+        "prowler.gke.cluster_scan",
+        "prowler.gke.in_cluster_scan",
+    ]
+
+
+def test_github_scan_builds_read_only_scope_arguments() -> None:
+    """REQ-0010-60"""
+    context = ScanContext(targets={"org": "acme", "repositories": ["acme/a", "acme/b"]})
+    [invocation] = ProwlerGithubScan().invocations(context)
+    assert invocation.provider == "github"
+    assert list(invocation.arguments) == [
+        "--organization",
+        "acme",
+        "--repository",
+        "acme/a",
+        "acme/b",
+    ]
+    assert "--personal-access-token" not in invocation.arguments

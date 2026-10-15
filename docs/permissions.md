@@ -132,6 +132,16 @@ nodes, and so on); it makes no changes. Prowler runs with an allow-listed
 environment: `PATH`, `HOME`, Application Default Credentials variables,
 `CLOUDSDK_CONFIG`, `KUBECONFIG`, certificate and proxy settings.
 
+### Prowler GitHub scan
+
+The token from `GITHUB_TOKEN` / `GH_TOKEN` is passed to Prowler only as
+`GITHUB_PERSONAL_ACCESS_TOKEN`, never on the command line. Prowler needs
+read access to repository settings and branch protection, and to organisation
+settings for org checks. Its workflow check clones each repository shallowly
+(contents read) to run zizmor; the native engine does not clone. Prowler
+finds `zizmor` next to its own executable, so install `secassess[github]`
+as well, otherwise that workflow check is skipped by Prowler.
+
 ## Monitoring project
 
 The log metric alert checks (`gcp.monitoring.*`, CIS 2.5–2.12) look for metrics and alert policies in the scanned project first. If you centralise alerting in a scoping project, pass `--monitoring-project PROJECT`. The scanner then also looks there, and needs `roles/logging.viewer` and `roles/monitoring.viewer` on that project.

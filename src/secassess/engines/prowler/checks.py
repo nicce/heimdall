@@ -162,6 +162,38 @@ class ProwlerKubernetesScan(ProwlerCheck):
         ]
 
 
+@register
+class ProwlerGithubScan(ProwlerCheck):
+    metadata = CheckMetadata(
+        id="prowler.github.scan",
+        title="Prowler GitHub scan",
+        description=(
+            "Runs Prowler's read-only GitHub checks (organisation and repository settings, "
+            "branch protection, secret scanning and workflow analysis through zizmor) for the "
+            "organisation and repositories in scope."
+        ),
+        provider="github",
+        scope="scan",
+        severity=Severity.INFO,
+        references=(PROWLER_REFERENCE,),
+        remediation="See the remediation reported on each finding.",
+        engine=PROWLER,
+        finding_prefix="prowler.github",
+    )
+
+    def invocations(self, context: ScanContext) -> list[Invocation]:
+        org: str | None = context.targets.get("org")
+        repositories: Sequence[str] = context.targets.get("repositories", ())
+        arguments: list[str] = []
+        if org:
+            arguments += ["--organization", org]
+        if repositories:
+            arguments += ["--repository", *repositories]
+        if not arguments:
+            raise SkipCheck("No organisation or repository in scope")
+        return [Invocation("github", "github", arguments)]
+
+
 def _cluster_filter(targets: Iterable[str]) -> RecordFilter | None:
     wanted = frozenset(targets)
     if not wanted:

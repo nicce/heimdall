@@ -10,12 +10,12 @@ Security Guide v1.0; OpenSSF Scorecard v5.
 
 ## Prowler engine (`engine = prowler`)
 
-Prowler is the default engine for `secassess scan gcp` and `secassess scan gke`.
+Prowler is the default engine for `secassess scan gcp`, `secassess scan gke` and `secassess scan github`.
 These results come from a third-party tool, pinned to 5.44.x, so its checks, severities and
 compliance mappings are Prowler's, not `secassess`'s. Native and Prowler coverage overlaps and is
 not mapped or merged yet; run `--engine all` to see both.
 
-Three checks run Prowler; each yields one finding per Prowler result, with the Prowler check ID and
+Four checks run Prowler; each yields one finding per Prowler result, with the Prowler check ID and
 every compliance requirement ID it reports as references.
 
 - `prowler.gcp.scan` (`scan gcp`): all Prowler Google Cloud checks for the projects in scope.
@@ -24,6 +24,10 @@ every compliance requirement ID it reports as references.
   `prowler.gcp.<prowler_check_id>`.
 - `prowler.gke.in_cluster_scan` (`scan gke --kube-context`): Prowler's Kubernetes provider for
   RBAC and pod security. Findings: `prowler.kubernetes.<prowler_check_id>`.
+- `prowler.github.scan` (`scan github`): Prowler's GitHub provider for the organisation and
+  repositories in scope, including its zizmor-based workflow check. Findings:
+  `prowler.github.<prowler_check_id>`. The native zizmor and actionlint analysers (`github.*`)
+  only run with `--engine native` or `--engine all`.
 
 ## Google Cloud (`provider = gcp`)
 

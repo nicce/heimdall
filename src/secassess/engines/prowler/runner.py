@@ -65,29 +65,39 @@ class ProwlerResult:
 
 
 def sanitized_environment(
-    source: Mapping[str, str], quota_project: str | None = None
+    source: Mapping[str, str],
+    quota_project: str | None = None,
+    extra: Mapping[str, str] | None = None,
+    tool_dir: str | None = None,
 ) -> dict[str, str]:
     env = {key: source[key] for key in ENVIRONMENT_ALLOW_LIST if key in source}
     if quota_project:
         env["GOOGLE_CLOUD_QUOTA_PROJECT"] = quota_project
+    if extra:
+        env.update(extra)
+    if tool_dir:
+        # Prowler finds helper tools such as zizmor on PATH; they sit next to it in the venv.
+        env["PATH"] = os.pathsep.join(part for part in (tool_dir, env.get("PATH")) if part)
     return env
 
 
 class ProwlerEngine:
     """Runs prowler provider scans and returns their OCSF records."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - keyword-only options
         self,
         path: str | None = None,
         *,
         timeout: int = DEFAULT_TIMEOUT_SECONDS,
         quota_project: str | None = None,
+        extra_env: Mapping[str, str] | None = None,
         environ: Mapping[str, str] | None = None,
         run: RunProcess | None = None,
     ) -> None:
         self._path = path
         self._timeout = timeout
         self._quota_project = quota_project
+        self._extra_env = dict(extra_env or {})
         self._environ = environ if environ is not None else os.environ
         self._run = run or subprocess.run
         self._version: str | None = None
@@ -158,7 +168,12 @@ class ProwlerEngine:
                     stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
                     stderr=stderr,
                     stdin=subprocess.DEVNULL,
-                    env=sanitized_environment(self._environ, self._quota_project),
+                    env=sanitized_environment(
+                        self._environ,
+                        self._quota_project,
+                        self._extra_env,
+                        str(Path(command[0]).parent) if Path(command[0]).is_absolute() else None,
+                    ),
                     cwd=workdir,
                     timeout=timeout,
                     check=False,

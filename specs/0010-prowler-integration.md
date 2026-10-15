@@ -78,10 +78,12 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   is passed to Prowler as `GOOGLE_CLOUD_QUOTA_PROJECT`.
 - **REQ-0010-12**: The subprocess environment MUST be an allow-list: `PATH`,
   `HOME`, ADC variables (`GOOGLE_APPLICATION_CREDENTIALS`,
-  `GOOGLE_CLOUD_QUOTA_PROJECT`, `CLOUDSDK_CONFIG`) and `KUBECONFIG`. 
+  `GOOGLE_CLOUD_QUOTA_PROJECT`, `CLOUDSDK_CONFIG`) and `KUBECONFIG`,
   certificate and proxy settings (`SSL_CERT_FILE`, `SSL_CERT_DIR`,
   `REQUESTS_CA_BUNDLE`, `HTTP(S)_PROXY`, `NO_PROXY`) and locale/temp variables.
-  GitHub tokens and other secrets MUST NOT be passed.
+  The directory of the Prowler executable is prepended to `PATH` so Prowler
+  finds helper tools (zizmor) installed beside it. Other secrets MUST NOT be
+  passed. The GitHub token is the only exception (REQ-0010-60).
 - **REQ-0010-13**: Prowler's "findings present" exit code MUST NOT be treated as
   an error; timeouts, other non-zero exits and unparsable output MUST produce
   an explicit `ERROR` finding including a sanitized stderr tail (at most 500
@@ -129,6 +131,17 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   Without a context that check MUST report `SKIPPED` with a hint. No separate
   `scan kubernetes` command is added. `--cluster` filters Prowler's GKE
   cluster results by `LOCATION/NAME`.
+- **REQ-0010-60**: `scan github` MUST support the `prowler` engine through
+  `prowler.github.scan`, which runs Prowler's GitHub provider with
+  `--organization` for `--org` and `--repository` for each `--repo`. The token
+  from `GITHUB_TOKEN`/`GH_TOKEN` MUST reach Prowler only as the environment
+  variable `GITHUB_PERSONAL_ACCESS_TOKEN`, never in arguments.
+- **REQ-0010-61**: `prowler` is the default engine for `scan github`. The native
+  zizmor and actionlint analysers (spec 0007) are native-engine checks and run
+  only with `--engine native|all`; Prowler's own zizmor-based workflow check
+  runs as part of the Prowler scan. Native-only filters (`--exclude-repo`,
+  `--include-archived`, `--include-forks`, `--min-approvals`) do not apply to
+  Prowler.
 - **REQ-0010-44**: `--check` ids given without `--engine` MUST search all
   engines, so a native check id still runs under the Prowler default.
 - **REQ-0010-45**: `secassess checks --engine NAME` MUST filter the catalog and
