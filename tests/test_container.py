@@ -157,6 +157,11 @@ def _run_entrypoint(tmp_path: Path, *, gcloud: bool, writable: bool) -> tuple[Pa
     (config / "logs" / "old.log").write_text("log", encoding="utf-8")
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
+    # Do not expose a host-installed gcloud, including on GitHub Actions runners.
+    for command in ("mktemp", "tar"):
+        executable = shutil.which(command)
+        assert executable, command
+        (bin_dir / command).symlink_to(executable)
     fake = bin_dir / "secassess"
     fake.write_text('#!/bin/sh\necho "${CLOUDSDK_CONFIG:-unset} $*"\n', encoding="utf-8")
     fake.chmod(0o755)
@@ -172,7 +177,7 @@ def _run_entrypoint(tmp_path: Path, *, gcloud: bool, writable: bool) -> tuple[Pa
             [sh, str(ENTRYPOINT), "scan", "gke"],
             env={
                 "HOME": str(home),
-                "PATH": f"{bin_dir}{os.pathsep}/usr/bin{os.pathsep}/bin",
+                "PATH": str(bin_dir),
                 "TMPDIR": str(tmp_path),
             },
             capture_output=True,
@@ -198,7 +203,7 @@ def test_entrypoint_copies_read_only_gcloud_config(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.name != "posix" or os.geteuid() == 0, reason="needs a non-root POSIX shell")
-@pytest.mark.parametrize(("gcloud", "writable"), [(True, True), (False, False)])
+@pytest.mark.parametrize(("gcloud", "writable"), [(True, True), (False, False), (False, True)])
 def test_entrypoint_leaves_config_alone_otherwise(
     tmp_path: Path, gcloud: bool, writable: bool
 ) -> None:

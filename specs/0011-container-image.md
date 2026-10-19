@@ -130,7 +130,10 @@ the container. Finding sets (check, status, resource) were identical:
 
 - `tests/test_container.py` statically verifies the `Dockerfile` and
   `.dockerignore` (REQ-0011-01 to -09, -11), and runs `docker/entrypoint.sh`
-  with fake `gcloud`/`secassess` executables (REQ-0011-12).
+  with fake `gcloud`/`secassess` executables (REQ-0011-12). The shell's `PATH`
+  contains only the test executables and the required `mktemp`/`tar` utilities,
+  so a host-installed `gcloud` cannot affect the missing-gcloud cases. All four
+  combinations of gcloud availability and config writability are covered.
 - The `container` CI job builds `slim` and `full` and runs `--version`,
   `checks`, `prowler --version`, `zizmor --version`, `actionlint -version`,
   and for `full` `gcloud --version` and `gke-gcloud-auth-plugin --version`,
