@@ -161,6 +161,13 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   engines, so a native check id still runs under the Prowler default.
 - **REQ-0010-45**: `secassess checks --engine NAME` MUST filter the catalog and
   the JSON catalog MUST include each check's `engine`.
+- **REQ-0010-49**: Default report filenames MUST be
+  `.reports/<engine>-<provider>-YYMMDD-HHMMSS.<extension>`, replacing the
+  `report-` prefix specified in specs 0003, 0005 and 0006. The engine prefix
+  MUST reflect the selected check metadata after all filters: the engine name
+  for one engine, `all` for multiple engines, and `none` for no selected checks.
+  Skipped/error checks still count as selected. Explicit `--output` paths and
+  `--inline` behavior MUST remain unchanged.
 - **REQ-0010-43**: When Prowler is unavailable, the scan MUST continue with any
   other selected engines (REQ-0010-03) and report `SKIPPED` findings for
   Prowler; it MUST NOT silently fall back to native checks.
