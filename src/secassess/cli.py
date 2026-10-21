@@ -345,7 +345,7 @@ def _scan_gcp(
             on_progress=progress,
         )
 
-    return _finish_scan(args, result)
+    return _finish_scan(args, result, {check.metadata.engine for check in checks})
 
 
 def _scan_gke(
@@ -396,7 +396,7 @@ def _scan_gke(
             ScanContext(targets=targets, clients=clients),
             on_progress=progress,
         )
-    return _finish_scan(args, result)
+    return _finish_scan(args, result, {check.metadata.engine for check in checks})
 
 
 def _default_github_api_factory(token: str) -> RestGithubApi:
@@ -474,10 +474,10 @@ def _scan_github(  # noqa: PLR0911 - distinct usage and credential failures
             ScanContext(targets=targets, clients=clients),
             on_progress=progress,
         )
-    return _finish_scan(args, result)
+    return _finish_scan(args, result, {check.metadata.engine for check in checks})
 
 
-def _finish_scan(args: argparse.Namespace, result: ScanResult) -> int:
+def _finish_scan(args: argparse.Namespace, result: ScanResult, engines: set[str]) -> int:
     if args.assessment_policy is not None:
         try:
             result = apply_policy(result, args.assessment_policy)
@@ -489,9 +489,10 @@ def _finish_scan(args: argparse.Namespace, result: ScanResult) -> int:
     if args.inline:
         sys.stdout.write(report)
     else:
+        engine = next(iter(engines)) if len(engines) == 1 else ALL if engines else "none"
         output = args.output or Path(
             ".reports",
-            f"report-{args.provider}-{datetime.now().astimezone():%y%m%d-%H%M%S}."
+            f"{engine}-{args.provider}-{datetime.now().astimezone():%y%m%d-%H%M%S}."
             f"{reporter.file_extension}",
         )
         output.parent.mkdir(parents=True, exist_ok=True)

@@ -136,7 +136,7 @@ uv run secassess scan github --org my-org --format html --inline > github.html
 
 Open the resulting `.html` file in a browser. It is self-contained and works
 offline, without a server, CDN, or extra packages. Without `--output` or
-`--inline`, it is saved to `.reports/report-<provider>-YYMMDD-HHMMSS.html`.
+`--inline`, it is saved to `.reports/<engine>-<provider>-YYMMDD-HHMMSS.html`.
 Markdown remains the default format.
 
 The dashboard includes scan-wide status cards, failed findings by severity, and
@@ -229,9 +229,15 @@ affected workflow checks are reported as `SKIPPED`. Analyzer failures and
 invalid output are reported as `ERROR`; a clean analyzer result is not proof
 that a workflow is completely secure.
 
-Reports are written to `.reports/report-<provider>-YYMMDD-HHMMSS.<extension>` by
+Reports are written to `.reports/<engine>-<provider>-YYMMDD-HHMMSS.<extension>` by
 default. Use `--inline` to write a report to stdout, or `--output PATH` to
 choose a specific destination.
+
+The prefix is the engine of the selected checks (for example, `prowler-gcp-…`
+or `native-gke-…`). When multiple engines have selected checks, the prefix is
+`all` (for example, `all-github-…`); if no checks are selected, it is `none`.
+Check filters determine the actual engines, not just the `--engine` argument.
+Explicit output filenames are used unchanged.
 
 GitHub-specific options:
 
