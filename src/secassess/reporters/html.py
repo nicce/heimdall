@@ -217,6 +217,15 @@ def _finding_row(finding: Finding) -> str:
     severity = finding.severity.value
     refs = "".join(f"<li>{_reference(ref)}</li>" for ref in finding.references)
     evidence = escape(json.dumps(dict(finding.evidence), indent=2, sort_keys=True))
+    assessment = ""
+    if finding.assessment is not None:
+        audit = finding.assessment
+        assessment = (
+            "<h3>Assessment</h3>"
+            f"<p>Original scanner status: <strong>{audit.original_status.value}</strong></p>"
+            f"<p>Assessment source: {escape(audit.source)}</p>"
+            f'<p class="detail-text">{escape(audit.reason)}</p>'
+        )
     return (
         f'<tr data-status="{status}" data-severity="{severity}" '
         f'data-status-rank="{list(Status).index(finding.status)}" '
@@ -227,6 +236,7 @@ def _finding_row(finding: Finding) -> str:
         f"<td><code>{escape(finding.resource)}</code></td>"
         f'<td><p class="message">{escape(finding.message)}</p>'
         "<details><summary>Finding details</summary>"
+        f"{assessment}"
         f'<h3>Remediation</h3><p class="detail-text">'
         f"{escape(finding.remediation) or 'No remediation provided.'}</p>"
         f"<h3>References</h3>{f'<ul>{refs}</ul>' if refs else '<p>No references provided.</p>'}"
@@ -270,6 +280,12 @@ class HtmlReporter:
         resources = len({f.resource for f in result.findings if f.resource})
         script_hash = base64.b64encode(hashlib.sha256(_SCRIPT.encode()).digest()).decode("ascii")
         empty_hidden = " hidden" if result.findings else ""
+        policy_note = (
+            '<p class="muted">Assessment policy applied. Statuses and summaries reflect assessment '
+            "decisions; expand findings for original scanner outcomes and reasons.</p>"
+            if any(f.assessment is not None for f in result.findings)
+            else ""
+        )
         return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -287,6 +303,7 @@ style-src 'unsafe-inline'; script-src 'sha256-{script_hash}'; base-uri 'none'; f
 <p class="eyebrow">Security posture overview</p>
 <h1>Security assessment report</h1>
 <p class="muted">Read-only assessment &middot; All providers and engines</p>
+{policy_note}
 <div class="metadata">
 <span>Started <time>{escape(result.started_at.isoformat())}</time></span>
 <span>Finished <time>{escape(result.finished_at.isoformat())}</time></span>

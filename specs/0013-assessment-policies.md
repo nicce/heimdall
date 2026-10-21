@@ -1,6 +1,6 @@
 # 0013 - Reference-scoped assessment policies and manual decisions
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-21
 - **Related**: [0001](0001-core-scaffold.md), [0010](0010-prowler-integration.md),
   [0012](0012-html-reports.md)
@@ -106,10 +106,10 @@ reason = "Reviewed against the application threat model; accepted configuration.
 
 ## Acceptance criteria
 
-- [ ] All requirements have tests or documentation verification.
-- [ ] Existing behavior is unchanged without `--policy`.
-- [ ] Every provider/engine and format uses the same assessment mechanism.
-- [ ] Full quality gate and HTML audit-details browser validation pass.
+- [x] All requirements have tests or documentation verification.
+- [x] Existing behavior is unchanged without `--policy`.
+- [x] Every provider/engine and format uses the same assessment mechanism.
+- [x] Full quality gate and HTML audit-details browser validation pass.
 
 ## Test plan
 

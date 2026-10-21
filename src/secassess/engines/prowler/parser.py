@@ -9,7 +9,6 @@ from secassess.core.check import CHECK_ID_PATTERN
 from secassess.core.models import Finding, Reference, Severity, Status
 
 MAX_MESSAGE_CHARS = 500
-MAX_REFERENCES = 50
 ENGINE = "prowler"
 
 _SEVERITIES = {
@@ -122,4 +121,4 @@ def _references(
         for framework, requirements in sorted(compliance.items()):
             for requirement in requirements if isinstance(requirements, list) else []:
                 references.append(Reference(str(framework), str(requirement)))
-    return references[:MAX_REFERENCES]
+    return references

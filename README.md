@@ -40,6 +40,89 @@ The `checks` command writes a stable tab-separated catalog by default. Use
 `--format json` for a deterministic machine-readable catalog, and repeat
 `--provider {gcp,gke,github}` to select one or more providers.
 
+## Assessment policies
+
+Use `--policy assessment.toml` with any scan provider or report format to
+determine which findings are in scope for your application. Without a policy,
+scan behavior and report formats are unchanged.
+
+```toml
+# assessment.toml - matching ANY selector is sufficient
+[[references]]
+framework = "iso27001"
+version = "2022"
+
+[[references]]
+framework = "cis-gcp"
+version = "5.0.0"
+# Optional: restrict to exact control IDs. Omit to select the whole benchmark.
+controls = ["1.4", "5.1"]
+
+# Optional: record a decision after manually reviewing an out-of-scope finding.
+# Use the actual check ID and resource from your scan.
+[[decisions]]
+check_id = "prowler.gcp.example"
+resource = "example-resource"
+status = "PASS"
+reason = "Reviewed against the application threat model; accepted configuration."
+```
+
+```bash
+uv run secassess scan gcp --project my-project \
+    --policy assessment.toml --format html --output assessed.html
+```
+
+Framework aliases recognize actual native/Prowler references:
+
+| Alias | Recognized references |
+|-------|-----------------------|
+| `iso27001` | `ISO27001` and Prowler `ISO27001-<edition>` |
+| `cis-gcp` | Native `CIS GCP`; Prowler `CIS-<version>` from GCP checks |
+| `cis-gke` | Native `CIS GKE` only; not generic Kubernetes CIS |
+| `cis-kubernetes` | `CIS Kubernetes`; Prowler `CIS-<version>` from Kubernetes checks |
+| `cis-github` | `CIS GitHub`; Prowler `CIS-<version>` from GitHub checks |
+
+Arbitrary exact framework names also work, case-insensitively (for example,
+`framework = "CIS-5.0"`). For exact Prowler names, use an alias instead when
+you need provider disambiguation. Versions are optional; `5.0` and `5.0.0`
+compare equally, but different versions/ISO editions do not. Control IDs are
+exact strings. No ISO/CIS equivalence or missing mappings are inferred.
+Native checks may have no ISO mapping even if a similar Prowler check has one.
+
+To discover usable names, versions, controls and decision targets, inspect
+`references`, `check_id` and `resource` in a `--format json` scan. Use
+`secassess checks --format json` for native check metadata; dynamic Prowler
+references are available in completed scans, not the static catalog.
+Prowler's engine version (the `Prowler` reference) is not a benchmark version.
+
+Policy outcomes:
+
+- A matching reference retains the scanner's PASS/FAIL/WARN outcome.
+- All unmatched PASS/FAIL/WARN findings become **MANUAL**, including findings
+  with no references. They remain visible and do not trigger `--fail-on`.
+- Scanner MANUAL findings remain pending review, even if their references match.
+- ERROR and SKIPPED retain their execution status; they are not passes.
+- Decisions may turn only pending MANUAL findings into PASS or FAIL, with a
+  required reason. Omit `resource` for a check-wide decision; an exact
+  resource-specific decision takes precedence. Decisions never change severity.
+- Decisions targeting an in-scope PASS/FAIL/WARN, ERROR or SKIPPED produce an
+  explicit policy error (exit 2, no report), rather than override a scanner
+  result. Unused decisions are allowed for reuse across scan targets.
+- `--fail-on` and all summaries, filtering and triage ordering use the assessed
+  status. A reviewed FAIL can trigger exit 1; an unmatched raw FAIL cannot.
+
+Reports retain the original scanner status, assessment source and reason.
+HTML shows them in **Finding details**; Markdown/CSV add audit columns; JSON
+adds an `assessment` object. With policies, SARIF includes MANUAL/PASS/SKIPPED
+as non-failing `review`/`pass`/`notApplicable` results; without policies it
+retains the existing FAIL/WARN/ERROR-only output.
+
+Policies are strict: unknown keys, empty selector lists, invalid decisions,
+duplicate decision targets and malformed/unreadable files fail with exit 2.
+Invalid files are rejected before provider API calls. Treat policy files and
+review reasons as sensitive: resource identifiers and reasons appear verbatim in
+reports. Never include credentials, tokens or other secrets in review reasons.
+
 ## HTML reports
 
 Use `--format html` with any scan provider or engine for a Prowler-style

@@ -4,8 +4,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from secassess.core import Severity, Status
+from secassess.core import (
+    AssessmentPolicy,
+    ReferenceSelector,
+    ScanResult,
+    Severity,
+    Status,
+    apply_policy,
+)
 from secassess.engines.prowler.parser import parse_records, record_cluster
+from tests.conftest import FIXED_TIME
 
 
 def record(**overrides: Any) -> dict[str, Any]:
@@ -96,3 +104,15 @@ def test_record_filter_and_cluster_key() -> None:
     assert record_cluster(rec) == "europe-north1/c1"
     assert record_cluster({}) is None
     assert parse(rec, keep=lambda r: record_cluster(r) == "other") == []
+
+
+def test_all_compliance_references_are_retained_for_policy_selection() -> None:
+    """REQ-0013-08: references past the former cap must remain usable for assessment."""
+    compliance = {"AAA": [str(i) for i in range(75)], "ISO27001-2022": ["A.5.1"]}
+    (finding,) = parse(record(unmapped={"provider": "gcp", "compliance": compliance}))
+    assert len(finding.references) == 77
+    result = ScanResult(FIXED_TIME, FIXED_TIME, (), (finding,))
+    assessed = apply_policy(
+        result, AssessmentPolicy((ReferenceSelector("iso27001", "2022", ("A.5.1",)),))
+    )
+    assert assessed.findings[0].status is Status.FAIL

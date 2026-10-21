@@ -18,17 +18,27 @@ class CsvReporter:
     def render(self, result: ScanResult) -> str:
         buffer = io.StringIO()
         writer = csv.writer(buffer, lineterminator="\n")
-        writer.writerow(COLUMNS)
+        assessed = any(f.assessment is not None for f in result.findings)
+        audit_columns = ("original_status", "assessment_source", "assessment_reason")
+        writer.writerow((*COLUMNS, *audit_columns) if assessed else COLUMNS)
         for finding in result.findings:
-            writer.writerow(
-                (
-                    finding.check_id,
-                    finding.status.value,
-                    finding.severity.value,
-                    finding.resource,
-                    finding.message,
-                    "; ".join(str(ref) for ref in finding.references),
-                    finding.remediation,
+            row = [
+                finding.check_id,
+                finding.status.value,
+                finding.severity.value,
+                finding.resource,
+                finding.message,
+                "; ".join(str(ref) for ref in finding.references),
+                finding.remediation,
+            ]
+            if assessed:
+                audit = finding.assessment
+                row.extend(
+                    [
+                        audit.original_status.value if audit else finding.status.value,
+                        audit.source if audit else "",
+                        audit.reason if audit else "",
+                    ]
                 )
-            )
+            writer.writerow(row)
         return buffer.getvalue()

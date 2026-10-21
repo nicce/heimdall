@@ -48,6 +48,15 @@ def _result(finding: Finding, rule_index: int) -> dict[str, Any]:
         "message": {"text": finding.message},
         "properties": {"status": finding.status.value},
     }
+    if finding.assessment is not None:
+        result["properties"]["assessment"] = finding.assessment.to_dict()
+        if finding.status not in _REPORTED_STATUSES:
+            result["kind"] = {
+                Status.MANUAL: "review",
+                Status.PASS: "pass",
+                Status.SKIPPED: "notApplicable",
+            }[finding.status]
+            result["level"] = "none"
     if finding.resource:
         result["locations"] = [
             {"logicalLocations": [{"fullyQualifiedName": finding.resource, "kind": "resource"}]}
@@ -67,7 +76,7 @@ class SarifReporter:
         results = [
             _result(finding, rule_ids.index(finding.check_id))
             for finding in result.findings
-            if finding.status in _REPORTED_STATUSES
+            if finding.status in _REPORTED_STATUSES or finding.assessment is not None
         ]
         document = {
             "$schema": SARIF_SCHEMA,

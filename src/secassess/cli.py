@@ -14,6 +14,7 @@ import secassess.providers.github.checks
 import secassess.providers.gke.checks  # noqa: F401 - registers GKE checks
 from secassess import __version__
 from secassess.core import Runner, ScanContext, ScanResult, Severity, UnknownCheckError
+from secassess.core.policy import PolicyError, apply_policy, load_policy
 from secassess.core.registry import Registry, default_registry
 from secassess.engines import ALL, DEFAULT_ENGINES, ENGINES, resolve_engines
 from secassess.engines.prowler import checks as prowler_checks  # noqa: F401 - registers checks
@@ -217,6 +218,9 @@ def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--min-severity", choices=severities, default=Severity.INFO.value)
     parser.add_argument("--format", choices=available_reporters(), default="markdown")
+    parser.add_argument(
+        "--policy", type=Path, help="TOML assessment policy (reference scope and manual decisions)"
+    )
     parser.add_argument(
         "--no-progress",
         action="store_true",
@@ -474,6 +478,12 @@ def _scan_github(  # noqa: PLR0911 - distinct usage and credential failures
 
 
 def _finish_scan(args: argparse.Namespace, result: ScanResult) -> int:
+    if args.assessment_policy is not None:
+        try:
+            result = apply_policy(result, args.assessment_policy)
+        except PolicyError as exc:
+            sys.stderr.write(f"error: assessment policy: {exc}\n")
+            return EXIT_USAGE
     reporter = get_reporter(args.format)
     report = reporter.render(result)
     if args.inline:
@@ -505,6 +515,11 @@ def main(
     registry = registry if registry is not None else default_registry
     if args.command == "checks":
         return _list_checks(registry, args.provider, args.engine, args.format)
+    try:
+        args.assessment_policy = load_policy(args.policy) if args.policy is not None else None
+    except (OSError, ValueError) as exc:
+        sys.stderr.write(f"error: could not load assessment policy {args.policy}: {exc}\n")
+        return EXIT_USAGE
     if args.command == "scan" and args.provider == "gcp":
         return _scan_gcp(args, registry, gcp_api_factory)
     if args.command == "scan" and args.provider == "gke":

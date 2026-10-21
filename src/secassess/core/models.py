@@ -92,6 +92,22 @@ def sanitize_evidence(value: Any) -> Any:
 
 
 @dataclass(frozen=True, slots=True)
+class Assessment:
+    """Policy evaluation, retaining the scanner outcome separately from status."""
+
+    original_status: Status
+    source: str
+    reason: str
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "original_status": self.original_status.value,
+            "source": self.source,
+            "reason": self.reason,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class Finding:
     """Result of evaluating one check against one resource."""
 
@@ -103,13 +119,14 @@ class Finding:
     evidence: Mapping[str, Any] = field(default_factory=dict)
     references: Sequence[Reference] = ()
     remediation: str = ""
+    assessment: Assessment | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "evidence", MappingProxyType(sanitize_evidence(self.evidence)))
         object.__setattr__(self, "references", tuple(self.references))
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data = {
             "check_id": self.check_id,
             "status": self.status.value,
             "severity": self.severity.value,
@@ -127,3 +144,6 @@ class Finding:
             ],
             "remediation": self.remediation,
         }
+        if self.assessment is not None:
+            data["assessment"] = self.assessment.to_dict()
+        return data
