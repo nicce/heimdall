@@ -58,7 +58,7 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 │   │   └── github/      # Org, repo, and Actions workflow checks
 │   ├── engines/         # External scanners run as subprocesses; engines/prowler: runner, OCSF parser, checks (spec 0010)
 │   ├── benchmarks/      # Control catalogs (CIS GCP, CIS GKE, CIS GitHub, GCP best practices) as data (YAML)
-│   ├── reporters/       # json, sarif, markdown, csv
+│   ├── reporters/       # json, sarif, markdown, csv, html (offline dashboard; spec 0012)
 │   └── cli.py           # Entry point, e.g. `secassess scan gcp --org <id>`
 ├── specs/               # Spec-driven development: NNNN-slug.md specs + TEMPLATE.md
 ├── docs/

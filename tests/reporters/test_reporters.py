@@ -9,6 +9,7 @@ import pytest
 from secassess.core import REDACTED, Finding, ScanResult, Severity, Status
 from secassess.reporters import (
     CsvReporter,
+    HtmlReporter,
     JsonReporter,
     MarkdownReporter,
     SarifReporter,
@@ -25,6 +26,7 @@ from tests.conftest import FIXED_TIME
         ("markdown", MarkdownReporter, "md"),
         ("csv", CsvReporter, "csv"),
         ("sarif", SarifReporter, "sarif"),
+        ("html", HtmlReporter, "html"),
     ],
 )
 def test_get_reporter(name: str, cls: type, ext: str, sample_result: ScanResult) -> None:
@@ -38,8 +40,8 @@ def test_get_reporter(name: str, cls: type, ext: str, sample_result: ScanResult)
 
 def test_get_unknown_reporter_lists_available() -> None:
     """REQ-0001-40"""
-    assert available_reporters() == ["csv", "json", "markdown", "sarif"]
-    with pytest.raises(ValueError, match="csv, json, markdown, sarif"):
+    assert available_reporters() == ["csv", "html", "json", "markdown", "sarif"]
+    with pytest.raises(ValueError, match="csv, html, json, markdown, sarif"):
         get_reporter("xml")
 
 

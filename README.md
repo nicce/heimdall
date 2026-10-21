@@ -6,7 +6,7 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 
 ## Status
 
-- Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF) and a minimal CLI.
+- Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF, and [HTML](specs/0012-html-reports.md)) and a minimal CLI.
 - Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
 - GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `secassess scan gcp` with 74 automated checks (specs 0003 and [0004](specs/0004-gcp-resource-checks.md)) for CIS GCP Foundation v5.0.0 §1–8 and an organisation policy baseline. Recommendations that can't be automated map to the manual checklist. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
 - GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `secassess scan gke` with 24 read-only cluster and node-pool configuration checks, including 21 CIS GKE v1.6.0 controls. Pod, workload, Kubernetes RBAC, image-content and node-runtime assessment remain manual or future work.
@@ -40,6 +40,34 @@ The `checks` command writes a stable tab-separated catalog by default. Use
 `--format json` for a deterministic machine-readable catalog, and repeat
 `--provider {gcp,gke,github}` to select one or more providers.
 
+## HTML reports
+
+Use `--format html` with any scan provider or engine for a Prowler-style
+assessment dashboard:
+
+```bash
+uv run secassess scan gcp --project my-project --format html --output report.html
+uv run secassess scan gke --project my-project --format html
+uv run secassess scan github --org my-org --format html --inline > github.html
+```
+
+Open the resulting `.html` file in a browser. It is self-contained and works
+offline, without a server, CDN, or extra packages. Without `--output` or
+`--inline`, it is saved to `.reports/report-<provider>-YYMMDD-HHMMSS.html`.
+Markdown remains the default format.
+
+The dashboard includes scan-wide status cards, failed findings by severity, and
+a searchable table with combined status/severity filters, sortable columns and
+50 findings per page. Expand **Finding details** for remediation, versioned
+references and sanitized evidence. **Reset filters & sorting** restores the
+scan's original triage order. Filters do not change the scan-wide summaries;
+errors, skipped checks and manual reviews are not counted as passes.
+
+Without JavaScript, all findings and expandable details remain available.
+Printing includes all finding rows, not just the current page or filter.
+Treat reports as sensitive: evidence redaction removes secret-like keys, but
+resource identifiers and other assessment details are still included.
+
 ## Scanning GCP
 
 Scans are read-only and use [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials). Grant the roles in [docs/permissions.md](docs/permissions.md).
@@ -62,7 +90,7 @@ GCP-specific options:
 | `--allowed-domain` | Corporate domains for `gcp.iam.no_consumer_accounts` |
 | `--check`, `--exclude-check`, `--min-severity` | Select checks |
 | `--no-progress` | Disable the stderr progress spinner (shown only on a terminal; never written to reports or stdout) |
-| `--format {json,markdown,csv,sarif}` | Report format (default `markdown`) |
+| `--format {json,markdown,csv,sarif,html}` | Report format (default `markdown`) |
 | `--output PATH`, `--inline` | Explicit destination, or write the report to stdout |
 | `--fail-on SEVERITY` | Exit 1 if a `FAIL` finding meets the threshold (default `never`) |
 | `--quota-project` | Project billed for API quota |
@@ -133,7 +161,7 @@ GitHub-specific options:
 | `--include-forks` | Include forked repositories |
 | `--check CHECK_ID`, `--exclude-check CHECK_ID` | Select or exclude checks |
 | `--min-severity SEVERITY` | Only run checks at or above a severity |
-| `--format {json,markdown,csv,sarif}` | Report format (default `markdown`) |
+| `--format {json,markdown,csv,sarif,html}` | Report format (default `markdown`) |
 | `--output PATH`, `--inline` | Explicit destination, or write the report to stdout |
 | `--fail-on SEVERITY` | Exit 1 if a `FAIL` finding meets the threshold (default `never`) |
 

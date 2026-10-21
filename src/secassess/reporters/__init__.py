@@ -6,6 +6,7 @@ from typing import ClassVar, Protocol
 
 from secassess.core.runner import ScanResult
 from secassess.reporters.csv_reporter import CsvReporter
+from secassess.reporters.html import HtmlReporter
 from secassess.reporters.json_reporter import JsonReporter
 from secassess.reporters.markdown import MarkdownReporter
 from secassess.reporters.sarif import SarifReporter
@@ -19,7 +20,8 @@ class Reporter(Protocol):
 
 
 _REPORTERS: dict[str, type[Reporter]] = {
-    cls.name: cls for cls in (JsonReporter, MarkdownReporter, CsvReporter, SarifReporter)
+    cls.name: cls
+    for cls in (JsonReporter, MarkdownReporter, CsvReporter, SarifReporter, HtmlReporter)
 }
 
 
@@ -38,6 +40,7 @@ def get_reporter(name: str) -> Reporter:
 
 __all__ = [
     "CsvReporter",
+    "HtmlReporter",
     "JsonReporter",
     "MarkdownReporter",
     "Reporter",

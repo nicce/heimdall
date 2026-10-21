@@ -1,6 +1,6 @@
 # 0012 - Standalone HTML assessment reports
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-21
 - **Related**: [0001](0001-core-scaffold.md), [0010](0010-prowler-integration.md)
 
@@ -71,11 +71,11 @@ No provider API, permissions, core model or container dependencies change.
 
 ## Acceptance criteria
 
-- [ ] All `MUST` requirements have tests referencing their IDs.
-- [ ] Reporter and scan CLI regression tests pass.
-- [ ] Offline browser interactions, responsive layout and printing are verified.
-- [ ] Lint, formatting, type checks and tests pass.
-- [ ] README and reporter architecture documentation include HTML.
+- [x] All `MUST` requirements have tests referencing their IDs.
+- [x] Reporter and scan CLI regression tests pass.
+- [x] Offline browser interactions, responsive layout and printing are verified.
+- [x] Lint, formatting, type checks and tests pass.
+- [x] README and reporter architecture documentation include HTML.
 
 ## Test plan
 
