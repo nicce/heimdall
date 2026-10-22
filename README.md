@@ -1,5 +1,7 @@
 # Heimdall
 
+[![Quality](https://github.com/nicce/heimdall/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/nicce/heimdall/actions/workflows/quality.yml)
+
 Reusable Python modules for security assessments of **GCP foundation & Landing Zone**, **workloads on GKE**, and **GitHub & GitHub Actions**, checked against CIS Benchmarks and Google Cloud / GitHub security best practices.
 
 See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions and development workflow, and [specs/](specs/) for the specifications.
