@@ -7,9 +7,9 @@ from collections.abc import Iterable
 from datetime import timedelta
 from typing import Any
 
-from secassess.core import Check, Finding, Runner, ScanContext, Status
-from secassess.providers.gcp.api import Json
-from secassess.providers.gcp.environment import GcpEnvironment
+from heimdall.core import Check, Finding, Runner, ScanContext, Status
+from heimdall.providers.gcp.api import Json
+from heimdall.providers.gcp.environment import GcpEnvironment
 from tests.conftest import FIXED_TIME
 
 Key = tuple[str, ...]

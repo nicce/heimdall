@@ -24,7 +24,7 @@ Prowler pins a large dependency tree (for example `google-api-python-client`,
 `kubernetes`, `pydantic`, `pandas`, `cryptography`). It is installed through
 the optional `prowler` extra, like `zizmor` and `actionlint`, but it is run as
 an **external executable** via a subprocess and never imported, so its
-internals are not part of the `secassess` API. Prowler 5.44.0 pins
+internals are not part of the `heimdall` API. Prowler 5.44.0 pins
 `google-api-python-client==2.163.0`, so the `gcp` extra floor is lowered from
 `>=2.201.0` to `>=2.163.0` to keep the extras co-installable.
 
@@ -51,8 +51,8 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
 
 ### Packaging and discovery
 
-- **REQ-0010-01**: `secassess` MUST NOT import Prowler. Prowler is located as an
-  executable: `--prowler-path`, then `SECASSESS_PROWLER_PATH`, then the
+- **REQ-0010-01**: `heimdall` MUST NOT import Prowler. Prowler is located as an
+  executable: `--prowler-path`, then `HEIMDALL_PROWLER_PATH`, then the
   `prowler` executable next to the running Python interpreter, then `PATH`.
 - **REQ-0010-02**: The optional `prowler` extra MUST install `prowler` pinned to
   an exact version (initially `5.44.0`, restricted to Python < 3.14 as Prowler
@@ -119,7 +119,7 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
 
 ### CLI
 
-- **REQ-0010-40**: `secassess scan gcp` and `secassess scan gke` MUST accept
+- **REQ-0010-40**: `heimdall scan gcp` and `heimdall scan gke` MUST accept
   `--engine NAME` (repeatable) and `--engine all`. The default MUST be
   `prowler`. `all` runs every registered engine (currently `native` and
   `prowler`; engines added later are included automatically). `--engine native`
@@ -159,7 +159,7 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
   in-cluster check.
 - **REQ-0010-44**: `--check` ids given without `--engine` MUST search all
   engines, so a native check id still runs under the Prowler default.
-- **REQ-0010-45**: `secassess checks --engine NAME` MUST filter the catalog and
+- **REQ-0010-45**: `heimdall checks --engine NAME` MUST filter the catalog and
   the JSON catalog MUST include each check's `engine`.
 - **REQ-0010-49**: Default report filenames MUST be
   `.reports/<engine>-<provider>-YYMMDD-HHMMSS.<extension>`, replacing the
@@ -171,7 +171,7 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
 - **REQ-0010-43**: When Prowler is unavailable, the scan MUST continue with any
   other selected engines (REQ-0010-03) and report `SKIPPED` findings for
   Prowler; it MUST NOT silently fall back to native checks.
-- **REQ-0010-42**: `secassess checks` MUST list Prowler-backed checks without
+- **REQ-0010-42**: `heimdall checks` MUST list Prowler-backed checks without
   requiring Prowler to be installed.
 
 ### Documentation
@@ -207,7 +207,7 @@ internals are not part of the `secassess` API. Prowler 5.44.0 pins
 ## Design
 
 ```text
-src/secassess/engines/prowler/
+src/heimdall/engines/prowler/
 ├── runner.py        # discovery, allow-listed env, subprocess, timeout, temp dir
 └── parser.py        # OCSF JSON -> Finding, severity and status mapping
 ```
@@ -216,7 +216,7 @@ Prowler checks are dynamic, so they are produced by one registered check per
 target (`prowler.gcp`, `prowler.kubernetes`) that runs the subprocess once
 and yields many findings, rather than one registered check per Prowler rule.
 `Runner` converts unexpected exceptions to `ERROR` as usual. The engine package
-has no provider SDK imports, so `secassess checks` works without Prowler.
+has no provider SDK imports, so `heimdall checks` works without Prowler.
 
 ## Acceptance criteria
 

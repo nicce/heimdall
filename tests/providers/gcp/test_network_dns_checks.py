@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from secassess.core import Status
-from secassess.providers.gcp.api import Json
-from secassess.providers.gcp.checks.dns import DnssecEnabled, DnssecNoRsaSha1
-from secassess.providers.gcp.checks.network import (
+from heimdall.core import Status
+from heimdall.providers.gcp.api import Json
+from heimdall.providers.gcp.checks.dns import DnssecEnabled, DnssecNoRsaSha1
+from heimdall.providers.gcp.checks.network import (
     DnsLogging,
     LbLoggingEnabled,
     NoDefaultNetwork,

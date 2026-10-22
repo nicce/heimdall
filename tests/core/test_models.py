@@ -4,7 +4,7 @@ import dataclasses
 
 import pytest
 
-from secassess.core import REDACTED, Finding, Reference, Severity, Status
+from heimdall.core import REDACTED, Finding, Reference, Severity, Status
 
 
 def test_severity_members_and_ordering() -> None:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from secassess.core import (
+from heimdall.core import (
     Check,
     DuplicateCheckError,
     Registry,

@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import secassess.providers.gcp.checks  # registers GCP checks
-import secassess.providers.github.checks
-import secassess.providers.gke.checks  # noqa: F401 - registers GKE checks
-from secassess.core import default_registry
+import heimdall.providers.gcp.checks  # registers GCP checks
+import heimdall.providers.github.checks
+import heimdall.providers.gke.checks  # noqa: F401 - registers GKE checks
+from heimdall.core import default_registry
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
 ROW = re.compile(r"^\| `(?P<id>[a-z0-9_.]+)` \| (?P<severity>[A-Z]+) \| (?P<refs>[^|]+) \|")
@@ -236,6 +236,6 @@ def test_prowler_docs_cover_registered_engine_checks() -> None:
         "roles/iam.securityReviewer",
     ):
         assert phrase in permissions
-    for phrase in ("secassess[prowler]", "--engine", ">=2.163.0"):
+    for phrase in ("heimdall-sec[prowler]", "--engine", ">=2.163.0"):
         assert phrase in readme
     assert "Prowler as default engine" in agents

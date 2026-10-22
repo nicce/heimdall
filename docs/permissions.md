@@ -1,6 +1,6 @@
 # Provider scan permissions
 
-`secassess scan gcp` and `secassess scan gke` only read configuration. The API
+`heimdall scan gcp` and `heimdall scan gke` only read configuration. The API
 wrapper refuses any method other than `get`, `list`, `aggregatedList`,
 `getIamPolicy` and `getEffectivePolicy`. Grant the scanning identity read-only
 roles only.
@@ -17,7 +17,7 @@ When using user credentials, some APIs (for example API Keys, Org Policy and Ess
 
 ## GitHub scans
 
-`secassess scan github` uses a read-only GitHub token from `GITHUB_TOKEN` or
+`heimdall scan github` uses a read-only GitHub token from `GITHUB_TOKEN` or
 `GH_TOKEN`. No write permission is required, and the token is never accepted
 on the command line.
 
@@ -98,7 +98,7 @@ Per-project resource APIs (Compute, DNS, KMS, API Keys, Cloud SQL Admin, BigQuer
 
 ## GKE scan permissions and scope
 
-The minimal predefined roles for `secassess scan gke` are:
+The minimal predefined roles for `heimdall scan gke` are:
 
 | Role | Used by |
 |------|---------|

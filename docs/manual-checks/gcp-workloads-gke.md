@@ -8,7 +8,7 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 
 ## Automated coverage and limitations
 
-`secassess scan gke` reads Google Cloud cluster and node-pool configuration. It
+`heimdall scan gke` reads Google Cloud cluster and node-pool configuration. It
 does not connect to the Kubernetes API, inspect node files or processes, or
 scan image contents. A passing automated report therefore does **not** assess:
 

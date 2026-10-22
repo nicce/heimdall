@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from secassess.core import Check, Finding, Runner, ScanContext
-from secassess.providers.gcp.api import Json
-from secassess.providers.gke.environment import GkeEnvironment
+from heimdall.core import Check, Finding, Runner, ScanContext
+from heimdall.providers.gcp.api import Json
+from heimdall.providers.gke.environment import GkeEnvironment
 from tests.conftest import FIXED_TIME
 from tests.providers.gcp.fake import FakeGcpApi
 

@@ -8,7 +8,7 @@
 
 ## Context
 
-`secassess` is meant to run in CI/CD pipelines such as GitHub Actions as well as on
+`heimdall` is meant to run in CI/CD pipelines such as GitHub Actions as well as on
 an assessor's workstation. A local install needs Python 3.11, uv, the provider
 extras, Prowler and, for the GKE in-cluster scan, the Google Cloud CLI with
 `gke-gcloud-auth-plugin`. A container image bundles all of this so the CLI
@@ -34,8 +34,8 @@ behaves the same everywhere with one `docker run`.
 ## Requirements
 
 - **REQ-0011-01**: The repository MUST provide a `Dockerfile` at its root whose
-  image entrypoint runs `secassess` with the container arguments, so
-  `docker run IMAGE ARGS` behaves as `secassess ARGS`.
+  image entrypoint runs `heimdall` with the container arguments, so
+  `docker run IMAGE ARGS` behaves as `heimdall ARGS`.
 - **REQ-0011-02**: All base images MUST be pinned by tag and digest. The uv
   image MUST use the same uv version as CI.
 - **REQ-0011-03**: The image MUST install dependencies from `uv.lock` with
@@ -73,8 +73,8 @@ Multi-stage `Dockerfile`:
 | Stage | Base | Purpose |
 |-------|------|---------|
 | `uv` | `ghcr.io/astral-sh/uv:0.7.6@sha256:…` | Source of the pinned uv binary |
-| `builder` | `python:3.11-slim-trixie@sha256:…` | `uv sync --locked --no-dev --all-extras --no-editable` into `/opt/secassess` (dependencies first for layer caching), then warms the bytecode cache |
-| `slim` | same Python base | Copies `/opt/secassess`, puts its `bin/` on `PATH`, `tzdata`, user `secassess` (UID 10001), `WORKDIR /work`, `ENTRYPOINT ["secassess-entrypoint"]` |
+| `builder` | `python:3.11-slim-trixie@sha256:…` | `uv sync --locked --no-dev --all-extras --no-editable` into `/opt/heimdall` (dependencies first for layer caching), then warms the bytecode cache |
+| `slim` | same Python base | Copies `/opt/heimdall`, puts its `bin/` on `PATH`, `tzdata`, user `heimdall` (UID 10001), `WORKDIR /work`, `ENTRYPOINT ["heimdall-entrypoint"]` |
 | `full` (default) | `slim` | Adds `google-cloud-cli` and `google-cloud-cli-gke-gcloud-auth-plugin` (`GCLOUD_CLI_VERSION` build argument; Google's apt key fingerprint is verified) and puts `/usr/lib/google-cloud-sdk/bin` on `PATH` |
 
 The virtual environment's interpreter is the base image's `/usr/local/bin/python3.11`,
@@ -83,12 +83,12 @@ that interpreter (spec 0010) and the analyzers on `PATH` (spec 0007).
 
 Bytecode: the runtime user can't write `.pyc` files, but compiling every module
 (`UV_COMPILE_BYTECODE`) adds ~900 MB because Prowler depends on the AWS, Azure
-and OCI SDKs. The builder instead runs `secassess checks`, `prowler --version`
+and OCI SDKs. The builder instead runs `heimdall checks`, `prowler --version`
 and `prowler {gcp,kubernetes,github} --list-checks` and imports the Google,
 GitHub and Kubernetes clients, so only modules used by our scans are cached
 (~75 MB). That halves Prowler start-up time compared with no cache.
 
-`docker/entrypoint.sh` (`secassess-entrypoint`) execs `secassess "$@"`. Its one
+`docker/entrypoint.sh` (`heimdall-entrypoint`) execs `heimdall "$@"`. Its one
 other job is REQ-0011-12: `gke-gcloud-auth-plugin` calls
 `gcloud config config-helper`, which fails on a read-only config directory
 because it writes its credential cache and logs. Copying the config lets
@@ -96,7 +96,7 @@ users mount their host config read-only. Prowler already forwards
 `CLOUDSDK_CONFIG` to its subprocess (spec 0010), and google-auth also reads ADC
 from it.
 
-`HOME` (`/home/secassess`) and `/work` are mode `1777` so the image works with
+`HOME` (`/home/heimdall`) and `/work` are mode `1777` so the image works with
 `--user "$(id -u):$(id -g)"`, which is needed when the bind-mounted working
 directory is owned by another UID (for example on Linux CI runners).
 
@@ -104,8 +104,8 @@ Credentials at run time:
 
 | Scan | Container input |
 |------|-----------------|
-| `scan gcp`, `scan gke` (API) | `GOOGLE_APPLICATION_CREDENTIALS` pointing to a read-only mounted credential file, or the host gcloud config mounted read-only at `/home/secassess/.config/gcloud` |
-| `scan gke` in-cluster | Additionally the kubeconfig at `/home/secassess/.kube/config` (read-only); with `gke-gcloud-auth-plugin` kubeconfigs also the gcloud config (`full` only). Token-based kubeconfigs (e.g. `get-gke-credentials`) work in `slim` too |
+| `scan gcp`, `scan gke` (API) | `GOOGLE_APPLICATION_CREDENTIALS` pointing to a read-only mounted credential file, or the host gcloud config mounted read-only at `/home/heimdall/.config/gcloud` |
+| `scan gke` in-cluster | Additionally the kubeconfig at `/home/heimdall/.kube/config` (read-only); with `gke-gcloud-auth-plugin` kubeconfigs also the gcloud config (`full` only). Token-based kubeconfigs (e.g. `get-gke-credentials`) work in `slim` too |
 | `scan github` | `-e GITHUB_TOKEN` (or `GH_TOKEN`) |
 
 ## Verification
@@ -130,7 +130,7 @@ the container. Finding sets (check, status, resource) were identical:
 
 - `tests/test_container.py` statically verifies the `Dockerfile` and
   `.dockerignore` (REQ-0011-01 to -09, -11), and runs `docker/entrypoint.sh`
-  with fake `gcloud`/`secassess` executables (REQ-0011-12). The shell's `PATH`
+  with fake `gcloud`/`heimdall` executables (REQ-0011-12). The shell's `PATH`
   contains only the test executables and the required `mktemp`/`tar` utilities,
   so a host-installed `gcloud` cannot affect the missing-gcloud cases. All four
   combinations of gcloud availability and config writability are covered.

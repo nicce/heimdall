@@ -8,8 +8,8 @@ from html.parser import HTMLParser
 
 import pytest
 
-from secassess.core import REDACTED, Finding, Reference, ScanResult, Severity, Status
-from secassess.reporters import HtmlReporter
+from heimdall.core import REDACTED, Finding, Reference, ScanResult, Severity, Status
+from heimdall.reporters import HtmlReporter
 from tests.conftest import FIXED_TIME
 
 

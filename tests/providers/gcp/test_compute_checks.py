@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from secassess.core import Check, Status
-from secassess.providers.gcp.api import Json
-from secassess.providers.gcp.checks.compute import (
+from heimdall.core import Check, Status
+from heimdall.providers.gcp.api import Json
+from heimdall.providers.gcp.checks.compute import (
     BlockProjectSshKeys,
     ConfidentialComputing,
     NoDefaultServiceAccount,

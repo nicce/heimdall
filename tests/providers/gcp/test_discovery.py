@@ -10,9 +10,9 @@ import httplib2
 import pytest
 from googleapiclient.errors import HttpError
 
-from secassess.providers.gcp import discovery
-from secassess.providers.gcp.discovery import DiscoveryGcpApi, map_http_error
-from secassess.providers.gcp.errors import (
+from heimdall.providers.gcp import discovery
+from heimdall.providers.gcp.discovery import DiscoveryGcpApi, map_http_error
+from heimdall.providers.gcp.errors import (
     ApiDisabledError,
     GcpApiError,
     NotFoundError,

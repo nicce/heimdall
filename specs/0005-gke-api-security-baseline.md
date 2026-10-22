@@ -32,7 +32,7 @@ Kubernetes API or external-scanner specification.
 
 ## Goals
 
-- Add a `secassess scan gke` command that discovers and evaluates GKE clusters
+- Add a `heimdall scan gke` command that discovers and evaluates GKE clusters
   using Application Default Credentials and read-only Google APIs.
 - Cover the CIS GKE v1.6.0 controls whose state is available through the GKE,
   Compute, Service Usage and related Google Cloud APIs.
@@ -81,7 +81,7 @@ Kubernetes API or external-scanner specification.
 
 ### CLI and targeting
 
-- **REQ-0005-10**: `secassess scan gke` MUST require at least one repeatable
+- **REQ-0005-10**: `heimdall scan gke` MUST require at least one repeatable
   `--project PROJECT` and MUST scan every GKE cluster in those projects by
   default.
 - **REQ-0005-11**: `--cluster LOCATION/NAME` (or a bare cluster `NAME`, which matches every cluster of that name in scope) MUST be repeatable and, when
@@ -195,7 +195,7 @@ one cluster-scoped `SKIPPED` finding.
 ### Modules
 
 ```text
-src/secassess/providers/gke/
+src/heimdall/providers/gke/
 ├── __init__.py
 ├── environment.py       # project/cluster discovery and canonical identities
 └── checks/
@@ -259,7 +259,7 @@ benchmark landing page in check metadata.
       paths without live cloud calls.
 - [x] Standard and Autopilot behavior is covered by fixtures.
 - [x] No source module imports a Kubernetes client, kube-bench or Trivy.
-- [x] `secassess checks --provider gke` works without the `gcp` extra installed.
+- [x] `heimdall checks --provider gke` works without the `gcp` extra installed.
 - [x] The full quality gate passes.
 - [x] Related docs and roadmap status are updated without claiming workload
       coverage.

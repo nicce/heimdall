@@ -10,7 +10,7 @@ Before any provider checks (GCP, GKE, GitHub) can be written, the repository nee
 
 ## Goals
 
-- Installable Python package `secassess` (src layout) managed with `uv`.
+- Installable Python package `heimdall` (src layout) managed with `uv`.
 - Quality gate tooling: `ruff` (lint + format), `mypy --strict`, `pytest`.
 - Core domain model: `Severity`, `Status`, `Reference`, `Finding`, `CheckMetadata`, `Check`, `ScanContext`, `ScanResult`.
 - `Registry` for registering and selecting checks.
@@ -29,9 +29,9 @@ Before any provider checks (GCP, GKE, GitHub) can be written, the repository nee
 
 ### Packaging & tooling
 
-- **REQ-0001-01**: The project MUST be a `pyproject.toml`-based package named `secassess` in `src/secassess`, requiring Python ≥ 3.11, with no unconditional runtime dependencies beyond the standard library (provider SDKs are optional extras, see REQ-0003-01).
+- **REQ-0001-01**: The project MUST be a `pyproject.toml`-based package named `heimdall` in `src/heimdall`, requiring Python ≥ 3.11, with no unconditional runtime dependencies beyond the standard library (provider SDKs are optional extras, see REQ-0003-01).
 - **REQ-0001-02**: `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy` (strict) and `uv run pytest` MUST all pass.
-- **REQ-0001-03**: The package MUST expose a `secassess` console script.
+- **REQ-0001-03**: The package MUST expose a `heimdall` console script.
 
 ### Domain model
 
@@ -74,13 +74,13 @@ Before any provider checks (GCP, GKE, GitHub) can be written, the repository nee
 
 ### CLI
 
-- **REQ-0001-50**: `secassess --version` MUST print the package version.
-- **REQ-0001-51**: `secassess checks [--provider P]` MUST list registered checks (id, severity, title), one per line, sorted by id, exiting 0.
+- **REQ-0001-50**: `heimdall --version` MUST print the package version.
+- **REQ-0001-51**: `heimdall checks [--provider P]` MUST list registered checks (id, severity, title), one per line, sorted by id, exiting 0.
 
 ## Design
 
 ```
-src/secassess/
+src/heimdall/
 ├── __init__.py          # __version__
 ├── core/
 │   ├── __init__.py      # public re-exports

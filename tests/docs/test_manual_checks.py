@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from secassess.core import CHECK_ID_PATTERN, Severity
+from heimdall.core import CHECK_ID_PATTERN, Severity
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs" / "manual-checks"

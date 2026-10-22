@@ -83,7 +83,7 @@ workflow files themselves using the same read-only client.
 ### Analyzer boundary
 
 - **REQ-0007-20**: Workflow security and syntax semantics MUST be delegated to
-  the pinned external analyzers. `secassess` MUST preserve their native
+  the pinned external analyzers. `heimdall` MUST preserve their native
   identifiers and MUST NOT claim coverage that the selected tool versions do
   not provide.
 
@@ -114,7 +114,7 @@ All checks use `provider="github"` and `scope="actions"`.
 ## Design
 
 ```text
-src/secassess/providers/github/
+src/heimdall/providers/github/
 ├── workflow.py              # workflow retrieval and tool-result normalization
 └── checks/actions.py        # per_workflow wrapper + normalized findings
 ```
@@ -122,7 +122,7 @@ src/secassess/providers/github/
 `GithubEnvironment` gains cached `workflows(repo)` loading. `GithubCheck` gains
 `per_workflow`, following the `per_repo` isolation pattern. Each workflow is
 placed in an isolated temporary workspace and passed to `zizmor` and
-`actionlint` using their machine-readable output modes. `secassess` parses
+`actionlint` using their machine-readable output modes. `heimdall` parses
 diagnostics, preserves native identifiers, and maps them to `Finding`; it does
 not duplicate the tools' analyzers. Tool execution receives a sanitized
 environment without GitHub credentials, uses bounded output and a timeout, and

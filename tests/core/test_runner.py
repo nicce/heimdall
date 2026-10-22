@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from secassess.core import (
+from heimdall.core import (
     Check,
     Finding,
     Runner,

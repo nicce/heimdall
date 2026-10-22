@@ -5,14 +5,14 @@ import subprocess
 import sys
 from typing import Any
 
-from secassess.core import ScanContext, Status, default_registry
-from secassess.providers.github.checks import actions
-from secassess.providers.github.environment import (
+from heimdall.core import ScanContext, Status, default_registry
+from heimdall.providers.github.checks import actions
+from heimdall.providers.github.environment import (
     GithubEnvironment,
     GithubRepository,
     GithubWorkflow,
 )
-from secassess.providers.github.workflow import (
+from heimdall.providers.github.workflow import (
     INSTALL_HINT,
     MAX_OUTPUT,
     ToolDiagnostic,
@@ -154,7 +154,7 @@ def test_execute_bounds_stdout_and_stderr() -> None:
 def test_run_tool_rejects_oversized_workflow(monkeypatch: Any) -> None:
     """REQ-0007-12: files larger than 1 MiB produce an error."""
     monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
-    monkeypatch.setattr("secassess.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
     result = run_tool("zizmor", _workflow("x" * 1_048_577))
     assert result.error == "Workflow file exceeds the 1 MiB limit"
 
@@ -162,9 +162,9 @@ def test_run_tool_rejects_oversized_workflow(monkeypatch: Any) -> None:
 def test_run_tool_reports_timeout(monkeypatch: Any) -> None:
     """REQ-0007-06: analyzer timeouts produce explicit errors."""
     monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
-    monkeypatch.setattr("secassess.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
     monkeypatch.setattr(
-        "secassess.providers.github.workflow._execute",
+        "heimdall.providers.github.workflow._execute",
         lambda command: (_ for _ in ()).throw(subprocess.TimeoutExpired(command, 30)),
     )
     assert run_tool("zizmor", _workflow()).error == "zizmor timed out"
@@ -173,9 +173,9 @@ def test_run_tool_reports_timeout(monkeypatch: Any) -> None:
 def test_run_tool_reports_nonzero_exit(monkeypatch: Any) -> None:
     """REQ-0007-06: non-zero analyzer exits produce explicit errors."""
     monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
-    monkeypatch.setattr("secassess.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
     monkeypatch.setattr(
-        "secassess.providers.github.workflow._execute", lambda command: (2, "", "failed")
+        "heimdall.providers.github.workflow._execute", lambda command: (2, "", "failed")
     )
     assert run_tool("actionlint", _workflow()).error == "actionlint exited with code 2"
 
@@ -183,9 +183,9 @@ def test_run_tool_reports_nonzero_exit(monkeypatch: Any) -> None:
 def test_run_tool_reports_start_failure(monkeypatch: Any) -> None:
     """REQ-0007-06: analyzer startup failures produce explicit errors."""
     monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
-    monkeypatch.setattr("secassess.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
     monkeypatch.setattr(
-        "secassess.providers.github.workflow._execute",
+        "heimdall.providers.github.workflow._execute",
         lambda command: (_ for _ in ()).throw(OSError("not executable")),
     )
     assert "failed to start" in (run_tool("zizmor", _workflow()).error or "")
@@ -194,9 +194,9 @@ def test_run_tool_reports_start_failure(monkeypatch: Any) -> None:
 def test_run_tool_reports_invalid_json(monkeypatch: Any) -> None:
     """REQ-0007-06, REQ-0007-12: invalid analyzer output produces an error."""
     monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
-    monkeypatch.setattr("secassess.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
     monkeypatch.setattr(
-        "secassess.providers.github.workflow._execute", lambda command: (1, "not-json", "")
+        "heimdall.providers.github.workflow._execute", lambda command: (1, "not-json", "")
     )
     assert "invalid machine-readable output" in (run_tool("zizmor", _workflow()).error or "")
 

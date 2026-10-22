@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from secassess.core import Check, CheckMetadata, Finding, Runner, ScanContext, Severity, Status
-from secassess.core.registry import Registry
+from heimdall.core import Check, CheckMetadata, Finding, Runner, ScanContext, Severity, Status
+from heimdall.core.registry import Registry
 
 
 def _check(check_id: str, **kwargs: object) -> type[Check]:

@@ -1,0 +1,26 @@
+"""JSON reporter."""
+
+from __future__ import annotations
+
+import json
+from typing import Any, ClassVar
+
+from heimdall.core.runner import ScanResult
+
+
+def result_to_dict(result: ScanResult) -> dict[str, Any]:
+    return {
+        "started_at": result.started_at.isoformat(),
+        "finished_at": result.finished_at.isoformat(),
+        "checks": list(result.checks),
+        "summary": {status.value: count for status, count in result.summary().items()},
+        "findings": [finding.to_dict() for finding in result.findings],
+    }
+
+
+class JsonReporter:
+    name: ClassVar[str] = "json"
+    file_extension: ClassVar[str] = "json"
+
+    def render(self, result: ScanResult) -> str:
+        return json.dumps(result_to_dict(result), indent=2, sort_keys=True, default=str) + "\n"

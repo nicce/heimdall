@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from secassess.core import ScanContext, SkipCheck
-from secassess.engines.prowler import kubeconfig
-from secassess.engines.prowler.checks import ProwlerKubernetesScan
+from heimdall.core import ScanContext, SkipCheck
+from heimdall.engines.prowler import kubeconfig
+from heimdall.engines.prowler.checks import ProwlerKubernetesScan
 
 KUBECONFIG = """\
 apiVersion: v1

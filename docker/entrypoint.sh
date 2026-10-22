@@ -1,5 +1,5 @@
 #!/bin/sh
-# Container entrypoint: runs `secassess "$@"`.
+# Container entrypoint: runs `heimdall "$@"`.
 #
 # gcloud (called by gke-gcloud-auth-plugin for the GKE in-cluster scan) must
 # write its token cache and logs. When the host gcloud config is mounted
@@ -15,4 +15,4 @@ if [ -d "${config}" ] && [ ! -w "${config}" ] && command -v gcloud > /dev/null 2
     export CLOUDSDK_CONFIG
 fi
 
-exec secassess "$@"
+exec heimdall "$@"

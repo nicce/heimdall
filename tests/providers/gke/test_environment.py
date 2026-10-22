@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from secassess.providers.gke.environment import GkeEnvironment
+from heimdall.providers.gke.environment import GkeEnvironment
 from tests.providers.gcp.fake import FakeGcpApi
 from tests.providers.gke.fake import secure_cluster, secure_node_pool
 

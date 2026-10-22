@@ -6,7 +6,7 @@ import json
 from dataclasses import replace
 from html import escape
 
-from secassess.core import (
+from heimdall.core import (
     AssessmentPolicy,
     ReferenceSelector,
     ReviewDecision,
@@ -14,7 +14,7 @@ from secassess.core import (
     Status,
     apply_policy,
 )
-from secassess.reporters import get_reporter
+from heimdall.reporters import get_reporter
 
 
 def test_policy_json_includes_original_outcomes_and_redacted_evidence(

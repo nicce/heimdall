@@ -5,11 +5,11 @@ from typing import Any
 
 import pytest
 
-import secassess.providers.github.checks  # noqa: F401
-from secassess.cli import main
-from secassess.core import ScanContext, Status, default_registry
-from secassess.providers.github.environment import GithubEnvironment
-from secassess.providers.github.errors import NotFoundError
+import heimdall.providers.github.checks  # noqa: F401
+from heimdall.cli import main
+from heimdall.core import ScanContext, Status, default_registry
+from heimdall.providers.github.environment import GithubEnvironment
+from heimdall.providers.github.errors import NotFoundError
 
 
 class FakeGithubApi:

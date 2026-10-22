@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from secassess.core import Status
-from secassess.providers.gcp.api import Json
-from secassess.providers.gcp.checks.apikeys import (
+from heimdall.core import Status
+from heimdall.providers.gcp.api import Json
+from heimdall.providers.gcp.checks.apikeys import (
     ApiKeyApiRestrictions,
     ApiKeyApplicationRestrictions,
     ApiKeyRotation,
     NoApiKeys,
     app_restriction_problem,
 )
-from secassess.providers.gcp.checks.kms import (
+from heimdall.providers.gcp.checks.kms import (
     KmsKeyRotation,
     KmsNoPublicKeys,
     KmsSeparationOfDuties,

@@ -3,8 +3,8 @@ from __future__ import annotations
 import io
 import time
 
-from secassess.core import Check, Runner, ScanContext
-from secassess.progress import progress
+from heimdall.core import Check, Runner, ScanContext
+from heimdall.progress import progress
 
 
 class _Tty(io.StringIO):

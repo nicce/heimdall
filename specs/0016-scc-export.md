@@ -68,7 +68,7 @@ to SCC as findings of a custom source. SCC v2 supports this through
 
 ## Design
 
-- New package `secassess/exporters/scc/` (not a reporter: it has side effects
+- New package `heimdall/exporters/scc/` (not a reporter: it has side effects
   and a different lifecycle). `mapping.py` is pure (Finding -> SCC dict, ID
   hash); `client.py` wraps the SCC SDK behind a small Protocol with a fake in
   tests; `sync.py` computes create/update/deactivate sets.

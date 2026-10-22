@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from secassess.core import Status
-from secassess.providers.gcp.checks.iam import (
+from heimdall.core import Status
+from heimdall.providers.gcp.checks.iam import (
     NoConsumerAccounts,
     NoProjectLevelSaImpersonation,
     NoUserManagedSaKeys,
@@ -11,7 +11,7 @@ from secassess.providers.gcp.checks.iam import (
     SaNoAdminRoles,
     SaSeparationOfDuties,
 )
-from secassess.providers.gcp.iam import is_google_managed_sa, is_user_managed_sa, parse_member
+from heimdall.providers.gcp.iam import is_google_managed_sa, is_user_managed_sa, parse_member
 from tests.providers.gcp.fake import (
     FakeGcpApi,
     api_with_projects,

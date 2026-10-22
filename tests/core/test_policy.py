@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from secassess.core import (
+from heimdall.core import (
     REDACTED,
     AssessmentPolicy,
     Finding,

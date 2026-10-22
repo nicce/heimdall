@@ -6,13 +6,13 @@ import json
 from dataclasses import replace
 from html import escape
 
-from secassess.core import (
+from heimdall.core import (
     AssessmentPolicy,
     ReferenceSelector,
     ScanResult,
     apply_policy,
 )
-from secassess.reporters import get_reporter
+from heimdall.reporters import get_reporter
 from tests.reporters.test_html import Document
 
 

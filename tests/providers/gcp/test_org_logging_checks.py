@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from secassess.core import Status
-from secassess.providers.gcp.api import Json
-from secassess.providers.gcp.checks.logging import (
+from heimdall.core import Status
+from heimdall.providers.gcp.api import Json
+from heimdall.providers.gcp.checks.logging import (
     AssetInventoryEnabled,
     AuditLogsAllServices,
     SinkAllLogs,
     SinkRetentionLocked,
 )
-from secassess.providers.gcp.checks.org import (
+from heimdall.providers.gcp.checks.org import (
     BOOLEAN_CONSTRAINTS,
     LIST_CONSTRAINTS,
     EssentialContacts,
@@ -20,7 +20,7 @@ from secassess.providers.gcp.checks.org import (
     boolean_enforced,
     list_restricted,
 )
-from secassess.providers.gcp.errors import NotFoundError
+from heimdall.providers.gcp.errors import NotFoundError
 from tests.providers.gcp.fake import (
     FakeGcpApi,
     api_with_projects,

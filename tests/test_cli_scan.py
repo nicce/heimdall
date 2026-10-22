@@ -1,4 +1,4 @@
-"""Tests for ``secassess scan gcp`` (REQ-0003-4x) using an injected fake API."""
+"""Tests for ``heimdall scan gcp`` (REQ-0003-4x) using an injected fake API."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from secassess.cli import GcpApiFactory, main
-from secassess.providers.gcp.api import GcpApi
+from heimdall.cli import GcpApiFactory, main
+from heimdall.providers.gcp.api import GcpApi
 from tests.providers.gcp.fake import FakeGcpApi, api_with_projects
 
 CHECK = "gcp.network.no_default_network"
@@ -98,7 +98,7 @@ def test_default_timestamped_output_file(
             return datetime(2026, 10, 8, 9, 4, 42).astimezone()
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("secassess.cli.datetime", FrozenDatetime)
+    monkeypatch.setattr("heimdall.cli.datetime", FrozenDatetime)
 
     assert _scan(_api(), "--project", "p1", "--check", CHECK, "--format", fmt) == 0
 
@@ -207,9 +207,9 @@ def test_missing_extra_exits_2(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """REQ-0003-42"""
-    monkeypatch.setitem(sys.modules, "secassess.providers.gcp.discovery", None)
+    monkeypatch.setitem(sys.modules, "heimdall.providers.gcp.discovery", None)
     assert main(["scan", "gcp", "--project", "p1"]) == 2
-    assert "pip install 'secassess[gcp]'" in capsys.readouterr().err
+    assert "pip install 'heimdall-sec[gcp]'" in capsys.readouterr().err
 
 
 def test_credential_errors_exit_2(capsys: pytest.CaptureFixture[str]) -> None:
@@ -233,7 +233,7 @@ def test_checks_lists_gcp_without_extra() -> None:
     code = (
         "import sys;"
         "sys.modules['googleapiclient'] = None; sys.modules['google.auth'] = None;"
-        "from secassess.cli import main;"
+        "from heimdall.cli import main;"
         "sys.exit(main(['checks', '--provider', 'gcp', '--engine', 'native']))"
     )
     result = subprocess.run(  # noqa: S603 - fixed argv

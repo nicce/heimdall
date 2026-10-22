@@ -19,7 +19,7 @@ CIS §1–§7 together contain about 80 controls. To keep this change reviewable
 - A typed, read-only, mockable GCP API facade with consistent error mapping.
 - Discovery of the organisation → folders → projects hierarchy, scoped by org, folder or project.
 - 26 checks (table below), each emitting per-resource findings and failing per project rather than aborting.
-- `secassess scan gcp` producing any report format, with optional non-zero exit on failures.
+- `heimdall scan gcp` producing any report format, with optional non-zero exit on failures.
 - `docs/controls.md` (coverage matrix) and `docs/permissions.md` (required roles), kept in sync by tests.
 
 ## Non-goals
@@ -34,7 +34,7 @@ CIS §1–§7 together contain about 80 controls. To keep this change reviewable
 ### Packaging
 
 - **REQ-0003-01**: GCP dependencies (`google-api-python-client`, `google-auth`) MUST be declared as the optional extra `gcp`. The package MUST have no unconditional runtime dependencies. *Amends REQ-0001-01.*
-- **REQ-0003-02**: Importing `secassess.providers.gcp.checks` MUST NOT import `googleapiclient`, so checks can be listed without the extra installed.
+- **REQ-0003-02**: Importing `heimdall.providers.gcp.checks` MUST NOT import `googleapiclient`, so checks can be listed without the extra installed.
 
 ### API layer
 
@@ -97,10 +97,10 @@ All checks have `provider="gcp"` and `scope="foundation"`, and reference CIS GCP
 
 ### CLI
 
-- **REQ-0003-40**: `secassess scan gcp` MUST accept `--org`, `--folder` (repeatable), `--project` (repeatable), `--exclude-project` (repeatable glob), `--allowed-domain` (repeatable), `--check` / `--exclude-check` (repeatable), `--min-severity`, `--format {json,markdown,csv,sarif}` (default `markdown`), `--output PATH`, `--inline`, `--fail-on {never,INFO,LOW,MEDIUM,HIGH,CRITICAL}` (default `never`) and `--quota-project`. At least one of `--org`, `--folder` or `--project` is required. Unless `--output` or `--inline` is specified, the report MUST be written to `.reports/report-gcp-YYMMDD-HHMMSS.<extension>`, where the extension comes from the selected reporter. The output directory MUST be created when needed and the written path MUST be reported on stderr. `--inline` MUST write the report to stdout and MUST be mutually exclusive with `--output`.
+- **REQ-0003-40**: `heimdall scan gcp` MUST accept `--org`, `--folder` (repeatable), `--project` (repeatable), `--exclude-project` (repeatable glob), `--allowed-domain` (repeatable), `--check` / `--exclude-check` (repeatable), `--min-severity`, `--format {json,markdown,csv,sarif}` (default `markdown`), `--output PATH`, `--inline`, `--fail-on {never,INFO,LOW,MEDIUM,HIGH,CRITICAL}` (default `never`) and `--quota-project`. At least one of `--org`, `--folder` or `--project` is required. Unless `--output` or `--inline` is specified, the report MUST be written to `.reports/report-gcp-YYMMDD-HHMMSS.<extension>`, where the extension comes from the selected reporter. The output directory MUST be created when needed and the written path MUST be reported on stderr. `--inline` MUST write the report to stdout and MUST be mutually exclusive with `--output`.
 - **REQ-0003-41**: Exit code MUST be 1 if `--fail-on` is a severity and `has_failures(that severity)` is true, 0 otherwise, and 2 for usage errors. A one-line summary of counts per status MUST be written to stderr.
-- **REQ-0003-42**: If the `gcp` extra is missing, `scan gcp` MUST exit 2 with a message telling the user to install `secassess[gcp]`.
-- **REQ-0003-43**: `secassess checks` MUST list the GCP checks without the `gcp` extra installed.
+- **REQ-0003-42**: If the `gcp` extra is missing, `scan gcp` MUST exit 2 with a message telling the user to install `heimdall-sec[gcp]`.
+- **REQ-0003-43**: `heimdall checks` MUST list the GCP checks without the `gcp` extra installed.
 - **REQ-0003-44**: Credentials MUST come from Application Default Credentials. No credential material is accepted on the command line.
 
 ### Docs
@@ -111,7 +111,7 @@ All checks have `provider="gcp"` and `scope="foundation"`, and reference CIS GCP
 ## Design
 
 ```
-src/secassess/providers/
+src/heimdall/providers/
 ├── __init__.py
 └── gcp/
     ├── __init__.py

@@ -1,4 +1,4 @@
-"""Tests for ``secassess scan gke``."""
+"""Tests for ``heimdall scan gke``."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from secassess.cli import GcpApiFactory, main
-from secassess.providers.gcp.api import GcpApi
+from heimdall.cli import GcpApiFactory, main
+from heimdall.providers.gcp.api import GcpApi
 from tests.providers.gcp.fake import FakeGcpApi
 from tests.providers.gke.fake import gke_api, secure_cluster
 
@@ -135,9 +135,9 @@ def test_gke_missing_extra_exits_2(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """REQ-0005-01, REQ-0005-13"""
-    monkeypatch.setitem(sys.modules, "secassess.providers.gcp.discovery", None)
+    monkeypatch.setitem(sys.modules, "heimdall.providers.gcp.discovery", None)
     assert main(["scan", "gke", "--project", "p1"]) == 2
-    assert "pip install 'secassess[gcp]'" in capsys.readouterr().err
+    assert "pip install 'heimdall-sec[gcp]'" in capsys.readouterr().err
 
 
 def test_gke_checks_list_without_gcp_extra_or_kubernetes_client() -> None:
@@ -145,7 +145,7 @@ def test_gke_checks_list_without_gcp_extra_or_kubernetes_client() -> None:
     code = (
         "import sys;"
         "sys.modules['googleapiclient'] = None; sys.modules['google.auth'] = None;"
-        "from secassess.cli import main;"
+        "from heimdall.cli import main;"
         "sys.exit(main(['checks', '--provider', 'gke', '--engine', 'native']))"
     )
     result = subprocess.run(  # noqa: S603 - fixed argv

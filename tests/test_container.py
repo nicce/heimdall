@@ -35,12 +35,12 @@ def _arg_default(text: str, name: str) -> str:
 def test_entrypoint_is_cli() -> None:
     """REQ-0011-01."""
     stages = _stages(_dockerfile())
-    assert 'ENTRYPOINT ["secassess-entrypoint"]' in stages["slim"]
+    assert 'ENTRYPOINT ["heimdall-entrypoint"]' in stages["slim"]
     assert (
-        "COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/secassess-entrypoint"
+        "COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/heimdall-entrypoint"
         in stages["slim"]
     )
-    assert ENTRYPOINT.read_text(encoding="utf-8").rstrip().endswith('exec secassess "$@"')
+    assert ENTRYPOINT.read_text(encoding="utf-8").rstrip().endswith('exec heimdall "$@"')
 
 
 def test_base_images_pinned_by_digest_and_uv_matches_ci() -> None:
@@ -79,14 +79,14 @@ def test_runs_as_non_root_and_supports_arbitrary_uid() -> None:
     """REQ-0011-04."""
     text = _dockerfile()
     stages = _stages(text)
-    uid = _arg_default(text, "SECASSESS_UID")
+    uid = _arg_default(text, "HEIMDALL_UID")
     assert uid != "0"
     for name in ("slim", "full"):
         users = re.findall(r"^USER (\S+)$", stages[name], flags=re.MULTILINE)
         assert users
-        assert users[-1] == "${SECASSESS_UID}:${SECASSESS_UID}"
-    assert "chmod 1777 /home/secassess /work" in stages["slim"]
-    assert "HOME=/home/secassess" in stages["slim"]
+        assert users[-1] == "${HEIMDALL_UID}:${HEIMDALL_UID}"
+    assert "chmod 1777 /home/heimdall /work" in stages["slim"]
+    assert "HOME=/home/heimdall" in stages["slim"]
 
 
 def test_working_directory_is_work() -> None:
@@ -97,8 +97,8 @@ def test_working_directory_is_work() -> None:
 def test_external_tools_on_path() -> None:
     """REQ-0011-06."""
     stages = _stages(_dockerfile())
-    assert 'PATH="/opt/secassess/bin:${PATH}"' in stages["slim"]
-    assert "COPY --from=builder /opt/secassess /opt/secassess" in stages["slim"]
+    assert 'PATH="/opt/heimdall/bin:${PATH}"' in stages["slim"]
+    assert "COPY --from=builder /opt/heimdall /opt/heimdall" in stages["slim"]
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     for package in ("prowler==", "zizmor==", "actionlint-py=="):
         assert package in pyproject
@@ -162,7 +162,7 @@ def _run_entrypoint(tmp_path: Path, *, gcloud: bool, writable: bool) -> tuple[Pa
         executable = shutil.which(command)
         assert executable, command
         (bin_dir / command).symlink_to(executable)
-    fake = bin_dir / "secassess"
+    fake = bin_dir / "heimdall"
     fake.write_text('#!/bin/sh\necho "${CLOUDSDK_CONFIG:-unset} $*"\n', encoding="utf-8")
     fake.chmod(0o755)
     if gcloud:
@@ -216,16 +216,16 @@ def test_ci_builds_and_smoke_tests_both_targets() -> None:
     """REQ-0011-10."""
     text = WORKFLOW.read_text(encoding="utf-8")
     assert re.search(r"^  container:$", text, flags=re.MULTILINE)
-    assert "docker build --target slim --tag secassess:slim ." in text
-    assert "docker build --tag secassess:full ." in text
+    assert "docker build --target slim --tag heimdall:slim ." in text
+    assert "docker build --tag heimdall:full ." in text
     for command in (
         "--version",
         "checks --format json",
         '--entrypoint prowler "$image" --version',
         '--entrypoint zizmor "$image" --version',
         '--entrypoint actionlint "$image" -version',
-        "--entrypoint gcloud secassess:full --version",
-        "--entrypoint gke-gcloud-auth-plugin secassess:full --version",
+        "--entrypoint gcloud heimdall:full --version",
+        "--entrypoint gke-gcloud-auth-plugin heimdall:full --version",
         "--user 4242:4242",
     ):
         assert command in text, command
@@ -236,11 +236,11 @@ def test_readme_documents_container_usage() -> None:
     text = README.read_text(encoding="utf-8")
     assert "## Running in a container" in text
     for snippet in (
-        "docker build -t secassess .",
+        "docker build -t heimdall .",
         "docker build --target slim",
         "GOOGLE_APPLICATION_CREDENTIALS",
-        "/home/secassess/.config/gcloud",
-        "/home/secassess/.kube/config",
+        "/home/heimdall/.config/gcloud",
+        "/home/heimdall/.kube/config",
         "-e GITHUB_TOKEN",
         '--user "$(id -u):$(id -g)"',
         "google-github-actions/auth",

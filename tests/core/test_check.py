@@ -4,7 +4,7 @@ from collections.abc import Iterable
 
 import pytest
 
-from secassess.core import (
+from heimdall.core import (
     Check,
     CheckMetadata,
     Finding,

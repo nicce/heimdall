@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from secassess.core import Status
-from secassess.providers.gcp.checks.bigquery import (
+from heimdall.core import Status
+from heimdall.providers.gcp.checks.bigquery import (
     DatasetDefaultCmek,
     NoPublicDatasets,
     TableCmek,
 )
-from secassess.providers.gcp.checks.dataproc import DataprocCmek
-from secassess.providers.gcp.errors import ApiDisabledError, PermissionDeniedError
+from heimdall.providers.gcp.checks.dataproc import DataprocCmek
+from heimdall.providers.gcp.errors import ApiDisabledError, PermissionDeniedError
 from tests.providers.gcp.fake import FakeGcpApi, api_with_projects, make_env, run_check
 
 KEY = "projects/kms/locations/eu/keyRings/r/cryptoKeys/k"

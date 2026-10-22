@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-import secassess.providers.gcp.checks  # noqa: F401 - registers checks
-from secassess.core import Check, Severity, Status, default_registry
-from secassess.providers.gcp.errors import ApiDisabledError, NotFoundError, PermissionDeniedError
+import heimdall.providers.gcp.checks  # noqa: F401 - registers checks
+from heimdall.core import Check, Severity, Status, default_registry
+from heimdall.providers.gcp.errors import ApiDisabledError, NotFoundError, PermissionDeniedError
 from tests.providers.gcp.fake import FakeGcpApi, api_with_projects, make_env, run_check
 
 H, M, L = Severity.HIGH, Severity.MEDIUM, Severity.LOW

@@ -37,7 +37,7 @@ checklists are corrected to match (REQ-0006-64).
 
 ## Goals
 
-- Add `secassess scan github` that evaluates one organisation and/or named
+- Add `heimdall scan github` that evaluates one organisation and/or named
   repositories using a read-only token.
 - Cover the CIS Software Supply Chain Security Guide v1.0 controls in sections
   1, 2 and 3 that are observable through organisation and repository REST
@@ -93,7 +93,7 @@ checklists are corrected to match (REQ-0006-64).
 - **REQ-0006-10**: Credentials MUST come from the `GITHUB_TOKEN` or `GH_TOKEN`
   environment variable. The command MUST NOT accept a token on the command
   line. A missing token MUST exit 2 with a message naming the variables.
-- **REQ-0006-11**: `secassess scan github` MUST accept `--org ORG`,
+- **REQ-0006-11**: `heimdall scan github` MUST accept `--org ORG`,
   `--repo OWNER/REPO` (repeatable), `--exclude-repo GLOB` (repeatable),
   `--include-archived`, `--include-forks`, `--check`/`--exclude-check`,
   `--min-severity`, `--format`, `--output`, `--inline`, `--fail-on`, and
@@ -107,7 +107,7 @@ checklists are corrected to match (REQ-0006-64).
 - **REQ-0006-13**: Default output MUST follow the common rules: file
   `.reports/report-github-YYMMDD-HHMMSS.<extension>` unless `--inline` or
   `--output` is given.
-- **REQ-0006-14**: `scan github` and `secassess checks --provider github` MUST
+- **REQ-0006-14**: `scan github` and `heimdall checks --provider github` MUST
   work with no optional extra installed.
 
 ### Execution and failure isolation
@@ -226,7 +226,7 @@ Security Guide v1.0 numbering (`CIS SSC`), OpenSSF Scorecard check names
 ### Modules
 
 ```text
-src/secassess/providers/github/
+src/heimdall/providers/github/
 ├── __init__.py
 ├── errors.py          # typed errors (no third-party imports)
 ├── api.py             # GithubApi Protocol
@@ -282,7 +282,7 @@ Heuristic checks (`inactive_not_archived`, `owner_count`) use `WARN`, not `FAIL`
       and neither; including dry-run rulesets and bypass actors.
 - [ ] Redirect handling is tested to prove the token is never forwarded to
       another host.
-- [ ] `secassess checks --provider github` and `scan github` work with no extra.
+- [ ] `heimdall checks --provider github` and `scan github` work with no extra.
 - [ ] Manual-check docs cite the Supply Chain Guide with re-verified sections.
 - [ ] The full quality gate passes and related docs are updated.
 

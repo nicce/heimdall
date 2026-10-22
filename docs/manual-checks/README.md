@@ -1,6 +1,6 @@
 # Manual review checklists
 
-Some controls can't be verified by API calls alone. They depend on architecture intent, processes, organisational context or approved exceptions. These checklists tell a reviewer what to check, how to check it, what good looks like, and what evidence to collect. They complement the automated `secassess` checks; they don't replace them.
+Some controls can't be verified by API calls alone. They depend on architecture intent, processes, organisational context or approved exceptions. These checklists tell a reviewer what to check, how to check it, what good looks like, and what evidence to collect. They complement the automated `heimdall` checks; they don't replace them.
 
 | Scope | Checklist |
 |-------|-----------|

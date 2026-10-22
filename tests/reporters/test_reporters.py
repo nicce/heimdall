@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from secassess.core import REDACTED, Finding, ScanResult, Severity, Status
-from secassess.reporters import (
+from heimdall.core import REDACTED, Finding, ScanResult, Severity, Status
+from heimdall.reporters import (
     CsvReporter,
     HtmlReporter,
     JsonReporter,

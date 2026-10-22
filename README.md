@@ -1,4 +1,4 @@
-# secassess
+# Heimdall
 
 Reusable Python modules for security assessments of **GCP foundation & Landing Zone**, **workloads on GKE**, and **GitHub & GitHub Actions**, checked against CIS Benchmarks and Google Cloud / GitHub security best practices.
 
@@ -8,10 +8,10 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 
 - Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF, and [HTML](specs/0012-html-reports.md)) and a minimal CLI.
 - Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
-- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `secassess scan gcp` with 74 automated checks (specs 0003 and [0004](specs/0004-gcp-resource-checks.md)) for CIS GCP Foundation v5.0.0 §1–8 and an organisation policy baseline. Recommendations that can't be automated map to the manual checklist. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
-- GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `secassess scan gke` with 24 read-only cluster and node-pool configuration checks, including 21 CIS GKE v1.6.0 controls. Pod, workload, Kubernetes RBAC, image-content and node-runtime assessment remain manual or future work.
+- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `heimdall scan gcp` with 74 automated checks (specs 0003 and [0004](specs/0004-gcp-resource-checks.md)) for CIS GCP Foundation v5.0.0 §1–8 and an organisation policy baseline. Recommendations that can't be automated map to the manual checklist. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
+- GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `heimdall scan gke` with 24 read-only cluster and node-pool configuration checks, including 21 CIS GKE v1.6.0 controls. Pod, workload, Kubernetes RBAC, image-content and node-runtime assessment remain manual or future work.
 - Prowler engine (spec [0010](specs/0010-prowler-integration.md)): `scan gcp`, `scan gke` and `scan github` run [Prowler](https://github.com/prowler-cloud/prowler) as the default engine, as a read-only subprocess, and normalise its results. The native checks remain available with `--engine native`.
-- GitHub provider (specs [0006](specs/0006-github-security-baseline.md) and [0007](specs/0007-github-actions-workflow-checks.md)): `secassess scan github` with read-only organisation, repository, branch/ruleset and GitHub Actions workflow assessment using pinned zizmor and actionlint analyzers.
+- GitHub provider (specs [0006](specs/0006-github-security-baseline.md) and [0007](specs/0007-github-actions-workflow-checks.md)): `heimdall scan github` with read-only organisation, repository, branch/ruleset and GitHub Actions workflow assessment using pinned zizmor and actionlint analyzers.
 - Container image (spec [0011](specs/0011-container-image.md)): a `Dockerfile` with every tool bundled, for CI/CD pipelines; see [Running in a container](#running-in-a-container).
 
 ## Getting started
@@ -20,17 +20,17 @@ Requires Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync --all-extras        # create .venv with dev tools and provider SDKs
-uv run secassess --version
-uv run secassess checks     # list registered checks
-uv run secassess checks --format json
+uv run heimdall --version
+uv run heimdall checks     # list registered checks
+uv run heimdall checks --format json
 ```
 
 To use it outside the repo, install the extra for the provider you need:
 
 ```bash
-pip install 'secassess[gcp]'     # Google API clients
-pip install 'secassess[github]'  # GitHub CA bundle and workflow analyzers
-pip install 'secassess[prowler]' # Prowler 5.44.0 (default engine for scan gcp / gke / github)
+pip install 'heimdall-sec[gcp]'     # Google API clients
+pip install 'heimdall-sec[github]'  # GitHub CA bundle and workflow analyzers
+pip install 'heimdall-sec[prowler]' # Prowler 5.44.0 (default engine for scan gcp / gke / github)
 ```
 
 The `gcp` and `prowler` extras are co-installable because the `gcp` extra accepts
@@ -68,7 +68,7 @@ reason = "Reviewed against the application threat model; accepted configuration.
 ```
 
 ```bash
-uv run secassess scan gcp --project my-project \
+uv run heimdall scan gcp --project my-project \
     --policy assessment.toml --format html --output assessed.html
 ```
 
@@ -91,7 +91,7 @@ Native checks may have no ISO mapping even if a similar Prowler check has one.
 
 To discover usable names, versions, controls and decision targets, inspect
 `references`, `check_id` and `resource` in a `--format json` scan. Use
-`secassess checks --format json` for native check metadata; dynamic Prowler
+`heimdall checks --format json` for native check metadata; dynamic Prowler
 references are available in completed scans, not the static catalog.
 Prowler's engine version (the `Prowler` reference) is not a benchmark version.
 
@@ -129,9 +129,9 @@ Use `--format html` with any scan provider or engine for a Prowler-style
 assessment dashboard:
 
 ```bash
-uv run secassess scan gcp --project my-project --format html --output report.html
-uv run secassess scan gke --project my-project --format html
-uv run secassess scan github --org my-org --format html --inline > github.html
+uv run heimdall scan gcp --project my-project --format html --output report.html
+uv run heimdall scan gke --project my-project --format html
+uv run heimdall scan github --org my-org --format html --inline > github.html
 ```
 
 Open the resulting `.html` file in a browser. It is self-contained and works
@@ -170,11 +170,11 @@ Scans are read-only and use [Application Default Credentials](https://cloud.goog
 
 ```bash
 gcloud auth application-default login
-uv run secassess scan gcp --org 123456789012 --allowed-domain example.com \
+uv run heimdall scan gcp --org 123456789012 --allowed-domain example.com \
     --format markdown
-uv run secassess scan gcp --folder 456 --exclude-project 'sandbox-*' \
+uv run heimdall scan gcp --folder 456 --exclude-project 'sandbox-*' \
     --format sarif
-uv run secassess scan gcp --project my-project --check gcp.network.no_ssh_from_internet --fail-on HIGH
+uv run heimdall scan gcp --project my-project --check gcp.network.no_ssh_from_internet --fail-on HIGH
 ```
 
 GCP-specific options:
@@ -207,14 +207,14 @@ additional read-only administration or organization permissions.
 Scan an entire organization:
 
 ```bash
-GITHUB_TOKEN=... uv run secassess scan github --org my-org
+GITHUB_TOKEN=... uv run heimdall scan github --org my-org
 ```
 
 Scan one or more repositories:
 
 ```bash
-GITHUB_TOKEN=... uv run secassess scan github --repo my-org/my-repo
-GITHUB_TOKEN=... uv run secassess scan github \
+GITHUB_TOKEN=... uv run heimdall scan github --repo my-org/my-repo
+GITHUB_TOKEN=... uv run heimdall scan github \
     --repo my-org/app --repo my-org/platform \
     --exclude-repo 'my-org/sandbox-*'
 ```
@@ -230,7 +230,7 @@ Python environment; they require no additional GitHub permissions:
 uv sync --all-extras
 uv run zizmor --version
 uv run actionlint -version
-GITHUB_TOKEN=... uv run secassess scan github --org my-org
+GITHUB_TOKEN=... uv run heimdall scan github --org my-org
 ```
 
 `zizmor` is installed from its official PyPI package. `actionlint-py` is a
@@ -287,11 +287,11 @@ Each check belongs to an engine. `scan gcp`, `scan gke` and `scan github` accept
 Naming `--check` ids without `--engine` searches all engines. If Prowler is not
 installed its checks report `SKIPPED` with an installation hint; the scan never
 falls back to the native checks silently. Prowler options: `--prowler-path`
-(otherwise `SECASSESS_PROWLER_PATH`, the virtualenv, then `PATH`) and
+(otherwise `HEIMDALL_PROWLER_PATH`, the virtualenv, then `PATH`) and
 `--prowler-timeout`. Prowler gets only the credential variables it needs (ADC,
 `CLOUDSDK_CONFIG`, `KUBECONFIG`); for `scan github` the token is passed as
 `GITHUB_PERSONAL_ACCESS_TOKEN`. Its permissions exceed the
-native scan; see [docs/permissions.md](docs/permissions.md). `secassess checks
+native scan; see [docs/permissions.md](docs/permissions.md). `heimdall checks
 --engine {native,prowler}` lists each engine's checks.
 
 ## Scanning GKE
@@ -307,10 +307,10 @@ It has two parts, depending on the engine:
   workload settings. Read-only; it never reads image contents.
 
 ```bash
-uv run secassess scan gke --project my-project
-uv run secassess scan gke --project my-project \
+uv run heimdall scan gke --project my-project
+uv run heimdall scan gke --project my-project \
     --cluster europe-north1/production --format sarif
-uv run secassess scan gke --project my-project --inline --format json
+uv run heimdall scan gke --project my-project --inline --format json
 ```
 
 The in-cluster part uses your existing kubeconfig contexts named
@@ -330,9 +330,9 @@ workload and Kubernetes API surfaces not covered by this command.
 
 The [`Dockerfile`](Dockerfile) (spec [0011](specs/0011-container-image.md))
 packages the CLI with every extra and external tool it uses, installed from
-`uv.lock`: Prowler, zizmor and actionlint. The image entrypoint is `secassess`,
+`uv.lock`: Prowler, zizmor and actionlint. The image entrypoint is `heimdall`,
 so arguments, reports, stderr messages and exit codes are the same as a local
-install. The image runs as the non-root user `secassess` in `/work`.
+install. The image runs as the non-root user `heimdall` in `/work`.
 
 | Target | Contents | Use |
 |--------|----------|-----|
@@ -340,31 +340,31 @@ install. The image runs as the non-root user `secassess` in `/work`.
 | `slim` | CLI only (~600 MB smaller) | `scan gcp`, `scan github`, and `scan gke` without the in-cluster part (or with kubeconfigs that don't use the auth plugin) |
 
 ```bash
-docker build -t secassess .
-docker build --target slim -t secassess:slim .
-docker run --rm secassess checks
+docker build -t heimdall .
+docker build --target slim -t heimdall:slim .
+docker run --rm heimdall checks
 ```
 
 The image holds no credentials. Pass them at run time, read-only:
 
 | Scan | Pass to `docker run` |
 |------|----------------------|
-| `scan gcp`, `scan gke` | `-v "$HOME/.config/gcloud:/home/secassess/.config/gcloud:ro"` (your ADC), or a credential file with `-v /path/creds.json:/creds.json:ro -e GOOGLE_APPLICATION_CREDENTIALS=/creds.json` |
-| `scan gke` in-cluster | In addition `-v "$HOME/.kube/config:/home/secassess/.kube/config:ro"` (`full` image) |
+| `scan gcp`, `scan gke` | `-v "$HOME/.config/gcloud:/home/heimdall/.config/gcloud:ro"` (your ADC), or a credential file with `-v /path/creds.json:/creds.json:ro -e GOOGLE_APPLICATION_CREDENTIALS=/creds.json` |
+| `scan gke` in-cluster | In addition `-v "$HOME/.kube/config:/home/heimdall/.kube/config:ro"` (`full` image) |
 | `scan github` | `-e GITHUB_TOKEN` (or `-e GH_TOKEN`) |
 
 Mount a directory at `/work` to keep reports; the default `.reports/` path is
 relative to it. Use `--inline` to stream the report to stdout instead.
 
 ```bash
-docker run --rm -v "$HOME/.config/gcloud:/home/secassess/.config/gcloud:ro" \
-    -v "$PWD:/work" secassess scan gcp --project my-project --format sarif
+docker run --rm -v "$HOME/.config/gcloud:/home/heimdall/.config/gcloud:ro" \
+    -v "$PWD:/work" heimdall scan gcp --project my-project --format sarif
 
-docker run --rm -v "$HOME/.config/gcloud:/home/secassess/.config/gcloud:ro" \
-    -v "$HOME/.kube/config:/home/secassess/.kube/config:ro" \
-    -v "$PWD:/work" secassess scan gke --project my-project
+docker run --rm -v "$HOME/.config/gcloud:/home/heimdall/.config/gcloud:ro" \
+    -v "$HOME/.kube/config:/home/heimdall/.kube/config:ro" \
+    -v "$PWD:/work" heimdall scan gke --project my-project
 
-GITHUB_TOKEN=... docker run --rm -e GITHUB_TOKEN secassess:slim \
+GITHUB_TOKEN=... docker run --rm -e GITHUB_TOKEN heimdall:slim \
     scan github --org my-org --inline --format json > github.json
 ```
 
@@ -398,30 +398,30 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - run: docker build --tag secassess .
+      - run: docker build --tag heimdall .
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           workload_identity_provider: projects/123456789/locations/global/workloadIdentityPools/ci/providers/github
-          service_account: secassess-reader@my-project.iam.gserviceaccount.com
+          service_account: heimdall-reader@my-project.iam.gserviceaccount.com
       - name: Scan GCP
         run: |
           docker run --rm --user "$(id -u):$(id -g)" -v "$GITHUB_WORKSPACE:/work" \
             -e GOOGLE_APPLICATION_CREDENTIALS="/work/$(basename "$GOOGLE_APPLICATION_CREDENTIALS")" \
-            secassess scan gcp --project my-project --format sarif \
+            heimdall scan gcp --project my-project --format sarif \
             --output /work/gcp.sarif --fail-on HIGH
       - name: Scan GitHub
         env:
-          GITHUB_TOKEN: ${{ secrets.SECASSESS_GITHUB_TOKEN }} # read-only fine-grained token
+          GITHUB_TOKEN: ${{ secrets.HEIMDALL_GITHUB_TOKEN }} # read-only fine-grained token
         run: |
           docker run --rm --user "$(id -u):$(id -g)" -v "$GITHUB_WORKSPACE:/work" \
-            -e GITHUB_TOKEN secassess scan github --org my-org \
+            -e GITHUB_TOKEN heimdall scan github --org my-org \
             --format sarif --output /work/github.sarif
 ```
 
 For the GKE in-cluster scan in CI, run
 `google-github-actions/get-gke-credentials` after `auth`. By default it writes
 a kubeconfig with a short-lived token (no auth plugin needed, so `slim` works)
-into the workspace, with the context names `secassess` looks for. Pass it with
+into the workspace, with the context names `heimdall` looks for. Pass it with
 `-e KUBECONFIG="/work/$(basename "$KUBECONFIG")"` alongside
 `GOOGLE_APPLICATION_CREDENTIALS`.
 
@@ -445,7 +445,7 @@ uv run pytest
 ```python
 from collections.abc import Iterable
 
-from secassess.core import Check, CheckMetadata, Finding, Reference, ScanContext, Severity, register
+from heimdall.core import Check, CheckMetadata, Finding, Reference, ScanContext, Severity, register
 
 
 @register

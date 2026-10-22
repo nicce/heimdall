@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from secassess.core import Check, Status
-from secassess.providers.gcp.api import Json
-from secassess.providers.gcp.checks.sql import (
+from heimdall.core import Check, Status
+from heimdall.providers.gcp.api import Json
+from heimdall.providers.gcp.checks.sql import (
     FLAG_CHECKS,
     FLAG_SPECS,
     MYSQL,
@@ -22,8 +22,8 @@ from secassess.providers.gcp.checks.sql import (
     SqlNoPublicIp,
     SslRequired,
 )
-from secassess.providers.gcp.checks.storage import NoPublicBuckets, UniformBucketLevelAccess
-from secassess.providers.gcp.errors import PermissionDeniedError
+from heimdall.providers.gcp.checks.storage import NoPublicBuckets, UniformBucketLevelAccess
+from heimdall.providers.gcp.errors import PermissionDeniedError
 from tests.providers.gcp.fake import FakeGcpApi, api_with_projects, make_env, policy, run_check
 
 # --- Storage -----------------------------------------------------------------

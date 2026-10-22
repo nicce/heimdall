@@ -30,7 +30,7 @@ Control numbers, audit procedures and default values below were taken from the v
 ### Environment & CLI
 
 - **REQ-0004-01**: `GcpEnvironment` MUST accept an optional `monitoring_project` (project id). It MAY be outside the scanned scope.
-- **REQ-0004-02**: `secassess scan gcp` MUST accept `--monitoring-project PROJECT` and pass it to the environment. *Extends REQ-0003-40.*
+- **REQ-0004-02**: `heimdall scan gcp` MUST accept `--monitoring-project PROJECT` and pass it to the environment. *Extends REQ-0003-40.*
 - **REQ-0004-03**: Checks on Compute Engine instances (§4) MUST ignore GKE nodes, meaning instances with a `goog-gke-node` label.
 
 ### API layer
@@ -168,7 +168,7 @@ Database flag checks (REQ-0004-22) apply only to instances of the matching engin
 ## Design
 
 ```
-src/secassess/providers/gcp/
+src/heimdall/providers/gcp/
 ├── api.py, discovery.py   # + methods in REQ-0004-10
 ├── environment.py         # + monitoring_project
 └── checks/

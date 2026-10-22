@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from secassess.core import (
+from heimdall.core import (
     AssessmentPolicy,
     ReferenceSelector,
     ScanResult,
@@ -12,7 +12,7 @@ from secassess.core import (
     Status,
     apply_policy,
 )
-from secassess.engines.prowler.parser import parse_records, record_cluster
+from heimdall.engines.prowler.parser import parse_records, record_cluster
 from tests.conftest import FIXED_TIME
 
 

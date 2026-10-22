@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from secassess.engines.prowler.runner import (
+from heimdall.engines.prowler.runner import (
     INSTALL_HINT,
     PATH_ENV,
     ProwlerEngine,

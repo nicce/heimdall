@@ -6,10 +6,10 @@ import subprocess
 import sys
 from collections.abc import Iterator
 
-from secassess.core import CheckMetadata, Finding, ScanContext, Severity, Status
-from secassess.providers.gcp.checks.base import GcpCheck, parse_duration_seconds, parse_time
-from secassess.providers.gcp.environment import GcpEnvironment, Project
-from secassess.providers.gcp.errors import ApiDisabledError, PermissionDeniedError
+from heimdall.core import CheckMetadata, Finding, ScanContext, Severity, Status
+from heimdall.providers.gcp.checks.base import GcpCheck, parse_duration_seconds, parse_time
+from heimdall.providers.gcp.environment import GcpEnvironment, Project
+from heimdall.providers.gcp.errors import ApiDisabledError, PermissionDeniedError
 from tests.conftest import FIXED_TIME
 from tests.providers.gcp.fake import (
     FakeGcpApi,
@@ -176,7 +176,7 @@ def test_time_parsing_helpers() -> None:
 def test_checks_package_does_not_import_googleapiclient() -> None:
     """REQ-0003-02"""
     code = (
-        "import sys, secassess.cli, secassess.providers.gcp.checks;"
+        "import sys, heimdall.cli, heimdall.providers.gcp.checks;"
         "assert 'googleapiclient' not in sys.modules, 'googleapiclient imported';"
         "assert 'google.auth' not in sys.modules, 'google.auth imported'"
     )

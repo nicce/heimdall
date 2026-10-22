@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from secassess import __version__
-from secassess.cli import main
-from secassess.core import Registry, Severity
+from heimdall import __version__
+from heimdall.cli import main
+from heimdall.core import Registry, Severity
 from tests.conftest import CheckFactory
 
 
@@ -15,7 +15,7 @@ def test_version(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["--version"])
     assert exc.value.code == 0
-    assert capsys.readouterr().out.strip() == f"secassess {__version__}"
+    assert capsys.readouterr().out.strip() == f"heimdall {__version__}"
 
 
 def test_checks_lists_sorted(

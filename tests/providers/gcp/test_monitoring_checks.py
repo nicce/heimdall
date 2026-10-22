@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from secassess.core import Check, Status
-from secassess.providers.gcp.api import Json
-from secassess.providers.gcp.checks.monitoring import (
+from heimdall.core import Check, Status
+from heimdall.providers.gcp.api import Json
+from heimdall.providers.gcp.checks.monitoring import (
     AlertAuditConfigChanges,
     AlertBucketIamChanges,
     AlertCustomRoleChanges,
@@ -21,7 +21,7 @@ from secassess.providers.gcp.checks.monitoring import (
     alert_references_metric,
     metric_matches,
 )
-from secassess.providers.gcp.errors import PermissionDeniedError
+from heimdall.providers.gcp.errors import PermissionDeniedError
 from tests.providers.gcp.fake import FakeGcpApi, api_with_projects, make_env, run_check
 
 # Filters as published in the CIS GCP v5.0.0 remediation procedures.

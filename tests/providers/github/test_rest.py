@@ -4,7 +4,7 @@ import json
 from typing import Any
 from urllib.request import Request
 
-from secassess.providers.github.rest import RestGithubApi, _github_ssl_context
+from heimdall.providers.github.rest import RestGithubApi, _github_ssl_context
 
 
 def test_next_link_extracts_next_relation() -> None:

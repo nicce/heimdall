@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 
-import secassess.providers.gke.checks  # noqa: F401 - registers checks
-from secassess.core import Status, default_registry
-from secassess.providers.gcp.errors import ApiDisabledError, PermissionDeniedError
-from secassess.providers.gke.checks.base import NodePoolCheck
+import heimdall.providers.gke.checks  # noqa: F401 - registers checks
+from heimdall.core import Status, default_registry
+from heimdall.providers.gcp.errors import ApiDisabledError, PermissionDeniedError
+from heimdall.providers.gke.checks.base import NodePoolCheck
 from tests.providers.gke.fake import (
     gke_api,
     run_gke_check,

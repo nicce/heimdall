@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from secassess.core import (
+from heimdall.core import (
     Check,
     CheckMetadata,
     Finding,

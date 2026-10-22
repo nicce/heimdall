@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from secassess.cli import main
-from secassess.core import ScanContext
-from secassess.engines import resolve_engines
-from secassess.engines.prowler.checks import ProwlerGithubScan
+from heimdall.cli import main
+from heimdall.core import ScanContext
+from heimdall.engines import resolve_engines
+from heimdall.engines.prowler.checks import ProwlerGithubScan
 from tests.engines.test_prowler_parser import record
 from tests.providers.gcp.fake import api_with_projects
 from tests.providers.gke.fake import gke_api

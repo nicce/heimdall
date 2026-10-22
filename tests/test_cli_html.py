@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from secassess.cli import main
-from secassess.core import Check, Finding, Registry, ScanContext, SkipCheck
+from heimdall.cli import main
+from heimdall.core import Check, Finding, Registry, ScanContext, SkipCheck
 from tests.conftest import CheckFactory
 from tests.providers.gcp.fake import FakeGcpApi
 from tests.providers.github.test_provider import FakeGithubApi

@@ -54,9 +54,9 @@ names. Roadmap step 7 closes these project-quality and CLI usability gaps.
 
 ### CLI check catalog
 
-- **REQ-0008-10**: `secassess checks` MUST retain the existing stable
+- **REQ-0008-10**: `heimdall checks` MUST retain the existing stable
   tab-separated output by default.
-- **REQ-0008-11**: `secassess checks --format json` MUST emit a deterministic
+- **REQ-0008-11**: `heimdall checks --format json` MUST emit a deterministic
   JSON array containing each selected check's `id`, `provider`, `scope`,
   `severity`, `title`, `description`, `references`, and `remediation`.
 - **REQ-0008-12**: `checks --provider` MUST reject unknown provider names via
@@ -80,7 +80,7 @@ names. Roadmap step 7 closes these project-quality and CLI usability gaps.
 
 ```text
 .github/workflows/quality.yml       # pinned, read-only quality gate
-src/secassess/cli.py                # checks --format and provider validation
+src/heimdall/cli.py                # checks --format and provider validation
 tests/test_cli.py                   # deterministic TSV/JSON behavior
 tests/docs/test_controls_doc.py     # registry counts and permissions surfaces
 ```

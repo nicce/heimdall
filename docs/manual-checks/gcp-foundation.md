@@ -304,7 +304,7 @@ Resource-level recommendations in CIS §4–§7 that can't be automated, because
 
 - **Severity**: LOW
 - **References**: CIS GCP v5.0.0 4.7 (CSEK for critical VMs); Google Cloud – customer-supplied encryption keys
-- **Why it matters**: CIS asks for CSEK on business-critical VMs so that Google cannot decrypt the disks without the key. Which VMs are critical can't be inferred from the API, so `secassess` doesn't automate this.
+- **Why it matters**: CIS asks for CSEK on business-critical VMs so that Google cannot decrypt the disks without the key. Which VMs are critical can't be inferred from the API, so `heimdall` doesn't automate this.
 - **How to verify**:
   - Ask for the list of critical VMs and the data classification that requires CSEK or CMEK.
   - `gcloud compute disks list --format="table(name,zone,diskEncryptionKey.sha256,diskEncryptionKey.kmsKeyName)"` for those VMs.

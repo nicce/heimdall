@@ -58,26 +58,26 @@ jobs:
           persist-credentials: false
 
       - name: Build slim image
-        run: docker build --target slim --tag secassess:slim .
+        run: docker build --target slim --tag heimdall:slim .
 
       - name: Build full image
-        run: docker build --tag secassess:full .
+        run: docker build --tag heimdall:full .
 
       - name: Smoke test images
         run: |
           set -euo pipefail
-          for image in secassess:slim secassess:full; do
+          for image in heimdall:slim heimdall:full; do
             docker run --rm "$image" --version
             docker run --rm "$image" checks --format json > /dev/null
             docker run --rm --entrypoint prowler "$image" --version
             docker run --rm --entrypoint zizmor "$image" --version
             docker run --rm --entrypoint actionlint "$image" -version
             docker run --rm --user 4242:4242 --entrypoint sh "$image" \
-              -c 'touch "$HOME/probe" /work/probe && secassess checks > /dev/null'
+              -c 'touch "$HOME/probe" /work/probe && heimdall checks > /dev/null'
           done
-          docker run --rm --entrypoint gcloud secassess:full --version
-          docker run --rm --entrypoint gke-gcloud-auth-plugin secassess:full --version
-          if docker run --rm --entrypoint sh secassess:slim -c 'command -v gcloud'; then
+          docker run --rm --entrypoint gcloud heimdall:full --version
+          docker run --rm --entrypoint gke-gcloud-auth-plugin heimdall:full --version
+          if docker run --rm --entrypoint sh heimdall:slim -c 'command -v gcloud'; then
             echo "slim image must not contain gcloud" >&2
             exit 1
           fi

@@ -1,6 +1,6 @@
 # Automated controls
 
-This matrix lists every automated check registered in `secassess` and the benchmark controls it covers. The test `tests/docs/test_controls_doc.py` fails if a registered check is missing here, if a row is stale, or if its severity or references differ from the code.
+This matrix lists every automated check registered in `heimdall` and the benchmark controls it covers. The test `tests/docs/test_controls_doc.py` fails if a registered check is missing here, if a row is stale, or if its severity or references differ from the code.
 
 For controls that cannot be automated, see the [manual review checklists](manual-checks/README.md).
 
@@ -10,9 +10,9 @@ Security Guide v1.0; OpenSSF Scorecard v5.
 
 ## Prowler engine (`engine = prowler`)
 
-Prowler is the default engine for `secassess scan gcp`, `secassess scan gke` and `secassess scan github`.
+Prowler is the default engine for `heimdall scan gcp`, `heimdall scan gke` and `heimdall scan github`.
 These results come from a third-party tool, pinned to 5.44.x, so its checks, severities and
-compliance mappings are Prowler's, not `secassess`'s. Native and Prowler coverage overlaps and is
+compliance mappings are Prowler's, not `heimdall`'s. Native and Prowler coverage overlaps and is
 not mapped or merged yet; run `--engine all` to see both.
 
 Four checks run Prowler; each yields one finding per Prowler result, with the Prowler check ID and
@@ -33,7 +33,7 @@ every compliance requirement ID it reports as references.
 
 ## Google Cloud (`provider = gcp`)
 
-Run with `secassess scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
+Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
 
 **Automated checks: 74**
 
@@ -116,7 +116,7 @@ Run with `secassess scan gcp`. The IAM roles and APIs required are listed in [pe
 
 ## Google Kubernetes Engine (`provider = gke`)
 
-Run with `secassess scan gke --engine native`. These native checks read cluster and node-pool
+Run with `heimdall scan gke --engine native`. These native checks read cluster and node-pool
 configuration through Google Cloud APIs only. They do **not** connect to the
 Kubernetes API or assess RBAC, pods, workloads, image contents, namespace
 policies, Kubernetes Secrets, Services or Ingresses. The default Prowler engine adds an
@@ -154,7 +154,7 @@ in-cluster scan (see above) for part of that surface; see the
 
 ## GitHub (`provider = github`)
 
-Run with `secassess scan github`. These checks read organisation and
+Run with `heimdall scan github`. These checks read organisation and
 repository configuration through the GitHub REST API only. They do not clone
 repositories, read secret values or execute workflows. Workflow files are
 optionally passed to locally installed `zizmor` and `actionlint` analyzers;
