@@ -87,9 +87,11 @@ def test_scan_gcp_all_engines_runs_native_and_prowler(
          "--format", "json", "--inline"],
         gcp_api_factory=lambda _quota: api_with_projects("p1"),
     )  # fmt: skip
-    ids = {str(f["check_id"]) for f in findings(capsys)}
+    report_findings = findings(capsys)
+    ids = {str(f["check_id"]) for f in report_findings}
     assert "gcp.network.no_default_network" in ids
     assert "prowler.gcp.cloudstorage_bucket_public_access" in ids
+    assert {f["engine"] for f in report_findings} == {"native", "prowler"}  # REQ-0015-01
 
 
 def test_explicit_check_without_engine_searches_all_engines(

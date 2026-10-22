@@ -8,7 +8,16 @@ from typing import ClassVar
 
 from secassess.core.runner import ScanResult
 
-COLUMNS = ("check_id", "status", "severity", "resource", "message", "references", "remediation")
+COLUMNS = (
+    "check_id",
+    "status",
+    "severity",
+    "resource",
+    "message",
+    "references",
+    "remediation",
+    "engine",
+)
 
 
 class CsvReporter:
@@ -30,6 +39,7 @@ class CsvReporter:
                 finding.message,
                 "; ".join(str(ref) for ref in finding.references),
                 finding.remediation,
+                finding.engine,
             ]
             if assessed:
                 audit = finding.assessment

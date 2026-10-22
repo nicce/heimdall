@@ -32,6 +32,8 @@ class MarkdownReporter:
         lines += [f"| {status.value} | {count} |" for status, count in result.summary().items()]
         header = "| Check | Status | Severity | Resource | Message | References | Remediation |"
         separator = "|-------|--------|----------|----------|---------|------------|-------------|"
+        header += " Engine |"
+        separator += "--------|"
         if assessed:
             header += " Original status | Assessment source | Assessment reason |"
             separator += "-----------------|-------------------|-------------------|"
@@ -52,6 +54,7 @@ class MarkdownReporter:
                 _cell(finding.message),
                 _cell(refs),
                 _cell(finding.remediation),
+                _cell(finding.engine),
             ]
             if assessed:
                 audit = finding.assessment

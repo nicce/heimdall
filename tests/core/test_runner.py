@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -177,6 +178,56 @@ def test_findings_ordered_by_status_then_severity(check_factory: CheckFactory) -
 
 def _raise(self: Check, context: ScanContext) -> Iterable[Finding]:
     raise RuntimeError("boom")
+
+
+@pytest.mark.parametrize("engine", ["native", "prowler", "analyzers", "custom"])
+@pytest.mark.parametrize(
+    "outcome", ["helper", "direct", "dynamic", "error", "skip", "empty", "invalid"]
+)
+def test_engine_attribution_uses_executing_check(
+    engine: str, outcome: str, check_factory: CheckFactory
+) -> None:
+    """REQ-0015-01: metadata is authoritative, including dynamic and synthetic outcomes."""
+
+    def run(self: Check, context: ScanContext) -> Iterable[Finding]:
+        if outcome == "error":
+            raise PermissionError("denied")
+        if outcome == "skip":
+            raise SkipCheck("unavailable")
+        if outcome == "empty":
+            return
+        if outcome == "helper":
+            finding = self.failed("resource", "failure")
+            assert finding.engine == engine
+            yield finding
+        else:
+            check_id = {
+                "direct": "test.example",
+                "dynamic": "other.rules.example",
+                "invalid": "wrong.check",
+            }[outcome]
+            yield Finding(
+                check_id,
+                Status.FAIL,
+                Severity.HIGH,
+                "resource",
+                "failure",
+                evidence={"engine": "misleading"},
+                engine="misleading",
+            )
+
+    check = check_factory(run=run)
+    check.metadata = replace(check.metadata, engine=engine, finding_prefix="other.rules")
+    result = Runner().run([check], ScanContext())
+    assert len(result.findings) == 1
+    assert result.findings[0].engine == engine
+    expected = {
+        "error": Status.ERROR,
+        "skip": Status.SKIPPED,
+        "empty": Status.SKIPPED,
+        "invalid": Status.ERROR,
+    }.get(outcome, Status.FAIL)
+    assert result.findings[0].status is expected
 
 
 def test_summary_counts_every_status(sample_result: ScanResult) -> None:

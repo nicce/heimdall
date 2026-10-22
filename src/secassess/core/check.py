@@ -92,6 +92,7 @@ class Check(ABC):
             evidence=evidence or {},
             references=meta.references,
             remediation=meta.remediation,
+            engine=meta.engine,
         )
 
     def passed(

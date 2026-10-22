@@ -40,6 +40,7 @@ def test_fail_record_is_normalised() -> None:
     """REQ-0010-20, REQ-0010-21, REQ-0010-22, REQ-0010-23"""
     (finding,) = parse(record())
     assert finding.check_id == "prowler.gcp.cloudstorage_bucket_public_access"
+    assert finding.engine == "prowler"  # REQ-0015-01
     assert finding.status is Status.FAIL
     assert finding.severity is Severity.HIGH
     assert finding.resource == "b"
@@ -77,6 +78,7 @@ def test_malformed_record_yields_error_without_aborting() -> None:
     findings = parse({"status_code": "FAIL"}, record(status_code="BOGUS"), record())
     assert [f.status for f in findings] == [Status.ERROR, Status.ERROR, Status.FAIL]
     assert findings[0].check_id == "prowler.gcp.scan"
+    assert all(f.engine == "prowler" for f in findings)  # REQ-0015-01
 
 
 def test_min_severity_filters_results_but_not_errors() -> None:

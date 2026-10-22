@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
 from secassess.core.check import Check, MissingClientError, ScanContext, SkipCheck
@@ -109,7 +109,7 @@ class Runner:
                     )
                 )
             else:
-                results.append(finding)
+                results.append(replace(finding, engine=meta.engine))
         return results
 
     @staticmethod
@@ -123,6 +123,7 @@ class Runner:
             message=message,
             references=meta.references,
             remediation=meta.remediation,
+            engine=meta.engine,
         )
 
 

@@ -120,6 +120,7 @@ class Finding:
     references: Sequence[Reference] = ()
     remediation: str = ""
     assessment: Assessment | None = None
+    engine: str = "native"
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "evidence", MappingProxyType(sanitize_evidence(self.evidence)))
@@ -128,6 +129,7 @@ class Finding:
     def to_dict(self) -> dict[str, Any]:
         data = {
             "check_id": self.check_id,
+            "engine": self.engine,
             "status": self.status.value,
             "severity": self.severity.value,
             "resource": self.resource,

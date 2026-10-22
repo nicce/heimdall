@@ -1,6 +1,6 @@
 # 0015 - Finding engine provenance and HTML engine filters
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-10-22
 - **Related**: [0001](0001-core-scaffold.md), [0010](0010-prowler-integration.md),
   [0012](0012-html-reports.md), [0013](0013-assessment-policies.md),
@@ -71,11 +71,11 @@ HTML interpretation. Existing controls remain progressively enhanced.
 
 ## Acceptance criteria
 
-- [ ] Every requirement has tests referencing its ID.
-- [ ] Full lint, format, type and test gates pass.
-- [ ] Browser validates all/subset/none selection, combinations, reset,
+- [x] Every requirement has tests referencing its ID.
+- [x] Full lint, format, type and test gates pass.
+- [x] Browser validates all/subset/none selection, combinations, reset,
   pagination, custom labels, mobile layout and printing.
-- [ ] README and core architecture documentation explain provenance.
+- [x] README and core architecture documentation explain provenance.
 
 ## Test plan
 

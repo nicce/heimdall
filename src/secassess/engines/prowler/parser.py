@@ -58,6 +58,7 @@ def parse_records(
                     resource="prowler",
                     message=f"Malformed Prowler record ({type(exc).__name__}); skipped",
                     evidence={"engine": ENGINE, "engine_version": version},
+                    engine=ENGINE,
                 )
             )
             continue
@@ -103,6 +104,7 @@ def _parse_record(record: Mapping[str, Any], version: str) -> Finding:
         evidence={key: value for key, value in evidence.items() if value},
         references=_references(prowler_id, version, unmapped.get("compliance"), remediation),
         remediation=str(remediation.get("desc") or ""),
+        engine=ENGINE,
     )
 
 

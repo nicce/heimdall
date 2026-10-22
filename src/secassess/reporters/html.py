@@ -55,6 +55,11 @@ meter::-webkit-meter-optimum-value { background: var(--tone); }
 meter::-moz-meter-bar { background: var(--tone); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 20px 0; }
 label { display: grid; gap: 6px; color: var(--muted); }
+fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0; padding: 8px 12px; }
+legend { color: var(--muted); padding: 0 4px; }
+.engine-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.engine-option { display: flex; align-items: center; overflow-wrap: anywhere; }
+.engine-option input { accent-color: var(--accent); }
 .search { flex: 1; min-width: 200px; }
 input, select, button {
   font: inherit; color: var(--text); background: var(--bg);
@@ -123,12 +128,14 @@ _SCRIPT = """
     values: [
       Number(row.dataset.statusRank), Number(row.dataset.severityRank),
       row.cells[2].textContent.toLowerCase(), row.cells[3].textContent.toLowerCase(),
+      row.cells[4].textContent.toLowerCase(),
       row.querySelector(".message").textContent.toLowerCase()
     ]
   }));
   const search = document.querySelector("#search");
   const status = document.querySelector("#status");
   const severity = document.querySelector("#severity");
+  const engines = [...document.querySelectorAll("#engines input")];
   const previous = document.querySelector("#previous");
   const next = document.querySelector("#next");
   const empty = document.querySelector("#empty");
@@ -140,10 +147,14 @@ _SCRIPT = """
 
   function update() {
     const query = search.value.trim().toLowerCase();
+    const selectedEngines = new Set(
+      engines.filter(input => input.checked).map(input => input.value)
+    );
     const matches = rows.filter(({row, search: text}) =>
       (!query || text.includes(query)) &&
       (!status.value || row.dataset.status === status.value) &&
-      (!severity.value || row.dataset.severity === severity.value)
+      (!severity.value || row.dataset.severity === severity.value) &&
+      selectedEngines.has(row.dataset.engine)
     );
     if (column !== null) {
       matches.sort((a, b) => {
@@ -172,7 +183,7 @@ _SCRIPT = """
     ));
   }
 
-  [search, status, severity].forEach((control) => {
+  [search, status, severity, ...engines].forEach((control) => {
     control.addEventListener("input", () => { pageIndex = 0; update(); });
   });
   headers.forEach((header, index) => {
@@ -189,6 +200,7 @@ _SCRIPT = """
   next.addEventListener("click", () => { pageIndex++; update(); });
   document.querySelector("#reset").addEventListener("click", () => {
     search.value = status.value = severity.value = "";
+    engines.forEach(input => { input.checked = true; });
     column = null;
     direction = 1;
     pageIndex = 0;
@@ -228,12 +240,14 @@ def _finding_row(finding: Finding) -> str:
         )
     return (
         f'<tr data-status="{status}" data-severity="{severity}" '
+        f'data-engine="{escape(finding.engine)}" '
         f'data-status-rank="{list(Status).index(finding.status)}" '
         f'data-severity-rank="{finding.severity.rank}">'
         f'<td><span class="badge {status}">{status}</span></td>'
         f'<td><span class="badge {severity}">{severity}</span></td>'
         f"<td><code>{escape(finding.check_id)}</code></td>"
         f"<td><code>{escape(finding.resource)}</code></td>"
+        f"<td><code>{escape(finding.engine)}</code></td>"
         f'<td><p class="message">{escape(finding.message)}</p>'
         "<details><summary>Finding details</summary>"
         f"{assessment}"
@@ -274,7 +288,13 @@ class HtmlReporter:
         headers = "".join(
             f'<th scope="col" aria-sort="none"><button type="button" disabled '
             f'title="Sort by {label.lower()}">{label}</button></th>'
-            for label in ("Status", "Severity", "Check", "Resource", "Message")
+            for label in ("Status", "Severity", "Check", "Resource", "Engine", "Message")
+        )
+        engines = "".join(
+            f'<label class="engine-option" for="engine-{index}">'
+            f'<input id="engine-{index}" type="checkbox" value="{escape(engine)}" checked>'
+            f"{escape(engine)}</label>"
+            for index, engine in enumerate(sorted({f.engine for f in result.findings}))
         )
         rows = "\n".join(_finding_row(finding) for finding in result.findings)
         resources = len({f.resource for f in result.findings if f.resource})
@@ -331,6 +351,9 @@ style-src 'unsafe-inline'; script-src 'sha256-{script_hash}'; base-uri 'none'; f
 <option value="">All statuses</option>{statuses}</select></label>
 <label for="severity">Severity<select id="severity">
 <option value="">All severities</option>{severities}</select></label>
+<fieldset id="engines"><legend>Engines</legend>
+<div class="engine-options">{engines or '<span class="muted">No engines</span>'}</div>
+</fieldset>
 <button id="reset" type="button">Reset filters &amp; sorting</button>
 </div>
 <p id="result-count" class="muted" role="status" aria-live="polite">

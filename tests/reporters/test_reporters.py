@@ -76,7 +76,7 @@ def test_markdown_reporter(sample_result: ScanResult) -> None:
     findings_rows = [line for line in output.splitlines() if line.startswith("| `test.")]
     assert len(findings_rows) == len(sample_result.findings)
     for row in findings_rows:
-        assert row.count(" | ") == 6
+        assert row.count(" | ") == 7
 
 
 def test_csv_reporter(sample_result: ScanResult) -> None:
@@ -90,6 +90,7 @@ def test_csv_reporter(sample_result: ScanResult) -> None:
         "message",
         "references",
         "remediation",
+        "engine",
     ]
     assert len(rows) == 1 + len(sample_result.findings)
     fail = next(r for r in rows[1:] if r[1] == "FAIL")

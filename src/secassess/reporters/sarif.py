@@ -46,7 +46,7 @@ def _result(finding: Finding, rule_index: int) -> dict[str, Any]:
         "ruleIndex": rule_index,
         "level": _LEVELS[finding.severity],
         "message": {"text": finding.message},
-        "properties": {"status": finding.status.value},
+        "properties": {"status": finding.status.value, "engine": finding.engine},
     }
     if finding.assessment is not None:
         result["properties"]["assessment"] = finding.assessment.to_dict()

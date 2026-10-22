@@ -71,6 +71,8 @@ def test_finding_to_dict() -> None:
     """REQ-0001-13"""
     data = _finding(a=1).to_dict()
     assert data["status"] == "FAIL"
+    assert _finding().engine == "native"  # REQ-0015-01
+    assert data["engine"] == "native"  # REQ-0015-02
     assert data["severity"] == "HIGH"
     assert data["evidence"] == {"a": 1}
     assert data["references"] == [

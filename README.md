@@ -141,7 +141,20 @@ Markdown remains the default format.
 
 The dashboard includes scan-wide status cards, failed findings by severity, and
 a searchable table with combined status/severity filters, sortable columns and
-50 findings per page. Expand **Finding details** for remediation, versioned
+50 findings per page. Engine checkboxes let you show any combination of engines:
+all boxes start checked; uncheck individual engines to hide their findings.
+There is no separate All option; selecting every engine shows all engines,
+and selecting none shows no matches. Reset rechecks every engine. Engine
+selection combines with search, status and severity, resets pagination, and
+does not change scan-wide summaries or exit codes.
+
+Every finding includes its engine in all formats: JSON `engine`, CSV/Markdown
+an engine column, SARIF result `properties.engine`, and HTML a sortable engine
+column. Attribution comes from the executing check, not its ID prefix.
+Findings from different engines remain independent; nothing is merged or hidden
+from the underlying report by these display filters.
+
+Expand **Finding details** for remediation, versioned
 references and sanitized evidence. **Reset filters & sorting** restores the
 scan's original triage order. Filters do not change the scan-wide summaries;
 errors, skipped checks and manual reviews are not counted as passes.

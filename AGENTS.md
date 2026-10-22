@@ -75,6 +75,7 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 
 - **Check**: has `id`, `title`, `description`, `provider`, `scope`, `severity`, `references` (control IDs + URLs), `remediation`, and a `run(context) -> list[Finding]` method.
 - **Finding**: `check_id`, `status` (`PASS` | `FAIL` | `WARN` | `ERROR` | `SKIPPED` | `MANUAL`), `resource` (canonical ID/URL), `message`, `evidence` (minimal, sanitized), `severity`, `references`.
+- **Finding engine** (spec [0015](specs/0015-finding-engine-provenance.md)): `Finding.engine` defaults to `native`; the runner stamps the executing check's metadata engine on all outcomes. Every report exposes it; HTML provides multi-select engine checkboxes. Do not infer provenance from IDs or evidence.
 - **Assessment policy** (spec [0013](specs/0013-assessment-policies.md)): optional `--policy` TOML selects reference scope and reasoned manual PASS/FAIL decisions. Apply `core.policy.apply_policy` to normalized results, not inside checks. Effective statuses drive summaries/exits; `Finding.assessment` preserves original status and reason. ERROR/SKIPPED cannot be overridden.
 - **Context**: authenticated clients, target identifiers (org/folder/project IDs, cluster names, GitHub org/repos), and configuration (include/exclude checks, severity threshold).
 - **Registry**: checks register themselves (decorator or entry points) so new checks need no runner changes.
