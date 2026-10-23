@@ -58,7 +58,9 @@ def test_engine_checkboxes_are_sorted_checked_and_safe(sample_result: ScanResult
     output = get_reporter("html").render(result)
     document = Document(output)
     checkboxes = [
-        attrs for attrs in document.attributes("input") if attrs.get("type") == "checkbox"
+        attrs
+        for attrs in document.attributes("input")
+        if attrs.get("type") == "checkbox" and (attrs.get("id") or "").startswith("engine-")
     ]
     assert [attrs["value"] for attrs in checkboxes] == sorted({f.engine for f in findings})
     assert all("checked" in attrs for attrs in checkboxes)

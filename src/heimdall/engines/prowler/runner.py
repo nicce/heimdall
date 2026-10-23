@@ -120,9 +120,8 @@ class ProwlerEngine:
     def version(self) -> str:
         if self._version is None:
             executable = self.locate()
-            completed = self._invoke(
-                [executable, "--version"], Path(tempfile.gettempdir()), 60, capture=True
-            )
+            with tempfile.TemporaryDirectory(prefix="heimdall-prowler-version-") as tmp:
+                completed = self._invoke([executable, "--version"], Path(tmp), 60, capture=True)
             match = _VERSION_PATTERN.search(completed.stdout.decode("utf-8", "replace"))
             if completed.returncode != 0 or not match:
                 raise ProwlerExecutionError("could not determine the Prowler version")

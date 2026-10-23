@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
 from heimdall.core.check import Check, MissingClientError, ScanContext, SkipCheck
-from heimdall.core.models import Finding, Severity, Status
+from heimdall.core.models import Finding, Severity, Status, sanitize_evidence
 
 _STATUS_ORDER = {
     status: index
@@ -18,14 +18,58 @@ _STATUS_ORDER = {
 }
 
 
-def _sort_key(finding: Finding) -> tuple[int, int, str, str]:
+def _sort_key(finding: Finding) -> tuple[int, int, str, str, str, str]:
     """Failures first, then highest severity, so reports read in triage order."""
     return (
         _STATUS_ORDER[finding.status],
         -finding.severity.rank,
         finding.check_id,
         finding.resource,
+        finding.provider,
+        finding.engine,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderRun:
+    """Coverage and operational outcome of one provider in an assessment."""
+
+    provider: str
+    state: str
+    requested_scope: Mapping[str, object] = field(default_factory=dict)
+    resolved_scope: Mapping[str, object] = field(default_factory=dict)
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    checks: Sequence[str] = ()
+    counts: Mapping[str, int] = field(default_factory=dict)
+    reason: str = ""
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "provider": self.provider,
+            "state": self.state,
+            "requested_scope": sanitize_evidence(self.requested_scope),
+            "resolved_scope": sanitize_evidence(self.resolved_scope),
+            "started_at": self.started_at.isoformat() if self.started_at else None,
+            "finished_at": self.finished_at.isoformat() if self.finished_at else None,
+            "checks": list(self.checks),
+            "counts": dict(self.counts),
+            "reason": self.reason,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Assessment:
+    """Execution coverage, independent of finding assessment policy."""
+
+    providers: Sequence[ProviderRun]
+    completeness: str
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "completeness": self.completeness,
+            "providers": [run.to_dict() for run in self.providers],
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +80,7 @@ class ScanResult:
     finished_at: datetime
     checks: Sequence[str] = ()
     findings: Sequence[Finding] = field(default_factory=tuple)
+    assessment: Assessment | None = None
 
     def summary(self) -> dict[Status, int]:
         counts = Counter(finding.status for finding in self.findings)
@@ -63,6 +108,7 @@ class Runner:
         checks: Iterable[type[Check]],
         context: ScanContext,
         on_progress: ProgressCallback | None = None,
+        on_complete: ProgressCallback | None = None,
     ) -> ScanResult:
         started_at = self._clock()
         executed: list[str] = []
@@ -73,6 +119,8 @@ class Runner:
                 on_progress(index, len(planned), check_cls.metadata.id)
             executed.append(check_cls.metadata.id)
             findings.extend(self._run_one(check_cls, context))
+            if on_complete is not None:
+                on_complete(index, len(planned), check_cls.metadata.id)
         return ScanResult(
             started_at=started_at,
             finished_at=self._clock(),
@@ -109,7 +157,7 @@ class Runner:
                     )
                 )
             else:
-                results.append(replace(finding, engine=meta.engine))
+                results.append(replace(finding, engine=meta.engine, provider=meta.provider))
         return results
 
     @staticmethod
@@ -124,6 +172,7 @@ class Runner:
             references=meta.references,
             remediation=meta.remediation,
             engine=meta.engine,
+            provider=meta.provider,
         )
 
 

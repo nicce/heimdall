@@ -9,13 +9,16 @@ from heimdall.core.runner import ScanResult
 
 
 def result_to_dict(result: ScanResult) -> dict[str, Any]:
-    return {
+    data: dict[str, Any] = {
         "started_at": result.started_at.isoformat(),
         "finished_at": result.finished_at.isoformat(),
         "checks": list(result.checks),
         "summary": {status.value: count for status, count in result.summary().items()},
         "findings": [finding.to_dict() for finding in result.findings],
     }
+    if result.assessment is not None:
+        data["assessment"] = result.assessment.to_dict()
+    return data
 
 
 class JsonReporter:

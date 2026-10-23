@@ -1,6 +1,6 @@
 # 0017 - Multi-provider assessments with shared CLI scope
 
-- **Status**: Accepted - approved for implementation on 2026-10-23
+- **Status**: Implemented - approved and verified on 2026-10-23
 - **Created**: 2026-10-23
 - **Related**: [0001](0001-core-scaffold.md), [0003](0003-gcp-foundation-checks.md),
   [0005](0005-gke-api-security-baseline.md), [0006](0006-github-security-baseline.md),
@@ -357,22 +357,22 @@ table does not hide a failed provider or imply a successful assessment.
 ## Acceptance criteria
 
 - [x] User explicitly approves this draft before implementation begins.
-- [ ] All `MUST` requirements have tests referencing their requirement IDs.
-- [ ] Shared explicit/discovered projects and exclusions reach both providers.
-- [ ] Missing scope, empty results, and partial execution are visibly distinct.
-- [ ] Mixed-provider checks and existing engine defaults behave as specified.
-- [ ] Independent provider work overlaps, without shared unsafe clients or
+- [x] All `MUST` requirements have tests referencing their requirement IDs.
+- [x] Shared explicit/discovered projects and exclusions reach both providers.
+- [x] Missing scope, empty results, and partial execution are visibly distinct.
+- [x] Mixed-provider checks and existing engine defaults behave as specified.
+- [x] Independent provider work overlaps, without shared unsafe clients or
   nondeterministic report ordering.
-- [ ] Parallel progress shows accurate completed counts, discovery and external
+- [x] Parallel progress shows accurate completed counts, discovery and external
   scan liveness; diagnostics remain readable and stdout remains report-only.
-- [ ] All five formats preserve findings and show provider execution metadata.
-- [ ] All five formats expose provider per finding in single-provider scans too.
-- [ ] HTML provider checkboxes match engine filtering, including multiple/zero
+- [x] All five formats preserve findings and show provider execution metadata.
+- [x] All five formats expose provider per finding in single-provider scans too.
+- [x] HTML provider checkboxes match engine filtering, including multiple/zero
   selections, reset, combined filters, and pagination, offline.
-- [ ] Exit-code precedence is verified, including `--fail-on never`.
-- [ ] Existing single-provider regression tests remain green.
-- [ ] README, CLI help, and directly related architecture/usage docs are updated.
-- [ ] Full repository lint, formatting, type checking, and tests pass.
+- [x] Exit-code precedence is verified, including `--fail-on never`.
+- [x] Existing single-provider regression tests remain green.
+- [x] README, CLI help, and directly related architecture/usage docs are updated.
+- [x] Full repository lint, formatting, type checking, and tests pass.
 
 ## Test plan
 
@@ -413,13 +413,12 @@ table does not hide a failed provider or imply a successful assessment.
 - Existing single-provider and core/reporting regression suites plus the full
   repository quality gate. Tests make no live cloud or GitHub calls.
 
-## Open questions
+## Decisions
 
-No unresolved scope questions. The following proposed defaults need approval
-as part of this draft:
+The user approved these decisions on 2026-10-23:
 
 - Parallel provider execution and the coordinated per-provider progress display
-  are user-requested; continuation after provider failures remains the proposal.
+  are user-requested, with continuation after provider failures.
 - Exit code 3 for partial assessments and output failures on `scan all` only.
 - Treating check-level ERROR findings as partial execution even with
   `--fail-on never`; unselected/empty providers do not alone make a run partial.
@@ -429,4 +428,16 @@ as part of this draft:
 - Additive provider fields/columns and engine-equivalent provider checkboxes
   also apply to single-provider reports; CSV consumers must handle the new column.
 
-The user approved implementation on 2026-10-23, accepting these decisions.
+## Open questions
+
+- None.
+
+## Verification
+
+- Full quality gate: Ruff lint/format, mypy, and 1,284 tests pass.
+- Browser verification with 180 synthetic findings: provider multi-select,
+  deselect-all, reset, engine/status intersection, pagination reset, narrow
+  viewport layout, and all-finding print output pass.
+- Static no-JavaScript rendering is covered by reporter tests.
+- Concurrency tests use events/barriers rather than timing guesses; external
+  scans are exercised using a local stub executable, without live API calls.

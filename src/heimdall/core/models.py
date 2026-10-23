@@ -121,6 +121,7 @@ class Finding:
     remediation: str = ""
     assessment: Assessment | None = None
     engine: str = "native"
+    provider: str = ""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "evidence", MappingProxyType(sanitize_evidence(self.evidence)))
@@ -130,6 +131,7 @@ class Finding:
         data = {
             "check_id": self.check_id,
             "engine": self.engine,
+            "provider": self.provider,
             "status": self.status.value,
             "severity": self.severity.value,
             "resource": self.resource,

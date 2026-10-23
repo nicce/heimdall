@@ -163,6 +163,7 @@ def test_html_static_fallback_and_accessible_interaction_hooks(sample_result: Sc
         "status",
         "severity",
         "engine-0",
+        "provider-0",
     }
     controls = [
         attrs for _, attrs in document.elements if attrs.get("id") in ("filters", "pagination")

@@ -15,6 +15,9 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 - Prowler engine (spec [0010](specs/0010-prowler-integration.md)): `scan gcp`, `scan gke` and `scan github` run [Prowler](https://github.com/prowler-cloud/prowler) as the default engine, as a read-only subprocess, and normalise its results. The native checks remain available with `--engine native`.
 - GitHub provider (specs [0006](specs/0006-github-security-baseline.md) and [0007](specs/0007-github-actions-workflow-checks.md)): `heimdall scan github` with read-only organisation, repository, branch/ruleset and GitHub Actions workflow assessment using pinned zizmor and actionlint analyzers.
 - Container image (spec [0011](specs/0011-container-image.md)): a `Dockerfile` with every tool bundled, for CI/CD pipelines; see [Running in a container](#running-in-a-container).
+- Combined assessments (spec [0017](specs/0017-multi-provider-assessments.md)):
+  `scan all` runs targeted providers in parallel with shared Google project scope,
+  coordinated CLI progress, and one provider-aware report.
 
 ## Getting started
 
@@ -41,6 +44,84 @@ The `gcp` and `prowler` extras are co-installable because the `gcp` extra accept
 The `checks` command writes a stable tab-separated catalog by default. Use
 `--format json` for a deterministic machine-readable catalog, and repeat
 `--provider {gcp,gke,github}` to select one or more providers.
+
+## Combined provider assessments
+
+Run targeted providers in parallel and write one report:
+
+```bash
+uv run heimdall scan all \
+    --gcp-org 123456789012 \
+    --exclude-project 'sandbox-*' \
+    --github-org example-org \
+    --format html --output assessment.html
+```
+
+`--project` (repeatable) supplies the same projects to GCP and GKE. Without
+explicit projects, both use active projects discovered under `--folder` or
+`--gcp-org`, with the same exclusions. Scope precedence is explicit projects,
+then folders, then organization-wide discovery. `--quota-project` applies to
+both Google providers. Use `--gcp-org` and `--github-org` to distinguish the two
+organization types; the existing single-provider commands still use `--org`.
+Providers without targets are shown as **not selected** and require no
+credentials or optional SDKs. At least one target scope is required.
+
+```bash
+# GCP and GKE in two projects; GitHub is not selected.
+uv run heimdall scan all --project production --project staging --format html
+
+# GitHub only; Google providers are not selected.
+uv run heimdall scan all --github-org example-org --format json --inline
+```
+
+Provider-specific options retain their existing meaning: `--cluster`,
+`--kube-context` and `--no-in-cluster` affect GKE; `--allowed-domain` and
+`--monitoring-project` affect GCP; repository exclusions and approval settings
+affect GitHub. Explicit kube contexts must use the standard
+`gke_<project>_<location>_<cluster>` names and belong to the resolved Google scope.
+An option for a provider without scope is an error, not an implicit selection.
+Use single-provider commands if GCP and GKE require different project lists.
+
+`--engine`, `--check`, `--exclude-check`, `--min-severity`, `--policy` and
+`--fail-on` are assessment-wide. `scan all` does **not** mean `--engine all`:
+existing engine defaults still apply. Explicit check IDs can span selected
+providers. Policy is applied once to the combined results.
+
+The terminal shows a stable row per selected provider: discovery/running phase,
+completed/total Heimdall checks, active check, and elapsed time. Long external
+scans show liveness, not an invented percentage of Prowler's internal rules.
+Diagnostics and durable provider summaries use stderr. Non-terminal output and
+`--no-progress` suppress animation and per-check updates; `--inline` stdout
+contains only the report.
+
+All existing formats support combined assessments. HTML adds provider
+checkboxes with the same multi-select/reset behavior as engine checkboxes.
+Provider identity is also present in single-provider reports: JSON `provider`,
+HTML/Markdown Provider column, CSV `provider` column, SARIF
+`properties.provider`. **CSV schema change:** single-provider consumers must
+accept the new column; combined CSV adds `record_type` with `assessment`,
+`provider`, and `finding` rows so startup errors remain visible without findings.
+Combined JSON and SARIF run properties include assessment/provider metadata;
+HTML and Markdown include provider coverage summaries.
+
+Independent providers continue when a selected provider fails. The report
+retains collected findings and marks execution **partial**, including check-level
+ERRORs. Unselected providers and expected SKIPPED/MANUAL outcomes do not alone
+make execution partial; complete execution is not a security pass.
+
+Exit codes for `scan all`:
+
+| Code | Meaning |
+|------|---------|
+| 0 | Complete execution, no configured finding threshold breached |
+| 1 | Complete execution with a `--fail-on` threshold breach |
+| 2 | Invalid arguments, selectors, or assessment policy |
+| 3 | Partial execution or report-writing failure |
+
+Execution failures take precedence over finding thresholds, even with
+`--fail-on never`. Existing single-provider exit semantics are unchanged.
+Default report paths are `.reports/<engine>-all-<timestamp>.<extension>`;
+Markdown remains the default format.
 
 ## Assessment policies
 

@@ -57,9 +57,9 @@ meter::-moz-meter-bar { background: var(--tone); }
 label { display: grid; gap: 6px; color: var(--muted); }
 fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0; padding: 8px 12px; }
 legend { color: var(--muted); padding: 0 4px; }
-.engine-options { display: flex; flex-wrap: wrap; gap: 12px; }
-.engine-option { display: flex; align-items: center; overflow-wrap: anywhere; }
-.engine-option input { accent-color: var(--accent); }
+.engine-options, .provider-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.engine-option, .provider-option { display: flex; align-items: center; overflow-wrap: anywhere; }
+.engine-option input, .provider-option input { accent-color: var(--accent); }
 .search { flex: 1; min-width: 200px; }
 input, select, button {
   font: inherit; color: var(--text); background: var(--bg);
@@ -79,6 +79,7 @@ th button:disabled { opacity: 1; }
 th[aria-sort="ascending"] button::after { content: " +"; color: var(--accent); }
 th[aria-sort="descending"] button::after { content: " -"; color: var(--accent); }
 td { min-width: 105px; }
+.provider-summary td, .provider-summary th { min-width: 0; }
 td:nth-child(3), td:nth-child(4) { min-width: 190px; max-width: 320px; }
 td:last-child { min-width: 300px; }
 code, pre { font-family: ui-monospace, monospace; font-size: 12px; }
@@ -120,15 +121,15 @@ footer { text-align: center; color: var(--muted); padding-bottom: 24px; }
 
 _SCRIPT = """
 (() => {
-  const body = document.querySelector("tbody");
-  const headers = [...document.querySelectorAll("th")];
+  const body = document.querySelector("#findings-table tbody");
+  const headers = [...document.querySelectorAll("#findings-table th")];
   const rows = [...body.rows].map((row) => ({
     row,
     search: row.textContent.toLowerCase(),
     values: [
       Number(row.dataset.statusRank), Number(row.dataset.severityRank),
       row.cells[2].textContent.toLowerCase(), row.cells[3].textContent.toLowerCase(),
-      row.cells[4].textContent.toLowerCase(),
+      row.cells[4].textContent.toLowerCase(), row.cells[5].textContent.toLowerCase(),
       row.querySelector(".message").textContent.toLowerCase()
     ]
   }));
@@ -136,6 +137,7 @@ _SCRIPT = """
   const status = document.querySelector("#status");
   const severity = document.querySelector("#severity");
   const engines = [...document.querySelectorAll("#engines input")];
+  const providers = [...document.querySelectorAll("#providers input")];
   const previous = document.querySelector("#previous");
   const next = document.querySelector("#next");
   const empty = document.querySelector("#empty");
@@ -150,11 +152,15 @@ _SCRIPT = """
     const selectedEngines = new Set(
       engines.filter(input => input.checked).map(input => input.value)
     );
+    const selectedProviders = new Set(
+      providers.filter(input => input.checked).map(input => input.value)
+    );
     const matches = rows.filter(({row, search: text}) =>
       (!query || text.includes(query)) &&
       (!status.value || row.dataset.status === status.value) &&
       (!severity.value || row.dataset.severity === severity.value) &&
-      selectedEngines.has(row.dataset.engine)
+      selectedEngines.has(row.dataset.engine) &&
+      selectedProviders.has(row.dataset.provider)
     );
     if (column !== null) {
       matches.sort((a, b) => {
@@ -183,7 +189,7 @@ _SCRIPT = """
     ));
   }
 
-  [search, status, severity, ...engines].forEach((control) => {
+  [search, status, severity, ...engines, ...providers].forEach((control) => {
     control.addEventListener("input", () => { pageIndex = 0; update(); });
   });
   headers.forEach((header, index) => {
@@ -201,6 +207,7 @@ _SCRIPT = """
   document.querySelector("#reset").addEventListener("click", () => {
     search.value = status.value = severity.value = "";
     engines.forEach(input => { input.checked = true; });
+    providers.forEach(input => { input.checked = true; });
     column = null;
     direction = 1;
     pageIndex = 0;
@@ -241,12 +248,14 @@ def _finding_row(finding: Finding) -> str:
     return (
         f'<tr data-status="{status}" data-severity="{severity}" '
         f'data-engine="{escape(finding.engine)}" '
+        f'data-provider="{escape(finding.provider)}" '
         f'data-status-rank="{list(Status).index(finding.status)}" '
         f'data-severity-rank="{finding.severity.rank}">'
         f'<td><span class="badge {status}">{status}</span></td>'
         f'<td><span class="badge {severity}">{severity}</span></td>'
         f"<td><code>{escape(finding.check_id)}</code></td>"
         f"<td><code>{escape(finding.resource)}</code></td>"
+        f"<td><code>{escape(finding.provider)}</code></td>"
         f"<td><code>{escape(finding.engine)}</code></td>"
         f'<td><p class="message">{escape(finding.message)}</p>'
         "<details><summary>Finding details</summary>"
@@ -256,6 +265,51 @@ def _finding_row(finding: Finding) -> str:
         f"<h3>References</h3>{f'<ul>{refs}</ul>' if refs else '<p>No references provided.</p>'}"
         f"<h3>Evidence</h3><pre>{evidence}</pre>"
         "</details></td></tr>"
+    )
+
+
+def _provider_section(result: ScanResult) -> str:
+    assessment = result.assessment
+    if assessment is None:
+        return ""
+    rows = []
+    for run in assessment.providers:
+        data = run.to_dict()
+        counts = ", ".join(f"{k}: {v}" for k, v in sorted(run.counts.items()))
+        check_ids = "".join(f"<li><code>{escape(check)}</code></li>" for check in run.checks)
+        rows.append(
+            "<tr>"
+            f"<td><code>{escape(run.provider)}</code></td>"
+            f'<td data-provider-state="{escape(run.state)}">{escape(run.state)}</td>'
+            f"<td><pre>{escape(json.dumps(data['requested_scope'], sort_keys=True))}</pre></td>"
+            f"<td><pre>{escape(json.dumps(data['resolved_scope'], sort_keys=True))}</pre></td>"
+            f"<td>{escape(str(data['started_at'] or ''))}</td>"
+            f"<td>{escape(str(data['finished_at'] or ''))}</td>"
+            f"<td>{len(run.checks)}<ul>{check_ids}</ul></td>"
+            f'<td data-provider-counts="{escape(counts)}">{escape(counts)}</td>'
+            f"<td>{escape(run.reason)}</td>"
+            "</tr>"
+        )
+    labels = (
+        "Provider",
+        "State",
+        "Requested scope",
+        "Resolved scope",
+        "Started",
+        "Finished",
+        "Checks",
+    )
+    head = "".join(
+        f'<th scope="col">{label}</th>' for label in (*labels, "Status counts", "Reason")
+    )
+    return (
+        '<section class="panel" aria-labelledby="providers-heading">'
+        '<h2 id="providers-heading">Provider summary</h2>'
+        f'<p class="muted">Completeness: <strong>{escape(assessment.completeness)}'
+        "</strong>. Complete execution does not imply all checks passed or full coverage.</p>"
+        '<div class="table-scroll" tabindex="0" role="region" aria-label="Provider summary">'
+        f'<table class="provider-summary"><thead><tr>{head}</tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody></table></div></section>"
     )
 
 
@@ -288,13 +342,27 @@ class HtmlReporter:
         headers = "".join(
             f'<th scope="col" aria-sort="none"><button type="button" disabled '
             f'title="Sort by {label.lower()}">{label}</button></th>'
-            for label in ("Status", "Severity", "Check", "Resource", "Engine", "Message")
+            for label in (
+                "Status",
+                "Severity",
+                "Check",
+                "Resource",
+                "Provider",
+                "Engine",
+                "Message",
+            )
         )
         engines = "".join(
             f'<label class="engine-option" for="engine-{index}">'
             f'<input id="engine-{index}" type="checkbox" value="{escape(engine)}" checked>'
             f"{escape(engine)}</label>"
             for index, engine in enumerate(sorted({f.engine for f in result.findings}))
+        )
+        providers = "".join(
+            f'<label class="provider-option" for="provider-{index}">'
+            f'<input id="provider-{index}" type="checkbox" value="{escape(provider)}" checked>'
+            f"{escape(provider) or '(unspecified)'}</label>"
+            for index, provider in enumerate(sorted({f.provider for f in result.findings}))
         )
         rows = "\n".join(_finding_row(finding) for finding in result.findings)
         resources = len({f.resource for f in result.findings if f.resource})
@@ -306,6 +374,12 @@ class HtmlReporter:
             if any(f.assessment is not None for f in result.findings)
             else ""
         )
+        completeness = (
+            f"<span>Assessment <strong>{escape(result.assessment.completeness)}</strong></span>"
+            if result.assessment is not None
+            else ""
+        )
+        provider_section = _provider_section(result)
         return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -332,9 +406,11 @@ style-src 'unsafe-inline'; script-src 'sha256-{script_hash}'; base-uri 'none'; f
 <span><strong>{len(result.checks)}</strong> checks executed</span>
 <span><strong>{len(result.findings)}</strong> findings</span>
 <span><strong>{resources}</strong> unique resources</span>
+{completeness}
 </div>
 </header>
 <section class="metrics" aria-label="Scan-wide status summary">{cards}</section>
+{provider_section}
 <section class="panel" aria-labelledby="severity-heading">
 <h2 id="severity-heading">Failed findings by severity</h2>
 <p class="muted">FAIL outcomes only. Warnings, errors, skipped and manual reviews are separate.</p>
@@ -354,12 +430,15 @@ style-src 'unsafe-inline'; script-src 'sha256-{script_hash}'; base-uri 'none'; f
 <fieldset id="engines"><legend>Engines</legend>
 <div class="engine-options">{engines or '<span class="muted">No engines</span>'}</div>
 </fieldset>
+<fieldset id="providers"><legend>Providers</legend>
+<div class="provider-options">{providers or '<span class="muted">No providers</span>'}</div>
+</fieldset>
 <button id="reset" type="button">Reset filters &amp; sorting</button>
 </div>
 <p id="result-count" class="muted" role="status" aria-live="polite">
 Showing all {len(result.findings)} findings</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Findings table">
-<table>
+<table id="findings-table">
 <caption>Assessment findings &mdash; expand for remediation, references and evidence.</caption>
 <thead><tr>{headers}</tr></thead>
 <tbody>{rows}</tbody>

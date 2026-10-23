@@ -46,7 +46,11 @@ def _result(finding: Finding, rule_index: int) -> dict[str, Any]:
         "ruleIndex": rule_index,
         "level": _LEVELS[finding.severity],
         "message": {"text": finding.message},
-        "properties": {"status": finding.status.value, "engine": finding.engine},
+        "properties": {
+            "status": finding.status.value,
+            "engine": finding.engine,
+            "provider": finding.provider,
+        },
     }
     if finding.assessment is not None:
         result["properties"]["assessment"] = finding.assessment.to_dict()
@@ -78,6 +82,16 @@ class SarifReporter:
             for finding in result.findings
             if finding.status in _REPORTED_STATUSES or finding.assessment is not None
         ]
+        invocation: dict[str, Any] = {
+            "executionSuccessful": True,
+            "startTimeUtc": result.started_at.isoformat(),
+            "endTimeUtc": result.finished_at.isoformat(),
+        }
+        run_properties: dict[str, Any] = {}
+        if result.assessment is not None:
+            invocation["executionSuccessful"] = result.assessment.completeness == "complete"
+            invocation["properties"] = {"assessment": result.assessment.to_dict()}
+            run_properties["properties"] = {"assessment": result.assessment.to_dict()}
         document = {
             "$schema": SARIF_SCHEMA,
             "version": SARIF_VERSION,
@@ -90,14 +104,9 @@ class SarifReporter:
                             "rules": list(rules.values()),
                         }
                     },
-                    "invocations": [
-                        {
-                            "executionSuccessful": True,
-                            "startTimeUtc": result.started_at.isoformat(),
-                            "endTimeUtc": result.finished_at.isoformat(),
-                        }
-                    ],
+                    "invocations": [invocation],
                     "results": results,
+                    **run_properties,
                 }
             ],
         }

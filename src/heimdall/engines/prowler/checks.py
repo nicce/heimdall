@@ -209,6 +209,30 @@ class ProwlerGithubScan(ProwlerCheck):
         # Prowler's zizmor integration misreads current zizmor JSON and reports PASS; the
         # analyzers engine covers workflows instead.
         arguments: list[str] = ["--no-github-actions"]
+        if context.targets.get("resolved_repositories"):
+            if not repositories:
+                if org:
+                    return [
+                        Invocation(
+                            "github",
+                            "github",
+                            [*arguments, "--service", "organization", "--organization", org],
+                        )
+                    ]
+                raise SkipCheck("No repositories in resolved scope")
+            if org:
+                arguments += ["--organization", org]
+            return [
+                Invocation(
+                    "github",
+                    "github",
+                    [
+                        *arguments,
+                        "--repository",
+                        *repositories,
+                    ],
+                )
+            ]
         if org:
             arguments += ["--organization", org]
         if repositories:

@@ -13,6 +13,7 @@ import heimdall.providers.gcp.checks  # registers GCP checks
 import heimdall.providers.github.checks
 import heimdall.providers.gke.checks  # noqa: F401 - registers GKE checks
 from heimdall import __version__
+from heimdall.assessment import refresh_counts, run_assessment, select_checks
 from heimdall.core import Runner, ScanContext, ScanResult, Severity, UnknownCheckError
 from heimdall.core.policy import PolicyError, apply_policy, load_policy
 from heimdall.core.registry import Registry, default_registry
@@ -35,6 +36,7 @@ GithubApiFactory = Callable[[str], GithubApi]
 EXIT_OK = 0
 EXIT_FINDINGS = 1
 EXIT_USAGE = 2
+EXIT_INCOMPLETE = 3
 FAIL_ON_NEVER = "never"
 PROVIDERS = ("gcp", "gke", "github")
 IN_CLUSTER_CHECK_IDS = ("prowler.gke.in_cluster_scan",)
@@ -184,7 +186,42 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_engine_arguments(github)
     _add_output_arguments(github)
+    _add_all_parser(
+        providers.add_parser(
+            "all",
+            help="Scan targeted providers in parallel and write one combined report",
+        )
+    )
     return parser
+
+
+def _add_all_parser(parser: argparse.ArgumentParser) -> None:
+    scope = parser.add_argument_group("shared Google Cloud scope")
+    scope.add_argument("--gcp-org", help="Google Cloud organisation id")
+    scope.add_argument("--folder", action="append", default=[], help="Folder id (repeatable)")
+    scope.add_argument(
+        "--project", action="append", default=[], help="GCP/GKE project id (repeatable)"
+    )
+    scope.add_argument("--exclude-project", action="append", default=[], metavar="GLOB")
+    scope.add_argument("--quota-project", help="Google API quota project")
+    gcp = parser.add_argument_group("GCP checks")
+    gcp.add_argument("--allowed-domain", action="append", default=[])
+    gcp.add_argument("--monitoring-project")
+    gke = parser.add_argument_group("GKE checks")
+    gke.add_argument("--cluster", action="append", default=[], metavar="NAME|LOCATION/NAME")
+    gke.add_argument("--kube-context", action="append", default=[], metavar="CONTEXT")
+    gke.add_argument("--no-in-cluster", action="store_true")
+    github = parser.add_argument_group("GitHub scope and checks")
+    github.add_argument("--github-org", help="GitHub organisation name")
+    github.add_argument("--repo", action="append", default=[], metavar="OWNER/REPO")
+    github.add_argument("--exclude-repo", action="append", default=[], metavar="GLOB")
+    github.add_argument("--include-archived", action="store_true")
+    github.add_argument("--include-forks", action="store_true")
+    github.add_argument(
+        "--min-approvals", type=int, metavar="N", help="Required approvals (default: 2)"
+    )
+    _add_engine_arguments(parser)
+    _add_output_arguments(parser)
 
 
 def _add_engine_arguments(parser: argparse.ArgumentParser) -> None:
@@ -479,17 +516,15 @@ def _scan_github(  # noqa: PLR0911 - distinct usage and credential failures
     return _finish_scan(args, result, {check.metadata.engine for check in checks})
 
 
-def _finish_scan(args: argparse.Namespace, result: ScanResult, engines: set[str]) -> int:
-    if args.assessment_policy is not None:
-        try:
-            result = apply_policy(result, args.assessment_policy)
-        except PolicyError as exc:
-            sys.stderr.write(f"error: assessment policy: {exc}\n")
-            return EXIT_USAGE
+def _write_report(args: argparse.Namespace, result: ScanResult, engines: set[str]) -> bool:
     reporter = get_reporter(args.format)
     report = reporter.render(result)
     if args.inline:
-        sys.stdout.write(report)
+        try:
+            sys.stdout.write(report)
+        except OSError as exc:
+            sys.stderr.write(f"error: could not write report to stdout: {exc}\n")
+            return False
     else:
         engine = next(iter(engines)) if len(engines) == 1 else ALL if engines else "none"
         output = args.output or Path(
@@ -497,15 +532,56 @@ def _finish_scan(args: argparse.Namespace, result: ScanResult, engines: set[str]
             f"{engine}-{args.provider}-{datetime.now().astimezone():%y%m%d-%H%M%S}."
             f"{reporter.file_extension}",
         )
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(report, encoding="utf-8")
+        try:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(report, encoding="utf-8")
+        except OSError as exc:
+            sys.stderr.write(f"error: could not write report to {output}: {exc}\n")
+            return False
         sys.stderr.write(f"Report written to {output}\n")
+    return True
+
+
+def _finish_scan(args: argparse.Namespace, result: ScanResult, engines: set[str]) -> int:
+    if args.assessment_policy is not None:
+        try:
+            result = apply_policy(result, args.assessment_policy)
+        except PolicyError as exc:
+            sys.stderr.write(f"error: assessment policy: {exc}\n")
+            return EXIT_USAGE
+    result = refresh_counts(result)
+    if not _write_report(args, result, engines):
+        return EXIT_INCOMPLETE if result.assessment is not None else EXIT_USAGE
     summary = " ".join(f"{status.value}={count}" for status, count in result.summary().items())
     sys.stderr.write(f"{len(result.checks)} checks, {len(result.findings)} findings: {summary}\n")
 
+    if result.assessment is not None:
+        sys.stderr.write(f"Assessment execution: {result.assessment.completeness}\n")
+        if result.assessment.completeness == "partial":
+            return EXIT_INCOMPLETE
     if args.fail_on != FAIL_ON_NEVER and result.has_failures(Severity(args.fail_on)):
         return EXIT_FINDINGS
     return EXIT_OK
+
+
+def _scan_all(
+    args: argparse.Namespace,
+    registry: Registry,
+    gcp_api_factory: GcpApiFactory | None,
+    github_api_factory: GithubApiFactory | None,
+) -> int:
+    try:
+        checks = select_checks(args, registry)
+    except (UnknownCheckError, ValueError) as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        return EXIT_USAGE
+    result = run_assessment(
+        args,
+        checks,
+        gcp_api_factory or _default_gcp_api_factory,
+        github_api_factory or _default_github_api_factory,
+    )
+    return _finish_scan(args, result, {check.metadata.engine for check in checks})
 
 
 def main(
@@ -523,13 +599,13 @@ def main(
     except (OSError, ValueError) as exc:
         sys.stderr.write(f"error: could not load assessment policy {args.policy}: {exc}\n")
         return EXIT_USAGE
-    if args.command == "scan" and args.provider == "gcp":
-        return _scan_gcp(args, registry, gcp_api_factory)
-    if args.command == "scan" and args.provider == "gke":
+    if args.provider == "gke":
         return _scan_gke(args, registry, gcp_api_factory)
-    if args.command == "scan" and args.provider == "github":
+    if args.provider == "github":
         return _scan_github(args, registry, github_api_factory)
-    return EXIT_USAGE  # pragma: no cover - argparse enforces known subcommands
+    if args.provider == "all":
+        return _scan_all(args, registry, gcp_api_factory, github_api_factory)
+    return _scan_gcp(args, registry, gcp_api_factory)
 
 
 if __name__ == "__main__":  # pragma: no cover

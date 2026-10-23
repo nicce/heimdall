@@ -25,6 +25,14 @@ class Project:
         return f"projects/{self.id}"
 
 
+@dataclass(frozen=True, slots=True)
+class GcpScope:
+    """Resolved hierarchy safe to pass between independent provider workers."""
+
+    projects: tuple[Project, ...]
+    folders: tuple[str, ...]
+
+
 class GcpEnvironment:
     """Scope, hierarchy and API access for GCP checks (``context.client("gcp")``)."""
 
@@ -39,6 +47,7 @@ class GcpEnvironment:
         allowed_domains: Iterable[str] = (),
         monitoring_project: str | None = None,
         clock: Callable[[], datetime] | None = None,
+        resolved_scope: GcpScope | None = None,
     ) -> None:
         self.api = api
         self.org_id = _strip_prefix(org_id, "organizations/") if org_id else None
@@ -48,8 +57,8 @@ class GcpEnvironment:
         self.allowed_domains = tuple(d.lower() for d in allowed_domains)
         self.monitoring_project = monitoring_project or None
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._projects: list[Project] | None = None
-        self._folders: list[str] = []
+        self._projects = list(resolved_scope.projects) if resolved_scope is not None else None
+        self._folders = list(resolved_scope.folders) if resolved_scope is not None else []
         self._ancestor_cache: dict[str, tuple[str, ...]] = {}
 
     @property
@@ -70,6 +79,10 @@ class GcpEnvironment:
         self.projects()
         org = [self.org_resource] if self.org_resource else []
         return org + sorted(self._folders)
+
+    def resolved_scope(self) -> GcpScope:
+        """Discover once and detach the immutable scope from this API client."""
+        return GcpScope(tuple(self.projects()), tuple(sorted(self._folders)))
 
     # -- discovery --------------------------------------------------------
 
