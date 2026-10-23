@@ -38,7 +38,7 @@ def _run_analyzer(self: GithubCheck, context: ScanContext, tool: str) -> Iterato
 
 def _findings(check: GithubCheck, resource: str, result: ToolResult) -> Iterator[Finding]:
     evidence_base: dict[str, Any] = {"tool": result.tool, "version": result.version or "unknown"}
-    if result.unavailable:
+    if result.unavailable or result.skipped:
         yield check.skipped(
             resource, result.error or f"{result.tool} is unavailable", evidence_base
         )

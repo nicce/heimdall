@@ -180,8 +180,8 @@ def test_run_tool_reports_nonzero_exit(monkeypatch: Any) -> None:
     assert run_tool("actionlint", _workflow()).error == "actionlint exited with code 2: failed"
 
 
-def test_zizmor_no_inputs_exit_explains_reason(monkeypatch: Any) -> None:
-    """REQ-0007-07: zizmor exit 3 surfaces its meaning and sanitized stderr reason."""
+def test_zizmor_no_inputs_exit_is_skipped_with_reason(monkeypatch: Any) -> None:
+    """REQ-0007-07, REQ-0007-08: zizmor exit 3 is SKIPPED with a sanitized reason."""
     captured: dict[str, str] = {}
 
     def fake_execute(command: list[str]) -> tuple[int, str, str]:
@@ -200,14 +200,48 @@ def test_zizmor_no_inputs_exit_explains_reason(monkeypatch: Any) -> None:
     monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
     monkeypatch.setattr("heimdall.providers.github.workflow._execute", fake_execute)
     workflow = _workflow()
-    error = run_tool("zizmor", workflow).error or ""
-    assert error.startswith("zizmor exited with code 3 (no auditable inputs collected")
+    result = run_tool("zizmor", workflow)
+    error = result.error or ""
+    assert result.skipped
+    assert error.startswith("zizmor did not audit this file because it is not a workflow")
     assert (
         f"failed to validate {workflow.path} as workflow: input does not match expected "
         "validation schema"
     ) in error
     assert captured["temp"] not in error
     assert "heimdall-workflow-" not in error
+
+
+def test_actionlint_exit_3_is_still_error(monkeypatch: Any) -> None:
+    """REQ-0007-08: only zizmor's documented no-inputs code is a skip."""
+    monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
+    monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr(
+        "heimdall.providers.github.workflow._execute", lambda command: (3, "", "boom")
+    )
+    result = run_tool("actionlint", _workflow())
+    assert not result.skipped
+    assert result.error == "actionlint exited with code 3: boom"
+
+
+def test_unauditable_workflow_finding_is_skipped(monkeypatch: Any) -> None:
+    """REQ-0007-08: a workflow zizmor cannot validate yields SKIPPED, not ERROR."""
+    api = FakeGithubApi()
+    api.workflow_entries = [{"path": ".github/workflows/ci.yml", "type": "file"}]
+    api.workflow_content = base64.b64encode(b"name: CI\n").decode()
+    monkeypatch.setattr(
+        actions,
+        "run_tool",
+        lambda tool, workflow: ToolResult(tool, "1.2.3", error="not a workflow", skipped=True),
+    )
+    check = default_registry.get("github.actions.zizmor")()
+    findings = list(
+        check.run(
+            ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
+        )
+    )
+    assert [finding.status for finding in findings] == [Status.SKIPPED]
+    assert findings[0].message == "not a workflow"
 
 
 def test_nonzero_exit_reason_is_bounded_and_falls_back(monkeypatch: Any) -> None:

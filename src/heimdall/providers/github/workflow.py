@@ -20,10 +20,10 @@ MAX_WORKFLOW_SIZE = 1_048_576
 TIMEOUT_SECONDS = 30
 INSTALL_HINT = "Install the GitHub extra with: pip install 'heimdall-sec[github]'"
 MAX_REASON = 300
+ZIZMOR_NO_INPUTS = 3
 ZIZMOR_EXIT_MEANINGS = {
     1: "audit error",
     2: "argument error",
-    3: "no auditable inputs collected; the file is not a workflow zizmor can validate",
 }
 _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 _LOG_PREFIX = re.compile(r"^\s*(?:TRACE|DEBUG|INFO|WARN|ERROR)\s+(?:[\w:]+:\s+)*")
@@ -47,6 +47,7 @@ class ToolResult:
     diagnostics: tuple[ToolDiagnostic, ...] = ()
     error: str | None = None
     unavailable: bool = False
+    skipped: bool = False
 
 
 def _safe_environment() -> dict[str, str]:
@@ -239,6 +240,15 @@ def run_tool(tool: str, workflow: GithubWorkflow) -> ToolResult:  # noqa: PLR091
             return ToolResult(tool, version, error=f"{tool} timed out")
         except OSError as exc:
             return ToolResult(tool, version, error=f"{tool} failed to start: {exc}")
+        if tool == "zizmor" and returncode == ZIZMOR_NO_INPUTS and not stdout:
+            reason = _stderr_reason(_stderr, str(path), workflow.path)
+            message = "zizmor did not audit this file because it is not a workflow it can validate"
+            return ToolResult(
+                tool,
+                version,
+                skipped=True,
+                error=f"{message}: {reason}" if reason else message,
+            )
         if returncode != 0 and not stdout:
             return ToolResult(
                 tool,

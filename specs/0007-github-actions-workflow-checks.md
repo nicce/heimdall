@@ -61,11 +61,16 @@ workflow files themselves using the same read-only client.
   stdout/stderr capture. Timeout, non-zero exit and invalid machine-readable
   output MUST produce explicit `ERROR` findings.
 - **REQ-0007-07**: Non-zero exit errors MUST explain the cause: known zizmor
-  exit codes (1 audit error, 2 argument error, 3 no auditable inputs, e.g. a
-  file that fails zizmor's workflow schema validation) MUST be named, and one
+  exit codes (1 audit error, 2 argument error) MUST be named, and one
   diagnostic line from stderr MUST be included, stripped of ANSI/log prefixes,
   with temporary paths replaced by the repository workflow path and bounded to
   300 characters.
+- **REQ-0007-08**: zizmor exit code 3 ("no inputs collected") with no output
+  means zizmor declined to audit a file it cannot validate as a workflow. It
+  MUST yield `SKIPPED` (not `ERROR`) for `github.actions.zizmor` on that file,
+  with the sanitized stderr reason from REQ-0007-07. Syntax problems in such a
+  file remain visible through `github.actions.actionlint`. Other tools' exit
+  code 3 and zizmor's other non-zero codes remain `ERROR`.
 
 ### Loading and parsing
 
@@ -75,7 +80,8 @@ workflow files themselves using the same read-only client.
 - **REQ-0007-11**: The integration MUST use each tool's supported machine
   readable output and MUST preserve the native rule or diagnostic identifier.
 - **REQ-0007-12**: Files larger than 1 MiB, tool parse failures or unsupported
-  workflow syntax MUST yield an `ERROR` finding for that file without
+  workflow syntax MUST yield an `ERROR` finding for that file (except the
+  zizmor no-inputs case in REQ-0007-08) without
   aborting analysis of other files.
 - **REQ-0007-13**: Repositories with no `.github/workflows` directory MUST yield
   `SKIPPED` for workflow checks, never `PASS`.
