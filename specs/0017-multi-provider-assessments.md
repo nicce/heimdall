@@ -1,6 +1,6 @@
 # 0017 - Multi-provider assessments with shared CLI scope
 
-- **Status**: Draft - awaiting user approval; implementation is not authorized
+- **Status**: Accepted - approved for implementation on 2026-10-23
 - **Created**: 2026-10-23
 - **Related**: [0001](0001-core-scaffold.md), [0003](0003-gcp-foundation-checks.md),
   [0005](0005-gke-api-security-baseline.md), [0006](0006-github-security-baseline.md),
@@ -356,7 +356,7 @@ table does not hide a failed provider or imply a successful assessment.
 
 ## Acceptance criteria
 
-- [ ] User explicitly approves this draft before implementation begins.
+- [x] User explicitly approves this draft before implementation begins.
 - [ ] All `MUST` requirements have tests referencing their requirement IDs.
 - [ ] Shared explicit/discovered projects and exclusions reach both providers.
 - [ ] Missing scope, empty results, and partial execution are visibly distinct.
@@ -429,5 +429,4 @@ as part of this draft:
 - Additive provider fields/columns and engine-equivalent provider checkboxes
   also apply to single-provider reports; CSV consumers must handle the new column.
 
-Approval accepts these decisions and moves the spec to Accepted. Until then,
-only this draft is deliverable; no implementation is to start.
+The user approved implementation on 2026-10-23, accepting these decisions.
