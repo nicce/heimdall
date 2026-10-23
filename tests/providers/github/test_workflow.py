@@ -5,7 +5,7 @@ import subprocess
 import sys
 from typing import Any
 
-from heimdall.core import ScanContext, Status, default_registry
+from heimdall.core import ScanContext, Severity, Status, default_registry
 from heimdall.providers.github.checks import actions
 from heimdall.providers.github.environment import (
     GithubEnvironment,
@@ -310,6 +310,56 @@ def test_clean_analyzer_result_passes(monkeypatch: Any) -> None:
         )
         assert findings[0].status is Status.PASS
         assert findings[0].evidence["version"] == "1.2.3"
+
+
+def test_zizmor_severity_and_confidence_mapping(monkeypatch: Any) -> None:
+    """REQ-0007-31, REQ-0007-32: zizmor severity is per finding; low confidence warns."""
+    result = ToolResult(
+        "zizmor",
+        "zizmor 1.0",
+        (
+            ToolDiagnostic("zizmor", "artipacked", "a", "medium", confidence="low"),
+            ToolDiagnostic("zizmor", "artipacked", "b", "high", confidence="high"),
+            ToolDiagnostic("zizmor", "obfuscation", "c", "informational", confidence="high"),
+            ToolDiagnostic("zizmor", "x", "d", "unknown", confidence="medium"),
+        ),
+    )
+    api = FakeGithubApi()
+    api.workflow_entries = [{"path": ".github/workflows/ci.yml", "type": "file"}]
+    api.workflow_content = base64.b64encode(b"name: CI\n").decode()
+    monkeypatch.setattr(actions, "run_tool", lambda tool, workflow: result)
+    check = default_registry.get("github.actions.zizmor")()
+    findings = list(
+        check.run(
+            ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
+        )
+    )
+    assert [(f.status, f.severity) for f in findings] == [
+        (Status.WARN, Severity.MEDIUM),
+        (Status.FAIL, Severity.HIGH),
+        (Status.FAIL, Severity.INFO),
+        (Status.FAIL, Severity.HIGH),
+    ]
+
+
+def test_actionlint_keeps_check_severity(monkeypatch: Any) -> None:
+    """REQ-0007-32: actionlint has no native severity."""
+    result = ToolResult(
+        "actionlint",
+        "1.0",
+        (ToolDiagnostic("actionlint", "syntax-check", "bad", "error", 2, 7),),
+    )
+    api = FakeGithubApi()
+    api.workflow_entries = [{"path": ".github/workflows/ci.yml", "type": "file"}]
+    api.workflow_content = base64.b64encode(b"name: CI\n").decode()
+    monkeypatch.setattr(actions, "run_tool", lambda tool, workflow: result)
+    check = default_registry.get("github.actions.actionlint")()
+    findings = list(
+        check.run(
+            ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
+        )
+    )
+    assert [(f.status, f.severity) for f in findings] == [(Status.FAIL, Severity.MEDIUM)]
 
 
 def test_analyzer_error_isolated_to_workflow(monkeypatch: Any) -> None:

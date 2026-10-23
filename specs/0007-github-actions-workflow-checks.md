@@ -105,7 +105,13 @@ workflow files themselves using the same read-only client.
   checks. A passing result MUST NOT be presented as proof that a workflow is
   safe.
 - **REQ-0007-31**: Heuristics that cannot prove a violation MUST return `WARN`,
-  not `FAIL`.
+  not `FAIL`. zizmor findings with `low` confidence MUST be `WARN`; other
+  confidences MUST be `FAIL`.
+- **REQ-0007-32**: Each zizmor finding MUST carry zizmor's own severity
+  (`informational`→`INFO`, `low`→`LOW`, `medium`→`MEDIUM`, `high`→`HIGH`)
+  instead of the check's default severity; unknown values fall back to the
+  check severity. actionlint reports no severity, so its findings keep the
+  check severity.
 
 ### Documentation
 

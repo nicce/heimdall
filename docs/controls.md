@@ -158,7 +158,9 @@ Run with `heimdall scan github`. These checks read organisation and
 repository configuration through the GitHub REST API only. They do not clone
 repositories, read secret values or execute workflows. Workflow files are
 optionally passed to locally installed `zizmor` and `actionlint` analyzers;
-their findings are reported separately below.
+their findings are reported separately below. zizmor findings carry zizmor's
+own severity (the table shows the default for unknown values) and are `WARN`
+when zizmor's confidence is low.
 
 **Automated checks: 32**
 

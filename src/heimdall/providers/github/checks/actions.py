@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import Any
 
 from heimdall.core import Finding, ScanContext, Severity
@@ -10,6 +11,14 @@ from heimdall.engines import ANALYZERS
 from heimdall.providers.github.checks.base import GithubCheck, field_check, github_guidance
 from heimdall.providers.github.errors import GithubApiError
 from heimdall.providers.github.workflow import ToolResult, run_tool
+
+# zizmor's own per-finding severity; "unknown" falls back to the check severity.
+_TOOL_SEVERITY = {
+    "informational": Severity.INFO,
+    "low": Severity.LOW,
+    "medium": Severity.MEDIUM,
+    "high": Severity.HIGH,
+}
 
 
 def _run_analyzer(self: GithubCheck, context: ScanContext, tool: str) -> Iterator[Finding]:
@@ -61,9 +70,11 @@ def _findings(check: GithubCheck, resource: str, result: ToolResult) -> Iterator
         }
         message = f"{result.tool} reported {diagnostic.rule_id}: {diagnostic.message}"
         if diagnostic.confidence == "low":
-            yield check.warn(resource, message, evidence)
+            finding = check.warn(resource, message, evidence)
         else:
-            yield check.failed(resource, message, evidence)
+            finding = check.failed(resource, message, evidence)
+        severity = _TOOL_SEVERITY.get(diagnostic.level) if result.tool == "zizmor" else None
+        yield replace(finding, severity=severity) if severity else finding
 
 
 def _analyzer_check(tool: str, check_id: str, title: str, severity: Severity) -> None:
