@@ -177,7 +177,53 @@ def test_run_tool_reports_nonzero_exit(monkeypatch: Any) -> None:
     monkeypatch.setattr(
         "heimdall.providers.github.workflow._execute", lambda command: (2, "", "failed")
     )
-    assert run_tool("actionlint", _workflow()).error == "actionlint exited with code 2"
+    assert run_tool("actionlint", _workflow()).error == "actionlint exited with code 2: failed"
+
+
+def test_zizmor_no_inputs_exit_explains_reason(monkeypatch: Any) -> None:
+    """REQ-0007-07: zizmor exit 3 surfaces its meaning and sanitized stderr reason."""
+    captured: dict[str, str] = {}
+
+    def fake_execute(command: list[str]) -> tuple[int, str, str]:
+        temp = command[-1]
+        captured["temp"] = temp
+        stderr = (
+            "\x1b[32m INFO\x1b[0m zizmor: 🌈 zizmor v1.30.1\n"
+            f" WARN collect_inputs: zizmor::registry::input: failed to validate file://{temp}"
+            " as workflow: input does not match expected validation schema\n"
+            "fatal: no audit was performed\n"
+            "error: no inputs collected\n"
+        )
+        return 3, "", stderr
+
+    monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
+    monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr("heimdall.providers.github.workflow._execute", fake_execute)
+    workflow = _workflow()
+    error = run_tool("zizmor", workflow).error or ""
+    assert error.startswith("zizmor exited with code 3 (no auditable inputs collected")
+    assert (
+        f"failed to validate {workflow.path} as workflow: input does not match expected "
+        "validation schema"
+    ) in error
+    assert captured["temp"] not in error
+    assert "heimdall-workflow-" not in error
+
+
+def test_nonzero_exit_reason_is_bounded_and_falls_back(monkeypatch: Any) -> None:
+    """REQ-0007-07: stderr reasons are bounded; empty stderr keeps the bare exit message."""
+    monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
+    monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr(
+        "heimdall.providers.github.workflow._execute", lambda command: (1, "", "x" * 5000)
+    )
+    error = run_tool("zizmor", _workflow()).error or ""
+    assert error.startswith("zizmor exited with code 1 (audit error): ")
+    assert len(error) < 400
+    monkeypatch.setattr(
+        "heimdall.providers.github.workflow._execute", lambda command: (7, "", "  \n")
+    )
+    assert run_tool("zizmor", _workflow()).error == "zizmor exited with code 7"
 
 
 def test_run_tool_reports_start_failure(monkeypatch: Any) -> None:

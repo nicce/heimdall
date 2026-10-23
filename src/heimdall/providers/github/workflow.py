@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -18,6 +19,14 @@ MAX_OUTPUT = 1_000_000
 MAX_WORKFLOW_SIZE = 1_048_576
 TIMEOUT_SECONDS = 30
 INSTALL_HINT = "Install the GitHub extra with: pip install 'heimdall-sec[github]'"
+MAX_REASON = 300
+ZIZMOR_EXIT_MEANINGS = {
+    1: "audit error",
+    2: "argument error",
+    3: "no auditable inputs collected; the file is not a workflow zizmor can validate",
+}
+_ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+_LOG_PREFIX = re.compile(r"^\s*(?:TRACE|DEBUG|INFO|WARN|ERROR)\s+(?:[\w:]+:\s+)*")
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,6 +187,31 @@ def _sarif_diagnostic(tool: str, record: dict[str, Any]) -> ToolDiagnostic:
     )
 
 
+def _stderr_reason(stderr: str, temp_path: str, display_path: str) -> str | None:
+    """Return one bounded, path-sanitized explanation line from analyzer stderr."""
+    for candidate in dict.fromkeys((os.path.realpath(temp_path), temp_path)):
+        stderr = stderr.replace(f"file://{candidate}", display_path).replace(
+            candidate, display_path
+        )
+    lines = [_LOG_PREFIX.sub("", _ANSI.sub("", line)).strip() for line in stderr.splitlines()]
+    lines = [line for line in lines if line]
+    reason = next(
+        (line for line in lines if "failed to" in line.lower()),
+        next((line for line in lines if line.lower().startswith("error:")), None),
+    )
+    if reason is None and lines:
+        reason = lines[-1]
+    return reason[:MAX_REASON] if reason else None
+
+
+def _exit_error(tool: str, returncode: int, stderr: str, temp_path: str, display_path: str) -> str:
+    message = f"{tool} exited with code {returncode}"
+    if tool == "zizmor" and returncode in ZIZMOR_EXIT_MEANINGS:
+        message += f" ({ZIZMOR_EXIT_MEANINGS[returncode]})"
+    reason = _stderr_reason(stderr, temp_path, display_path)
+    return f"{message}: {reason}" if reason else message
+
+
 def run_tool(tool: str, workflow: GithubWorkflow) -> ToolResult:  # noqa: PLR0911
     """Run one external analyzer against one workflow without executing it."""
     executable = shutil.which(tool)
@@ -206,7 +240,11 @@ def run_tool(tool: str, workflow: GithubWorkflow) -> ToolResult:  # noqa: PLR091
         except OSError as exc:
             return ToolResult(tool, version, error=f"{tool} failed to start: {exc}")
         if returncode != 0 and not stdout:
-            return ToolResult(tool, version, error=f"{tool} exited with code {returncode}")
+            return ToolResult(
+                tool,
+                version,
+                error=_exit_error(tool, returncode, _stderr, str(path), workflow.path),
+            )
         diagnostics = _diagnostics(tool, stdout)
         if stdout and diagnostics is None:
             return ToolResult(

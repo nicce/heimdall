@@ -60,6 +60,12 @@ workflow files themselves using the same read-only client.
 - **REQ-0007-06**: Each tool invocation MUST use a finite timeout and bounded
   stdout/stderr capture. Timeout, non-zero exit and invalid machine-readable
   output MUST produce explicit `ERROR` findings.
+- **REQ-0007-07**: Non-zero exit errors MUST explain the cause: known zizmor
+  exit codes (1 audit error, 2 argument error, 3 no auditable inputs, e.g. a
+  file that fails zizmor's workflow schema validation) MUST be named, and one
+  diagnostic line from stderr MUST be included, stripped of ANSI/log prefixes,
+  with temporary paths replaced by the repository workflow path and bounded to
+  300 characters.
 
 ### Loading and parsing
 
