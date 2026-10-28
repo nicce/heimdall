@@ -25,6 +25,12 @@ ZIZMOR_EXIT_MEANINGS = {
     1: "audit error",
     2: "argument error",
 }
+# Exit codes meaning "analysis completed". zizmor reports findings as 10-14 (the highest
+# finding severity); actionlint exits 1 when it found problems.
+SUCCESS_EXIT_CODES = {
+    "zizmor": frozenset({0, 10, 11, 12, 13, 14}),
+    "actionlint": frozenset({0, 1}),
+}
 _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 _LOG_PREFIX = re.compile(r"^\s*(?:TRACE|DEBUG|INFO|WARN|ERROR)\s+(?:[\w:]+:\s+)*")
 
@@ -189,27 +195,40 @@ def _sarif_diagnostic(tool: str, record: dict[str, Any]) -> ToolDiagnostic:
 
 
 def _stderr_reason(stderr: str, temp_path: str, display_path: str) -> str | None:
-    """Return one bounded, path-sanitized explanation line from analyzer stderr."""
+    """Return bounded, path-sanitized diagnostic output from an analyzer."""
     for candidate in dict.fromkeys((os.path.realpath(temp_path), temp_path)):
         stderr = stderr.replace(f"file://{candidate}", display_path).replace(
             candidate, display_path
         )
     lines = [_LOG_PREFIX.sub("", _ANSI.sub("", line)).strip() for line in stderr.splitlines()]
     lines = [line for line in lines if line]
-    reason = next(
-        (line for line in lines if "failed to" in line.lower()),
-        next((line for line in lines if line.lower().startswith("error:")), None),
-    )
-    if reason is None and lines:
-        reason = lines[-1]
-    return reason[:MAX_REASON] if reason else None
+    diagnostic_lines = [
+        line
+        for line in lines
+        if "completed" not in line.casefold()
+        and not line.casefold().startswith(("zizmor v", "zizmor:"))
+    ]
+    return "\n".join(diagnostic_lines or lines)[:MAX_REASON] or None
 
 
-def _exit_error(tool: str, returncode: int, stderr: str, temp_path: str, display_path: str) -> str:
+def _exit_error(
+    tool: str,
+    returncode: int,
+    output: tuple[str, str],
+    temp_path: str,
+    display_path: str,
+) -> str:
     message = f"{tool} exited with code {returncode}"
     if tool == "zizmor" and returncode in ZIZMOR_EXIT_MEANINGS:
         message += f" ({ZIZMOR_EXIT_MEANINGS[returncode]})"
-    reason = _stderr_reason(stderr, temp_path, display_path)
+    reason = next(
+        (
+            reason
+            for stream in output
+            if (reason := _stderr_reason(stream, temp_path, display_path)) is not None
+        ),
+        None,
+    )
     return f"{message}: {reason}" if reason else message
 
 
@@ -249,15 +268,17 @@ def run_tool(tool: str, workflow: GithubWorkflow) -> ToolResult:  # noqa: PLR091
                 skipped=True,
                 error=f"{message}: {reason}" if reason else message,
             )
-        if returncode != 0 and not stdout:
-            return ToolResult(
-                tool,
-                version,
-                error=_exit_error(tool, returncode, _stderr, str(path), workflow.path),
-            )
         diagnostics = _diagnostics(tool, stdout)
         if stdout and diagnostics is None:
             return ToolResult(
-                tool, version, error=f"{tool} returned invalid machine-readable output"
+                tool,
+                version,
+                error=f"{tool} returned invalid machine-readable output",
+            )
+        if returncode not in SUCCESS_EXIT_CODES.get(tool, frozenset({0})):
+            return ToolResult(
+                tool,
+                version,
+                error=_exit_error(tool, returncode, (stdout, _stderr), str(path), workflow.path),
             )
         return ToolResult(tool, version, diagnostics=diagnostics or ())

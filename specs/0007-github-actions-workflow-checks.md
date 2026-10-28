@@ -58,13 +58,18 @@ workflow files themselves using the same read-only client.
 - **REQ-0007-05**: The integration MUST execute tools without repository
   credentials or GitHub tokens in their environment.
 - **REQ-0007-06**: Each tool invocation MUST use a finite timeout and bounded
-  stdout/stderr capture. Timeout, non-zero exit and invalid machine-readable
-  output MUST produce explicit `ERROR` findings.
-- **REQ-0007-07**: Non-zero exit errors MUST explain the cause: known zizmor
-  exit codes (1 audit error, 2 argument error) MUST be named, and one
-  diagnostic line from stderr MUST be included, stripped of ANSI/log prefixes,
-  with temporary paths replaced by the repository workflow path and bounded to
-  300 characters.
+  stdout/stderr capture. Timeout, failure exit codes and invalid
+  machine-readable output MUST produce explicit `ERROR` findings. Exit codes
+  that signal completed analysis are not failures and their diagnostics MUST be
+  normalized as findings: zizmor `0` and `10`-`14` (findings present, the code
+  encoding the highest finding severity) and actionlint `0` and `1`. Every other
+  non-zero exit code is a failure, even when stdout contains diagnostics.
+- **REQ-0007-07**: Failure exit errors MUST explain the cause: known zizmor
+  exit codes (1 audit error, 2 argument error) MUST be named, and diagnostic
+  output from stdout or stderr MUST be included, preferring substantive lines
+  over routine log/completion banners, stripped of ANSI/log prefixes, with
+  temporary paths replaced by the repository workflow path and bounded to 300
+  characters.
 - **REQ-0007-08**: zizmor exit code 3 ("no inputs collected") with no output
   means zizmor declined to audit a file it cannot validate as a workflow. It
   MUST yield `SKIPPED` (not `ERROR`) for `github.actions.zizmor` on that file,

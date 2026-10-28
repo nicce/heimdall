@@ -5,6 +5,8 @@ import subprocess
 import sys
 from typing import Any
 
+import pytest
+
 from heimdall.core import ScanContext, Severity, Status, default_registry
 from heimdall.providers.github.checks import actions
 from heimdall.providers.github.environment import (
@@ -178,6 +180,45 @@ def test_run_tool_reports_nonzero_exit(monkeypatch: Any) -> None:
         "heimdall.providers.github.workflow._execute", lambda command: (2, "", "failed")
     )
     assert run_tool("actionlint", _workflow()).error == "actionlint exited with code 2: failed"
+
+
+@pytest.mark.parametrize(("tool", "code"), [("zizmor", 13), ("zizmor", 14), ("actionlint", 1)])
+def test_findings_exit_codes_are_not_errors(monkeypatch: Any, tool: str, code: int) -> None:
+    """REQ-0007-06: exit codes that signal findings keep their parsed diagnostics."""
+    payload = (
+        '[{"ident": "excessive-permissions", "kind": "expression", "message": "m", "line": 1}]'
+    )
+    monkeypatch.setattr("shutil.which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr(
+        "heimdall.providers.github.workflow._execute", lambda command: (code, payload, "")
+    )
+    result = run_tool(tool, _workflow())
+    assert result.error is None
+    assert len(result.diagnostics) == 1
+
+
+def test_run_tool_reports_nonzero_exit_with_diagnostics(monkeypatch: Any) -> None:
+    """REQ-0007-06: failure exit codes remain errors when stdout contains diagnostics."""
+    payload = """[
+      {
+        "ident": "unpinned-uses",
+        "desc": "unpinned action reference",
+        "determinations": {"severity": "High"}
+      }
+    ]"""
+    monkeypatch.setattr("shutil.which", lambda tool: f"/bin/{tool}")
+    monkeypatch.setattr("heimdall.providers.github.workflow._version", lambda executable: "1.0")
+    monkeypatch.setattr(
+        "heimdall.providers.github.workflow._execute",
+        lambda command: (1, payload, "🌈 completed .github/workflows/ci.yml"),
+    )
+    result = run_tool("zizmor", _workflow())
+    assert result.error is not None
+    assert result.error.startswith("zizmor exited with code 1 (audit error): ")
+    assert "unpinned-uses" in result.error
+    assert "completed" not in result.error
+    assert result.diagnostics == ()
 
 
 def test_zizmor_no_inputs_exit_is_skipped_with_reason(monkeypatch: Any) -> None:
