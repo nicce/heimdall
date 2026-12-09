@@ -32,8 +32,8 @@ names. Roadmap step 7 closes these project-quality and CLI usability gaps.
 - Publishing packages, releases, containers, reports, or coverage artifacts.
 - Running live GCP, GKE, or GitHub scans in CI.
 - Supporting Python versions other than the repository's pinned Python 3.11.
-- Adding a hosted coverage service, release automation, or dependency update
-  bot.
+- Adding a hosted coverage service or release automation.
+- Automatically merging major dependency updates or approving pull requests.
 - Redesigning scan arguments or report formats.
 
 ## Requirements
@@ -51,6 +51,22 @@ names. Roadmap step 7 closes these project-quality and CLI usability gaps.
   NOT require repository or cloud secrets.
 - **REQ-0008-05**: CI MUST cache dependencies only through the pinned `uv`
   setup action and MUST use the committed `uv.lock`.
+
+### Dependabot auto-merge
+
+- **REQ-0008-06**: A separate `pull_request_target` workflow MUST enable native
+  squash auto-merge only for same-repository, non-draft Dependabot pull requests
+  targeting `main` whose metadata identifies a patch or minor update. Major
+  updates and other authors MUST remain manual.
+- **REQ-0008-07**: Before enabling auto-merge, the workflow MUST verify that
+  classic branch protection requires both `quality` and `container` checks.
+  Missing protection, missing checks, or API failures MUST fail the job without
+  requesting a merge. Native GitHub auto-merge MUST wait for required checks
+  and reviews; the workflow MUST NOT approve or bypass branch protection.
+- **REQ-0008-08**: The auto-merge workflow MUST NOT check out or execute PR
+  code. It MUST use a SHA-pinned metadata action, a finite timeout, job-scoped
+  `contents: write` and `pull-requests: write` permissions, and only the built-in
+  token. PR values passed to shell commands MUST use environment variables.
 
 ### CLI check catalog
 
@@ -93,6 +109,17 @@ CI uses a single Python 3.11 job because the project intentionally targets one
 runtime version. It installs all optional provider extras so import and
 packaging regressions are caught without contacting live provider APIs.
 
+Dependabot auto-merge is independent of the read-only Quality workflow.
+`dependabot/fetch-metadata` classifies updates across the configured uv, Docker,
+and GitHub Actions ecosystems. Eligible PRs request `gh pr merge --auto --squash`;
+GitHub remains responsible for enforcing checks and reviews. The workflow
+revalidates required-check protection before requesting auto-merge, since
+`--auto` can otherwise merge immediately on an unprotected branch. Setup
+requires a GitHub plan supporting private-repository branch protection,
+repository auto-merge enabled, squash merging enabled, and classic protection
+on `main` requiring the two Quality jobs. This change does not modify repository
+settings or make the repository public.
+
 ## Acceptance criteria
 
 - [x] Every `MUST` requirement has at least one test or workflow assertion
@@ -112,6 +139,10 @@ packaging regressions are caught without contacting live provider APIs.
   checking that all provider credential/permission boundaries are present.
 - Static workflow tests validating triggers, permissions, timeout, locked
   synchronization, action SHA pins, and all quality-gate commands.
+- Auto-merge workflow assertions for author/origin/base/draft guards, patch/minor
+  metadata filtering, pinned actions, least privilege and no PR checkout.
+- Execute the merge step with a mocked `gh` to verify protected and unprotected
+  branches, incomplete required checks, and API failures without live merges.
 - Full repository quality gate with all extras installed from `uv.lock`.
 
 ## Open questions
