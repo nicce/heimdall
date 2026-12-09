@@ -365,6 +365,7 @@ Each check belongs to an engine. `scan gcp`, `scan gke` and `scan github` accept
 | `native` | The built-in checks (`gcp.*`, `gke.*`, `github.*` settings checks) |
 | `analyzers` (default, alongside `prowler`) | Workflow analysis for `scan github`: pinned zizmor and actionlint (`github.actions.zizmor`, `github.actions.actionlint`). Prowler's own zizmor check is disabled because Prowler 5.44 cannot parse the pinned zizmor's output and reports a false PASS |
 | `all` | Every engine. Findings are not merged yet, so overlapping controls appear once per engine |
+| `trivy` (default) | Content scanning with the bundled Trivy 0.77.0: container images (`--image` plus images running in the scanned GKE clusters), GitHub repositories (`--repo`, or all with `--scan-all-repos`) and GKE workload manifests. IDs `trivy.<vuln\|secret\|misconfig\|license>.<id>`. See [Content scanning](#content-scanning-trivy) |
 
 Naming `--check` ids without `--engine` searches all engines. If Prowler is not
 installed its checks report `SKIPPED` with an installation hint; the scan never
@@ -374,7 +375,33 @@ falls back to the native checks silently. Prowler options: `--prowler-path`
 `CLOUDSDK_CONFIG`, `KUBECONFIG`); for `scan github` the token is passed as
 `GITHUB_PERSONAL_ACCESS_TOKEN`. Its permissions exceed the
 native scan; see [docs/permissions.md](docs/permissions.md). `heimdall checks
---engine {native,prowler}` lists each engine's checks.
+--engine {native,prowler,analyzers,trivy}` lists each engine's checks.
+
+## Content scanning (Trivy)
+
+`scan gke`, `scan github` and `scan all` also run [Trivy](https://github.com/aquasecurity/trivy),
+which is installed with Heimdall (a bundled wheel; no extra step). You choose what to scan, not the tool:
+
+```bash
+uv run heimdall scan gke --project my-project --image europe-docker.pkg.dev/p/r/app:1.2
+uv run heimdall scan github --org my-org --repo my-org/app --scan-licenses
+uv run heimdall scan github --org my-org --scan-all-repos
+```
+
+- **Images**: the references you pass plus images of running workloads in the GKE
+  clusters in scope (read through the Kubernetes API; digests are used when the node reports them).
+  Images are pulled from the registry, never into a Docker daemon. Registry credentials
+  come from `TRIVY_USERNAME` / `TRIVY_PASSWORD` or Application Default Credentials.
+- **Repositories**: `trivy repo` for vulnerabilities, secrets and misconfiguration. Only the
+  `--repo` targets run by default; the whole organisation needs `--scan-all-repos`.
+- **Workloads**: Pod, Deployment, StatefulSet, DaemonSet, Job and CronJob manifests are exported
+  (never Secrets or ConfigMaps; literal env values are removed) and scanned with `trivy config`.
+  `--no-in-cluster` skips this and the workload image discovery. `trivy k8s` is deliberately not used.
+- `--min-vuln-severity` (default `HIGH`) and `--ignore-unfixed` are passed to Trivy for image
+  and repository scans; `--severity` applies to every Trivy scanner in those runs.
+- Offline: `--trivy-offline` / `HEIMDALL_TRIVY_OFFLINE=1` skips the database update; combine with
+  `--trivy-cache-dir`. Use `--trivy-path` / `HEIMDALL_TRIVY_PATH` for another executable
+  (a version other than the tested one gives a `WARN`). Secret values are never written to reports.
 
 ## Scanning GKE
 

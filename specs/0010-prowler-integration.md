@@ -54,7 +54,8 @@ internals are not part of the `heimdall` API. Prowler 5.44.0 pins
 - **REQ-0010-01**: `heimdall` MUST NOT import Prowler. Prowler is located as an
   executable: `--prowler-path`, then `HEIMDALL_PROWLER_PATH`, then the
   `prowler` executable next to the running Python interpreter, then `PATH`.
-- **REQ-0010-02**: The optional `prowler` extra MUST install `prowler` pinned to
+- **REQ-0010-02** *(amended by [0018](0018-trivy-integration.md): the `prowler` extra no longer
+  exists; Prowler is an unconditional dependency pinned the same way)*: The optional `prowler` extra MUST install `prowler` pinned to
   an exact version (initially `5.44.0`, restricted to Python < 3.14 as Prowler
   requires), so `uv sync --all-extras` provides the executable. It MUST NOT be
   downloaded or installed during a scan. The `gcp` and `prowler` extras MUST be

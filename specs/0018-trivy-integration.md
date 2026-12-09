@@ -1,6 +1,6 @@
 # 0018 - Trivy integration (images, repositories, IaC and cluster workloads)
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-12-08
 - **Related**: specs [0005](0005-gke-api-security-baseline.md),
   [0007](0007-github-actions-workflow-checks.md),

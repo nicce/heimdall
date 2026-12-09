@@ -140,6 +140,20 @@ read access to repository settings and branch protection, and to organisation
 settings for org checks. Prowler's own workflow (zizmor) check is disabled;
 workflows are analysed by the `analyzers` engine through the contents API.
 
+## Trivy engine permissions
+
+Trivy runs as a read-only subprocess with an allow-listed environment (no `KUBECONFIG`; Trivy
+never talks to the cluster).
+
+- **Kubernetes** (workload export and image discovery, through the kube API): `list` on Pods,
+  Deployments, StatefulSets, DaemonSets, Jobs and CronJobs in all namespaces. No access to
+  Secrets or ConfigMaps and no write verbs are needed.
+- **Registries**: read (pull) access to the scanned images, via `TRIVY_USERNAME` /
+  `TRIVY_PASSWORD` or Application Default Credentials (e.g. `roles/artifactregistry.reader`).
+- **GitHub**: the `GITHUB_TOKEN` / `GH_TOKEN` token is passed to Trivy only as `GITHUB_TOKEN` in its
+  environment and needs read access to the repository contents.
+- **Network**: the vulnerability database is downloaded on first use unless `--trivy-offline`.
+
 ## Monitoring project
 
 The log metric alert checks (`gcp.monitoring.*`, CIS 2.5–2.12) look for metrics and alert policies in the scanned project first. If you centralise alerting in a scoping project, pass `--monitoring-project PROJECT`. The scanner then also looks there, and needs `roles/logging.viewer` and `roles/monitoring.viewer` on that project.
