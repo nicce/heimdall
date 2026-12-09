@@ -7,23 +7,21 @@ import heimdall
 
 
 def test_package_metadata() -> None:
-    """REQ-0001-01, REQ-0003-01, REQ-0007-01."""
+    """REQ-0001-01, REQ-0003-01, REQ-0007-01, REQ-0018-06."""
     dist = metadata.distribution("heimdall-sec")
     assert dist.metadata["Name"] == "heimdall-sec"
     assert dist.metadata["Requires-Python"] == ">=3.11"
     assert dist.version == heimdall.__version__
     requires = dist.requires or []
-    assert requires, "expected optional extras"
-    extras_are_optional = all(
-        re.search(r"extra\s*==\s*['\"](?:gcp|github|prowler)['\"]", req) for req in requires
-    )
-    assert extras_are_optional, requires
+    assert not any(re.search(r"extra\s*==", req) for req in requires), requires
+    assert not dist.metadata.get_all("Provides-Extra")
     assert any(req.startswith("google-api-python-client") for req in requires)
     assert any(req.startswith("google-auth") for req in requires)
     assert any(req.startswith("certifi") for req in requires)
     assert any(req.startswith("zizmor==") for req in requires)
     assert any(req.startswith("actionlint-py==") for req in requires)
     assert any(req.startswith("prowler==") for req in requires)
+    assert any(req.startswith("heimdall-trivy") for req in requires)
     assert "src/heimdall" in str(heimdall.__file__).replace("\\", "/")
 
 

@@ -25,7 +25,7 @@ def test_quality_workflow_runs_locked_full_gate() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     for command in (
         "uv python install 3.11",
-        "uv sync --locked --all-extras",
+        "uv sync --locked",
         "uv run ruff check .",
         "uv run ruff format --check .",
         "uv run mypy",

@@ -209,7 +209,7 @@ def test_missing_extra_exits_2(
     """REQ-0003-42"""
     monkeypatch.setitem(sys.modules, "heimdall.providers.gcp.discovery", None)
     assert main(["scan", "gcp", "--project", "p1"]) == 2
-    assert "pip install 'heimdall-sec[gcp]'" in capsys.readouterr().err
+    assert "pip install heimdall-sec" in capsys.readouterr().err
 
 
 def test_credential_errors_exit_2(capsys: pytest.CaptureFixture[str]) -> None:

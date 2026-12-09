@@ -34,7 +34,7 @@ jobs:
         run: uv python install 3.11
 
       - name: Synchronize locked dependencies
-        run: uv sync --locked --all-extras
+        run: uv sync --locked
 
       - name: Lint
         run: uv run ruff check .
@@ -70,6 +70,7 @@ jobs:
             docker run --rm "$image" --version
             docker run --rm "$image" checks --format json > /dev/null
             docker run --rm --entrypoint prowler "$image" --version
+            docker run --rm --entrypoint trivy "$image" --version
             docker run --rm --entrypoint zizmor "$image" --version
             docker run --rm --entrypoint actionlint "$image" -version
             docker run --rm --user 4242:4242 --entrypoint sh "$image" \

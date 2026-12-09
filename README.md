@@ -24,22 +24,21 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 Requires Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync --all-extras        # create .venv with dev tools and provider SDKs
+uv sync                     # create .venv with every scanner and SDK
 uv run heimdall --version
 uv run heimdall checks     # list registered checks
 uv run heimdall checks --format json
 ```
 
-To use it outside the repo, install the extra for the provider you need:
+To install it as a tool from a git checkout:
 
 ```bash
-pip install 'heimdall-sec[gcp]'     # Google API clients
-pip install 'heimdall-sec[github]'  # GitHub CA bundle and workflow analyzers
-pip install 'heimdall-sec[prowler]' # Prowler 5.44.0 (default engine for scan gcp / gke / github)
+uv tool install .           # puts heimdall (and its bundled trivy) on your PATH
 ```
 
-The `gcp` and `prowler` extras are co-installable because the `gcp` extra accepts
-`google-api-python-client>=2.163.0`, the version Prowler 5.44.0 pins.
+One install brings the Google API clients, Prowler, zizmor, actionlint and a bundled,
+checksum-verified Trivy (spec [0018](specs/0018-trivy-integration.md)). There are no
+extras. Add `uv sync --group dev` tooling only when developing.
 
 The `checks` command writes a stable tab-separated catalog by default. Use
 `--format json` for a deterministic machine-readable catalog, and repeat
@@ -306,11 +305,11 @@ The scan supports organization-level checks, repository settings, default
 branch protection, rulesets, and GitHub Actions workflow analysis. It does not
 clone repositories, read secret values, execute workflows, or modify GitHub.
 Workflow files are retrieved through the Contents API and analyzed locally by
-`zizmor` and `actionlint`. The `github` extra installs pinned versions in the
+`zizmor` and `actionlint`. Both are installed with Heimdall at pinned versions in the
 Python environment; they require no additional GitHub permissions:
 
 ```bash
-uv sync --all-extras
+uv sync
 uv run zizmor --version
 uv run actionlint -version
 GITHUB_TOKEN=... uv run heimdall scan github --org my-org
@@ -412,7 +411,7 @@ workload and Kubernetes API surfaces not covered by this command.
 ## Running in a container
 
 The [`Dockerfile`](Dockerfile) (spec [0011](specs/0011-container-image.md))
-packages the CLI with every extra and external tool it uses, installed from
+packages the CLI with every dependency and external tool it uses, installed from
 `uv.lock`: Prowler, zizmor and actionlint. The image entrypoint is `heimdall`,
 so arguments, reports, stderr messages and exit codes are the same as a local
 install. The image runs as the non-root user `heimdall` in `/work`.
@@ -516,7 +515,7 @@ requests and pushes to `main`. All commands must also pass locally before a
 change is committed:
 
 ```bash
-uv sync --all-extras
+uv sync
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy

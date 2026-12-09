@@ -137,7 +137,7 @@ def test_gke_missing_extra_exits_2(
     """REQ-0005-01, REQ-0005-13"""
     monkeypatch.setitem(sys.modules, "heimdall.providers.gcp.discovery", None)
     assert main(["scan", "gke", "--project", "p1"]) == 2
-    assert "pip install 'heimdall-sec[gcp]'" in capsys.readouterr().err
+    assert "pip install heimdall-sec" in capsys.readouterr().err
 
 
 def test_gke_checks_list_without_gcp_extra_or_kubernetes_client() -> None:

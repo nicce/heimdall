@@ -41,7 +41,7 @@ FAIL_ON_NEVER = "never"
 PROVIDERS = ("gcp", "gke", "github")
 IN_CLUSTER_CHECK_IDS = ("prowler.gke.in_cluster_scan",)
 GCP_EXTRA_HINT = (
-    "The 'gcp' extra is not installed. Install it with: pip install 'heimdall-sec[gcp]'"
+    "The Google API clients are not installed. Reinstall Heimdall with: pip install heimdall-sec"
 )
 
 

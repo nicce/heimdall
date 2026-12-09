@@ -34,7 +34,7 @@ The client uses only HTTPS `GET` requests to the configured GitHub API host.
 It does not clone repositories, execute workflows, or read secret values.
 `zizmor` and `actionlint` run locally without GitHub credentials and need no
 additional GitHub permission. Pinned versions are installed into the Python
-environment by the `github` extra. The third-party `actionlint-py` package
+environment with Heimdall. The third-party `actionlint-py` package
 downloads the matching upstream binary during dependency installation, never
 during a scan.
 
