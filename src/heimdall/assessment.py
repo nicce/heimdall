@@ -15,6 +15,7 @@ from heimdall.core.runner import Assessment, ProviderRun, _sort_key
 from heimdall.engines import resolve_engines
 from heimdall.engines.prowler.kubeconfig import context_name
 from heimdall.engines.prowler.runner import ProwlerEngine
+from heimdall.engines.trivy import options as trivy_options
 from heimdall.progress import AssessmentProgress
 from heimdall.providers.gcp.api import GcpApi
 from heimdall.providers.gcp.environment import GcpEnvironment, GcpScope
@@ -58,7 +59,7 @@ def select_checks(args: argparse.Namespace, registry: Registry) -> list[type[Che
             raise ValueError(f"check {check_id} belongs to a provider without scope")
     exclude = list(args.exclude_check)
     if args.no_in_cluster:
-        exclude.append("prowler.gke.in_cluster_scan")
+        exclude.extend(["prowler.gke.in_cluster_scan", "trivy.workload.config_scan"])
     return registry.select(
         providers=selected,
         engines=resolve_engines(args.engine, explicit_checks=bool(args.check)),
@@ -89,6 +90,15 @@ def _validate_options(args: argparse.Namespace, selected: list[str]) -> None:
         raise ValueError(f"invalid repository target(s): {', '.join(invalid)}")
     if args.prowler_timeout <= 0:
         raise ValueError("--prowler-timeout must be positive")
+    trivy_error = trivy_options.usage_error(
+        args, resolve_engines(args.engine, explicit_checks=bool(args.check))
+    )
+    if trivy_error:
+        raise ValueError(trivy_error)
+    if args.image and "gke" not in selected:
+        raise ValueError("--image requires gke scope")
+    if (args.scan_all_repos or args.scan_licenses) and "github" not in selected:
+        raise ValueError("--scan-all-repos and --scan-licenses require github scope")
 
 
 def _google_env(
@@ -264,9 +274,17 @@ def _prepare_gke(
         "clusters": args.cluster,
         "kube_contexts": args.kube_context,
         "min_severity": Severity(args.min_severity),
+        **trivy_options.build_targets(args),
     }
     return (
-        ScanContext(targets=targets, clients={"gke": env, "prowler": _engine(args)}),
+        ScanContext(
+            targets=targets,
+            clients={
+                "gke": env,
+                "prowler": _engine(args),
+                "trivy": trivy_options.build_engine(args),
+            },
+        ),
         resolved,
         "",
     )
@@ -296,9 +314,17 @@ def _prepare_github(
         "min_approvals": args.min_approvals if args.min_approvals is not None else 2,
         "min_severity": Severity(args.min_severity),
         "resolved_repositories": True,
+        **trivy_options.build_targets(args),
     }
     return (
-        ScanContext(targets=targets, clients={"github": env, "prowler": _engine(args, token)}),
+        ScanContext(
+            targets=targets,
+            clients={
+                "github": env,
+                "prowler": _engine(args, token),
+                "trivy": trivy_options.build_engine(args, {"GITHUB_TOKEN": token}),
+            },
+        ),
         {
             "org": args.github_org,
             "repositories": repositories,
