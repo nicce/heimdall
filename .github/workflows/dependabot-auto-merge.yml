@@ -1,0 +1,63 @@
+name: Dependabot auto-merge
+
+on:
+  # Trusted metadata only; no checkout or execution of PR code.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    branches:
+      - main
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@08eff52bf64351f401fb50d4972fa95b9f2c2d1b # v2.4.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable guarded auto-merge
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          protected=$(gh api graphql \
+            -F owner="${GH_REPO%/*}" \
+            -F name="${GH_REPO#*/}" \
+            -f query='
+              query($owner: String!, $name: String!) {
+                repository(owner: $owner, name: $name) {
+                  ref(qualifiedName: "refs/heads/main") {
+                    branchProtectionRule {
+                      requiresStatusChecks
+                      requiredStatusCheckContexts
+                    }
+                  }
+                }
+              }' \
+            --jq '.data.repository.ref.branchProtectionRule |
+              .requiresStatusChecks == true and
+              ((["quality", "container"] - (.requiredStatusCheckContexts // [])) | length == 0)')
+          if [[ "$protected" != "true" ]]; then
+            echo "::error::Protect main with required quality and container checks before enabling auto-merge."
+            exit 1
+          fi
+          gh pr merge "$PR_NUMBER" --auto --squash --match-head-commit "$PR_HEAD_SHA"

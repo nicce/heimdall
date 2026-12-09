@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+import os
 import re
+import subprocess
+import textwrap
 from pathlib import Path
 
+import pytest
+
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "quality.yml"
+AUTO_MERGE = WORKFLOW.with_name("dependabot-auto-merge.yml")
 
 
 def test_quality_workflow_is_pinned_and_least_privilege() -> None:
@@ -34,3 +40,103 @@ def test_quality_workflow_runs_locked_full_gate() -> None:
         assert command in text
     assert "enable-cache: true" in text
     assert "cache-dependency-glob: uv.lock" in text
+
+
+def test_dependabot_auto_merge_is_scoped_and_least_privilege() -> None:
+    """REQ-0008-06, REQ-0008-08: only trusted patch/minor PRs may opt in."""
+    text = AUTO_MERGE.read_text(encoding="utf-8")
+    assert re.search(r"pull_request_target:[^\n]*\n\s+branches:\n\s+- main", text)
+    assert "types: [opened, reopened, synchronize, ready_for_review]" in text
+    for guard in (
+        "github.event.pull_request.user.login == 'dependabot[bot]'",
+        "github.event.pull_request.head.repo.full_name == github.repository",
+        "github.event.pull_request.draft == false",
+    ):
+        assert guard in text
+    update_types = re.findall(r"steps.metadata.outputs.update-type == '([^']+)'", text)
+    assert set(update_types) == {"version-update:semver-patch", "version-update:semver-minor"}
+    assert "permissions: {}" in text
+    assert re.search(r"permissions:\n\s+contents: write\n\s+pull-requests: write", text)
+    assert "timeout-minutes: 5" in text
+    uses = re.findall(r"uses: ([^@\s]+)@([^\s]+)", text)
+    assert len(uses) == 1
+    assert uses[0][0] == "dependabot/fetch-metadata"
+    assert re.fullmatch(r"[0-9a-f]{40}", uses[0][1])
+    assert set(re.findall(r"secrets\.([A-Za-z_]+)", text)) == {"GITHUB_TOKEN"}
+    assert "actions/checkout" not in text
+    script = textwrap.dedent(text.split("run: |\n", 1)[1])
+    assert "${{" not in script
+    assert "gh pr review" not in text
+    assert "--admin" not in text
+
+
+@pytest.mark.parametrize(
+    ("protected", "api_exit", "merge_exit", "should_merge", "should_succeed"),
+    [
+        ("true", 0, 0, True, True),
+        ("false", 0, 0, False, False),
+        ("null", 0, 0, False, False),
+        ("", 0, 0, False, False),
+        ("true", 1, 0, False, False),
+        ("true", 0, 1, True, False),
+    ],
+)
+def test_dependabot_merge_step_fails_closed(
+    tmp_path: Path,
+    *,
+    protected: str,
+    api_exit: int,
+    merge_exit: int,
+    should_merge: bool,
+    should_succeed: bool,
+) -> None:
+    """REQ-0008-07, REQ-0008-08: protection/API failures never request a merge."""
+    workflow = AUTO_MERGE.read_text(encoding="utf-8")
+    script = textwrap.dedent(workflow.split("run: |\n", 1)[1])
+    assert "requiresStatusChecks" in script
+    assert '["quality", "container"]' in script
+    assert "requiredStatusCheckContexts" in script
+    gh = tmp_path / "gh"
+    gh.write_text(
+        "#!/bin/bash\n"
+        'if [[ "$1 $2" == "api graphql" ]]; then\n'
+        '  printf "%s\\n" "$PROTECTED"\n'
+        '  exit "$API_EXIT"\n'
+        "fi\n"
+        'printf "%s\\n" "$@" > "$MERGE_LOG"\n'
+        'exit "$MERGE_EXIT"\n',
+        encoding="utf-8",
+    )
+    gh.chmod(0o700)
+    merge_log = tmp_path / "merge.log"
+    result = subprocess.run(  # noqa: S603 - checked-in workflow script with a local gh stub
+        ["/bin/bash", "-c", script],
+        env={
+            **os.environ,
+            "PATH": f"{tmp_path}:{os.environ['PATH']}",
+            "PROTECTED": protected,
+            "API_EXIT": str(api_exit),
+            "MERGE_EXIT": str(merge_exit),
+            "MERGE_LOG": str(merge_log),
+            "GH_REPO": "acme/example",
+            "PR_NUMBER": "42",
+            "PR_HEAD_SHA": "a" * 40,
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (result.returncode == 0) == should_succeed, result.stderr
+    assert merge_log.exists() == should_merge
+    if should_merge:
+        assert merge_log.read_text(encoding="utf-8").splitlines() == [
+            "pr",
+            "merge",
+            "42",
+            "--auto",
+            "--squash",
+            "--match-head-commit",
+            "a" * 40,
+        ]
+    elif api_exit == 0:
+        assert "::error::Protect main" in result.stdout

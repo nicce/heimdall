@@ -549,6 +549,31 @@ uv run mypy
 uv run pytest
 ```
 
+### Dependabot auto-merge
+
+The [auto-merge workflow](.github/workflows/dependabot-auto-merge.yml) requests
+native GitHub squash auto-merge for Dependabot **patch and minor** updates to
+uv dependencies, Docker images and GitHub Actions. Major updates remain manual.
+It does not check out PR code, approve reviews, or bypass protection.
+
+Repository setup (requires a plan supporting branch protection for private
+repositories):
+
+1. In **Settings > General > Pull Requests**, enable **Allow squash merging**
+   and **Allow auto-merge**.
+2. In **Settings > Branches**, add a classic branch protection rule for `main`.
+   Enable **Require status checks to pass before merging** and require both
+   `quality` and `container` from the Quality workflow. Enable **Require branches
+   to be up to date before merging** to test against the latest base branch.
+3. Keep any required reviews you want enforced; these still need human approval.
+   Do not grant the workflow a branch-protection bypass.
+
+The workflow fails closed if it cannot verify that both jobs are required.
+Rulesets alone are not supported by this guard. GitHub waits for all required
+checks (including container smoke tests) and reviews before merging.
+After setup, reopen or update an existing eligible Dependabot PR to trigger it.
+No personal access token or automatic approval is needed.
+
 ## Writing a check
 
 ```python
