@@ -196,3 +196,9 @@ build(deps): add google-cloud-asset client
      integrations (spec 0007).
 7. ✅ Coverage matrix, permissions doc, CLI polish, CI for this repo (spec 0008).
 8. ✅ Container image for CI/CD use, `full` and `slim` targets (spec 0011). ⬜ Publish signed images to a registry.
+9. 🚧 Trivy as a default engine for image, repository and workload content scanning,
+   with a one-step install (no extras) and a bundled Trivy wheel (spec 0018).
+10. ⬜ Evaluate replacing the native checks with external tools (Prowler, Trivy, others):
+    compare coverage, decide whether it is worth it and, if so, specify the migration.
+    A Go rewrite was considered and rejected for now: Prowler (Python) would still be
+    needed, so it only becomes relevant if Prowler is replaced too.
