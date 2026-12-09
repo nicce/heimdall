@@ -46,17 +46,27 @@ def test_entrypoint_is_cli() -> None:
 def test_base_images_pinned_by_digest_and_uv_matches_ci() -> None:
     """REQ-0011-02."""
     text = _dockerfile()
-    from_lines = re.findall(r"^FROM\s+(\S+)", text, flags=re.MULTILINE)
-    assert from_lines
-    images = {"${PYTHON_IMAGE}": "PYTHON_IMAGE", "${UV_IMAGE}": "UV_IMAGE"}
-    for reference in from_lines:
-        if reference == "slim":
-            continue
-        image = _arg_default(text, images[reference])
+    images = {
+        name: image
+        for image, name in re.findall(r"^FROM\s+(\S+)\s+AS\s+(\S+)\s*$", text, flags=re.MULTILINE)
+    }
+    for name in ("python-base", "uv-base"):
+        image = images[name]
         assert re.fullmatch(r"[^@\s]+:[^@\s]+@sha256:[0-9a-f]{64}", image), image
+    assert _arg_default(text, "PYTHON_IMAGE") == "python-base"
+    assert _arg_default(text, "UV_IMAGE") == "uv-base"
+    assert images["builder"] == images["slim"] == "${PYTHON_IMAGE}"
+    assert images["uv"] == "${UV_IMAGE}"
+    assert set(images.values()) == {
+        images["python-base"],
+        images["uv-base"],
+        "${PYTHON_IMAGE}",
+        "${UV_IMAGE}",
+        "slim",
+    }
     ci_uv = re.search(r'version: "([\d.]+)"', WORKFLOW.read_text(encoding="utf-8"))
     assert ci_uv
-    assert _arg_default(text, "UV_IMAGE").startswith(f"ghcr.io/astral-sh/uv:{ci_uv.group(1)}@")
+    assert images["uv-base"].startswith(f"ghcr.io/astral-sh/uv:{ci_uv.group(1)}@")
 
 
 def test_installs_locked_dependencies_on_project_python() -> None:
@@ -71,7 +81,7 @@ def test_installs_locked_dependencies_on_project_python() -> None:
         assert "--all-extras" not in options
     assert "--no-editable" in syncs[-1]
     python = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
-    assert _arg_default(text, "PYTHON_IMAGE").startswith(f"python:{python}-")
+    assert re.search(rf"^FROM python:{re.escape(python)}-.* AS python-base$", text, re.MULTILINE)
     assert f"UV_PYTHON=/usr/local/bin/python{python}" in builder
     assert "UV_PYTHON_DOWNLOADS=never" in builder
 
