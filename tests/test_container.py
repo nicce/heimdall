@@ -66,8 +66,9 @@ def test_installs_locked_dependencies_on_project_python() -> None:
     syncs = re.findall(r"uv sync ([^\n]+)", builder)
     assert len(syncs) == 2
     for options in syncs:
-        for flag in ("--locked", "--no-dev", "--all-extras"):
+        for flag in ("--locked", "--no-dev"):
             assert flag in options
+        assert "--all-extras" not in options
     assert "--no-editable" in syncs[-1]
     python = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
     assert _arg_default(text, "PYTHON_IMAGE").startswith(f"python:{python}-")
@@ -132,7 +133,14 @@ def test_build_context_excludes_sensitive_files() -> None:
     for pattern in (".env", ".reports/", "reports/", "*.sarif", ".venv/", ".git/"):
         assert pattern in lines
     allowed = {line[1:] for line in lines if line.startswith("!")}
-    assert allowed == {"pyproject.toml", "uv.lock", "README.md", "src/", "docker/entrypoint.sh"}
+    assert allowed == {
+        "pyproject.toml",
+        "uv.lock",
+        "README.md",
+        "src/",
+        "packages/",
+        "docker/entrypoint.sh",
+    }
 
 
 def test_image_contains_no_credentials() -> None:
@@ -146,7 +154,14 @@ def test_image_contains_no_credentials() -> None:
     sources = {
         source for line in copies for source in line.split()[:-1] if not source.startswith("--")
     }
-    assert sources == {"pyproject.toml", "uv.lock", "README.md", "src", "docker/entrypoint.sh"}
+    assert sources == {
+        "pyproject.toml",
+        "uv.lock",
+        "packages",
+        "README.md",
+        "src",
+        "docker/entrypoint.sh",
+    }
 
 
 def _run_entrypoint(tmp_path: Path, *, gcloud: bool, writable: bool) -> tuple[Path, str]:
@@ -222,6 +237,7 @@ def test_ci_builds_and_smoke_tests_both_targets() -> None:
         "--version",
         "checks --format json",
         '--entrypoint prowler "$image" --version',
+        '--entrypoint trivy "$image" --version',
         '--entrypoint zizmor "$image" --version',
         '--entrypoint actionlint "$image" -version',
         "--entrypoint gcloud heimdall:full --version",

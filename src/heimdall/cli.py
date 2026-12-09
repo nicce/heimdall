@@ -20,6 +20,8 @@ from heimdall.core.registry import Registry, default_registry
 from heimdall.engines import ALL, DEFAULT_ENGINES, ENGINES, resolve_engines
 from heimdall.engines.prowler import checks as prowler_checks  # noqa: F401 - registers checks
 from heimdall.engines.prowler.runner import DEFAULT_TIMEOUT_SECONDS, ProwlerEngine
+from heimdall.engines.trivy import checks as trivy_checks  # noqa: F401 - registers checks
+from heimdall.engines.trivy import options as trivy_options
 from heimdall.progress import progress_for
 from heimdall.providers.gcp.api import GcpApi
 from heimdall.providers.gcp.environment import GcpEnvironment
@@ -39,9 +41,9 @@ EXIT_USAGE = 2
 EXIT_INCOMPLETE = 3
 FAIL_ON_NEVER = "never"
 PROVIDERS = ("gcp", "gke", "github")
-IN_CLUSTER_CHECK_IDS = ("prowler.gke.in_cluster_scan",)
+IN_CLUSTER_CHECK_IDS = ("prowler.gke.in_cluster_scan", "trivy.workload.config_scan")
 GCP_EXTRA_HINT = (
-    "The 'gcp' extra is not installed. Install it with: pip install 'heimdall-sec[gcp]'"
+    "The Google API clients are not installed. Reinstall Heimdall with: pip install heimdall-sec"
 )
 
 
@@ -148,6 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Skip the Prowler in-cluster Kubernetes scan",
     )
     _add_engine_arguments(gke)
+    trivy_options.add_arguments(gke, images=True, repositories=False)
     _add_output_arguments(gke)
     gke.add_argument("--quota-project", help="Project billed for API quota")
 
@@ -185,6 +188,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Minimum required pull-request approvals (default: 2)",
     )
     _add_engine_arguments(github)
+    trivy_options.add_arguments(github, images=False, repositories=True)
     _add_output_arguments(github)
     _add_all_parser(
         providers.add_parser(
@@ -221,6 +225,7 @@ def _add_all_parser(parser: argparse.ArgumentParser) -> None:
         "--min-approvals", type=int, metavar="N", help="Required approvals (default: 2)"
     )
     _add_engine_arguments(parser)
+    trivy_options.add_arguments(parser, images=True, repositories=True)
     _add_output_arguments(parser)
 
 
@@ -391,6 +396,12 @@ def _scan_gke(
     args: argparse.Namespace, registry: Registry, api_factory: GcpApiFactory | None
 ) -> int:
     exclude = list(args.exclude_check)
+    trivy_error = trivy_options.usage_error(
+        args, resolve_engines(args.engine, explicit_checks=bool(args.check))
+    )
+    if trivy_error:
+        sys.stderr.write(f"error: {trivy_error}\n")
+        return EXIT_USAGE
     if args.no_in_cluster:
         exclude.extend(IN_CLUSTER_CHECK_IDS)
     try:
@@ -427,8 +438,13 @@ def _scan_gke(
         "clusters": args.cluster,
         "kube_contexts": args.kube_context,
         "min_severity": Severity(args.min_severity),
+        **trivy_options.build_targets(args),
     }
-    clients = {"gke": env, "prowler": _prowler_engine(args)}
+    clients = {
+        "gke": env,
+        "prowler": _prowler_engine(args),
+        "trivy": trivy_options.build_engine(args),
+    }
     with progress_for(args) as progress:
         result = Runner().run(
             checks,
@@ -456,6 +472,12 @@ def _scan_github(  # noqa: PLR0911 - distinct usage and credential failures
     ]
     if invalid:
         sys.stderr.write(f"error: invalid repository target(s): {', '.join(invalid)}\n")
+        return EXIT_USAGE
+    trivy_error = trivy_options.usage_error(
+        args, resolve_engines(args.engine, explicit_checks=bool(args.check))
+    )
+    if trivy_error:
+        sys.stderr.write(f"error: {trivy_error}\n")
         return EXIT_USAGE
     try:
         checks = registry.select(
@@ -502,10 +524,12 @@ def _scan_github(  # noqa: PLR0911 - distinct usage and credential failures
         "include_forks": args.include_forks,
         "min_approvals": args.min_approvals,
         "min_severity": Severity(args.min_severity),
+        **trivy_options.build_targets(args),
     }
     clients = {
         "github": env,
         "prowler": _prowler_engine(args, {"GITHUB_PERSONAL_ACCESS_TOKEN": token}),
+        "trivy": trivy_options.build_engine(args, {"GITHUB_TOKEN": token}),
     }
     with progress_for(args) as progress:
         result = Runner().run(

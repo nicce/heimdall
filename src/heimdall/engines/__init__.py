@@ -7,12 +7,14 @@ PROWLER = "prowler"
 # Workflow/code analysers (zizmor, actionlint) that run on every scan: Prowler 5.44's own
 # zizmor integration cannot read the pinned zizmor's JSON, so it is disabled for GitHub scans.
 ANALYZERS = "analyzers"
+# Image, repository and workload content scanning (vulnerabilities, secrets, misconfiguration).
+TRIVY = "trivy"
 ALL = "all"
 
 # Every engine selectable with ``--engine``; ``all`` expands to these.
-ENGINES = (NATIVE, PROWLER, ANALYZERS)
+ENGINES = (NATIVE, PROWLER, ANALYZERS, TRIVY)
 DEFAULT_ENGINE = PROWLER
-DEFAULT_ENGINES = (PROWLER, ANALYZERS)
+DEFAULT_ENGINES = (PROWLER, ANALYZERS, TRIVY)
 
 
 def resolve_engines(

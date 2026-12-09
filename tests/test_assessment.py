@@ -497,7 +497,7 @@ def test_default_external_engine_receives_shared_scope(
     for invocation in invocations:
         assert invocation[invocation.index("--project-id") + 1 :] == ["production"]
     assert {f["provider"] for f in result["findings"]} == {"gcp", "gke"}
-    assert all(f["engine"] == "prowler" for f in result["findings"])
+    assert all(f["engine"] == "prowler" for f in result["findings"] if f["status"] != "SKIPPED")
 
 
 def test_engine_resolution_selects_defaults_not_all() -> None:
@@ -506,7 +506,7 @@ def test_engine_resolution_selects_defaults_not_all() -> None:
     from heimdall.core.registry import default_registry  # noqa: PLC0415 - test default catalog
 
     defaults = select_checks(parser.parse_args(["scan", "all", "--project", "p"]), default_registry)
-    assert {c.metadata.engine for c in defaults} == {"prowler"}
+    assert {c.metadata.engine for c in defaults} == {"prowler", "trivy"}
     native = next(
         check
         for check in default_registry.all()

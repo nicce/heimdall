@@ -236,6 +236,6 @@ def test_prowler_docs_cover_registered_engine_checks() -> None:
         "roles/iam.securityReviewer",
     ):
         assert phrase in permissions
-    for phrase in ("heimdall-sec[prowler]", "--engine", ">=2.163.0"):
+    for phrase in ("uv sync", "--engine"):
         assert phrase in readme
     assert "Prowler as default engine" in agents

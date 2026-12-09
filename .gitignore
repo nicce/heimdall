@@ -8,6 +8,7 @@ __pycache__/
 htmlcov/
 dist/
 build/
+packages/heimdall-trivy/src/heimdall_trivy/bin/
 *.egg-info/
 .DS_Store
 

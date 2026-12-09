@@ -83,12 +83,11 @@ The design must stay **platform-agnostic at the core**, so new providers (e.g. A
 
 ## Conventions
 
-- **Python** ≥ 3.11 (dev env pinned to 3.11 via `.python-version`), packaged with `pyproject.toml` and managed with **uv** (`uv add` / `uv add --dev` for dependencies; commit `uv.lock`). Type hints everywhere; frozen standard-library dataclasses for data structures. The package has no unconditional runtime dependencies; provider SDKs are **optional extras** (e.g. `uv add --optional gcp ...`, installed with `pip install 'heimdall-sec[gcp]'`) and are imported lazily so `heimdall checks` works without them.
+- **Python** ≥ 3.11 (dev env pinned to 3.11 via `.python-version`), packaged with `pyproject.toml` and managed with **uv** (`uv add` / `uv add --dev` for dependencies; commit `uv.lock`). Type hints everywhere; frozen standard-library dataclasses for data structures. Everything a scan needs (Google API clients, Prowler, zizmor, actionlint and the bundled Trivy wheel in `packages/heimdall-trivy`) is an unconditional dependency, so `uv sync` / `uv tool install .` is the whole install (spec [0018](specs/0018-trivy-integration.md); there are no extras). SDKs are still imported lazily so `heimdall checks` stays cheap.
 - **Core API** (`heimdall.core`, spec [0001](specs/0001-core-scaffold.md)): subclass `Check`, set `metadata = CheckMetadata(...)`, implement `run(context)` yielding findings via `self.passed/failed/warn/manual(...)`, and decorate with `@register`. Get API clients with `context.client("name")`; raise `SkipCheck("reason")` when not applicable. Don't catch broad exceptions inside checks just to report errors – the `Runner` converts them to `ERROR` findings.
 - **GCP provider** (spec [0003](specs/0003-gcp-foundation-checks.md)): subclass `GcpCheck` (`heimdall.providers.gcp.checks.base`), get the environment with `self.env(context)` (`.api`, `.projects()`, `.hierarchy()`, `.org_resource`, `.now()`), and wrap per-resource work in `self.per_project(...)` / `self.per_resource(...)` so `ApiDisabledError` → `SKIPPED` and other `GcpApiError` → `ERROR` for that resource only. Add any new API call to the `GcpApi` Protocol, `DiscoveryGcpApi` (read methods only) and `tests/providers/gcp/fake.py`. Import new check modules in `checks/__init__.py`, and never import `googleapiclient` from check modules.
-- **Engines** (spec [0010](specs/0010-prowler-integration.md)): every check has an `engine` (`native` by default; `prowler` for checks that run the external Prowler executable). `scan gcp` / `scan gke` default to `--engine prowler`; select `native` or `all` explicitly. Prowler is installed through the pinned `prowler` extra, run only as a subprocess with an allow-listed environment, never imported. Dynamic checks declare `finding_prefix` so they can emit one finding per external rule.
-- **Container** (spec [0011](specs/0011-container-image.md)): when adding a dependency, extra or external tool, make sure the `Dockerfile` still installs it (it uses `uv sync --locked --all-extras`) and that the `container` CI job smoke-tests any new executable. Keep base images pinned by digest; bump `GCLOUD_CLI_VERSION` deliberately. The image never contains credentials.
-- **Tooling**: `ruff` (lint + format), `mypy` (strict where practical), `pytest` (+ `pytest-mock`/`responses`). All must pass before committing – see [Development workflow](#development-workflow).
+- **Engines** (specs [0010](specs/0010-prowler-integration.md), [0018](specs/0018-trivy-integration.md)): every check has an `engine` (`native` by default; `prowler` and `trivy` for checks that run those external executables). `scan gcp` / `scan gke` default to `--engine prowler`, and `trivy` is a default engine for `scan gke` / `scan github` / `scan all`; select `native` or `all` explicitly. Prowler and Trivy are installed with the project (Trivy as the `packages/heimdall-trivy` wheel, whose pin must equal `heimdall.engines.trivy.runner.TESTED_VERSION`), run only as subprocesses with an allow-listed environment, never imported. Trivy never uses `trivy k8s` or experimental flags. Dynamic checks declare `finding_prefix` so they can emit one finding per external rule.
+- **Container** (spec [0011](specs/0011-container-image.md)): when adding a dependency, extra or external tool, make sure the `Dockerfile` still installs it (it uses `uv sync --locked --no-dev`) and that the `container` CI job smoke-tests any new executable. Keep base images pinned by digest; bump `GCLOUD_CLI_VERSION` deliberately. The image never contains credentials.- **Tooling**: `ruff` (lint + format), `mypy` (strict where practical), `pytest` (+ `pytest-mock`/`responses`). All must pass before committing – see [Development workflow](#development-workflow).
 - **Tests**: every check has unit tests covering PASS, FAIL, and ERROR/permission-denied paths using recorded/mocked API responses. Tests must not call live cloud or GitHub APIs.
 - **Benchmark versions**: target the latest published version of each benchmark (currently CIS GCP Foundation v5.0.0, `CIS_GCP_VERSION`). Confirm the version and control numbers against the benchmark document when writing a spec; never rely on memory.
 - **Naming**: check IDs are stable and namespaced, e.g. `gcp.iam.no_primitive_roles`, `gke.workload_identity_enabled`, `github.actions.actions_pinned_by_sha`.
@@ -112,7 +111,7 @@ Every change follows this loop. A change is **not done** until all steps pass.
 4. **Verify** – run the full quality gate locally. **All must pass with zero errors**:
 
    ```bash
-   uv sync --all-extras          # ensure env is up to date (incl. provider extras)
+   uv sync                       # ensure env is up to date
    uv run ruff check .           # lint
    uv run ruff format --check .  # formatting
    uv run mypy                   # strict type checking (src + tests)
@@ -190,9 +189,16 @@ build(deps): add google-cloud-asset client
    - ✅ Read-only Google API baseline: 24 cluster/node-pool checks, including 21 CIS GKE v1.6.0 controls (spec 0005).
    - ✅ Prowler as default engine for `scan gcp` / `scan gke`, including its in-cluster Kubernetes provider (spec 0010). Mapping to native checks is deferred.
    - ⬜ Native Kubernetes RBAC, pod/workload, image and node-runtime assessment.
+   - ✅ Trivy image, workload manifest and repository content scanning (spec 0018).
 6. ✅ GitHub org/repo and GitHub Actions workflow checks.
    - ✅ Read-only organisation, repository and branch/ruleset baseline (spec 0006).
    - ✅ Workflow security and syntax analysis through pinned zizmor and actionlint
      integrations (spec 0007).
 7. ✅ Coverage matrix, permissions doc, CLI polish, CI for this repo (spec 0008).
 8. ✅ Container image for CI/CD use, `full` and `slim` targets (spec 0011). ⬜ Publish signed images to a registry.
+9. ✅ Trivy as a default engine for image, repository and workload content scanning,
+   with a one-step install (no extras) and a bundled Trivy wheel (spec 0018).
+10. ⬜ Evaluate replacing the native checks with external tools (Prowler, Trivy, others):
+    compare coverage, decide whether it is worth it and, if so, specify the migration.
+    A Go rewrite was considered and rejected for now: Prowler (Python) would still be
+    needed, so it only becomes relevant if Prowler is replaced too.

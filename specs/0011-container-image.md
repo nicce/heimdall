@@ -1,6 +1,7 @@
 # 0011 - Container image
 
-- **Status**: Implemented
+- **Status**: Implemented (install and extras amended by [0018](0018-trivy-integration.md):
+  no extras, `uv sync --locked`, Trivy bundled)
 - **Created**: 2026-10-15
 - **Related**: specs [0007](0007-github-actions-workflow-checks.md) (zizmor/actionlint),
   [0008](0008-project-quality-and-cli-polish.md) (CI quality gate),

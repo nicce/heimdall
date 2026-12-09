@@ -24,22 +24,21 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 Requires Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync --all-extras        # create .venv with dev tools and provider SDKs
+uv sync                     # create .venv with every scanner and SDK
 uv run heimdall --version
 uv run heimdall checks     # list registered checks
 uv run heimdall checks --format json
 ```
 
-To use it outside the repo, install the extra for the provider you need:
+To install it as a tool from a git checkout:
 
 ```bash
-pip install 'heimdall-sec[gcp]'     # Google API clients
-pip install 'heimdall-sec[github]'  # GitHub CA bundle and workflow analyzers
-pip install 'heimdall-sec[prowler]' # Prowler 5.44.0 (default engine for scan gcp / gke / github)
+uv tool install .           # puts heimdall (and its bundled trivy) on your PATH
 ```
 
-The `gcp` and `prowler` extras are co-installable because the `gcp` extra accepts
-`google-api-python-client>=2.163.0`, the version Prowler 5.44.0 pins.
+One install brings the Google API clients, Prowler, zizmor, actionlint and a bundled,
+checksum-verified Trivy (spec [0018](specs/0018-trivy-integration.md)). There are no
+extras. Add `uv sync --group dev` tooling only when developing.
 
 The `checks` command writes a stable tab-separated catalog by default. Use
 `--format json` for a deterministic machine-readable catalog, and repeat
@@ -306,11 +305,11 @@ The scan supports organization-level checks, repository settings, default
 branch protection, rulesets, and GitHub Actions workflow analysis. It does not
 clone repositories, read secret values, execute workflows, or modify GitHub.
 Workflow files are retrieved through the Contents API and analyzed locally by
-`zizmor` and `actionlint`. The `github` extra installs pinned versions in the
+`zizmor` and `actionlint`. Both are installed with Heimdall at pinned versions in the
 Python environment; they require no additional GitHub permissions:
 
 ```bash
-uv sync --all-extras
+uv sync
 uv run zizmor --version
 uv run actionlint -version
 GITHUB_TOKEN=... uv run heimdall scan github --org my-org
@@ -366,6 +365,7 @@ Each check belongs to an engine. `scan gcp`, `scan gke` and `scan github` accept
 | `native` | The built-in checks (`gcp.*`, `gke.*`, `github.*` settings checks) |
 | `analyzers` (default, alongside `prowler`) | Workflow analysis for `scan github`: pinned zizmor and actionlint (`github.actions.zizmor`, `github.actions.actionlint`). Prowler's own zizmor check is disabled because Prowler 5.44 cannot parse the pinned zizmor's output and reports a false PASS |
 | `all` | Every engine. Findings are not merged yet, so overlapping controls appear once per engine |
+| `trivy` (default) | Content scanning with the bundled Trivy 0.77.0: container images (`--image` plus images running in the scanned GKE clusters), GitHub repositories (`--repo`, or all with `--scan-all-repos`) and GKE workload manifests. IDs `trivy.<vuln\|secret\|misconfig\|license>.<id>`. See [Content scanning](#content-scanning-trivy) |
 
 Naming `--check` ids without `--engine` searches all engines. If Prowler is not
 installed its checks report `SKIPPED` with an installation hint; the scan never
@@ -375,7 +375,33 @@ falls back to the native checks silently. Prowler options: `--prowler-path`
 `CLOUDSDK_CONFIG`, `KUBECONFIG`); for `scan github` the token is passed as
 `GITHUB_PERSONAL_ACCESS_TOKEN`. Its permissions exceed the
 native scan; see [docs/permissions.md](docs/permissions.md). `heimdall checks
---engine {native,prowler}` lists each engine's checks.
+--engine {native,prowler,analyzers,trivy}` lists each engine's checks.
+
+## Content scanning (Trivy)
+
+`scan gke`, `scan github` and `scan all` also run [Trivy](https://github.com/aquasecurity/trivy),
+which is installed with Heimdall (a bundled wheel; no extra step). You choose what to scan, not the tool:
+
+```bash
+uv run heimdall scan gke --project my-project --image europe-docker.pkg.dev/p/r/app:1.2
+uv run heimdall scan github --org my-org --repo my-org/app --scan-licenses
+uv run heimdall scan github --org my-org --scan-all-repos
+```
+
+- **Images**: the references you pass plus images of running workloads in the GKE
+  clusters in scope (read through the Kubernetes API; digests are used when the node reports them).
+  Images are pulled from the registry, never into a Docker daemon. Registry credentials
+  come from `TRIVY_USERNAME` / `TRIVY_PASSWORD` or Application Default Credentials.
+- **Repositories**: `trivy repo` for vulnerabilities, secrets and misconfiguration. Only the
+  `--repo` targets run by default; the whole organisation needs `--scan-all-repos`.
+- **Workloads**: Pod, Deployment, StatefulSet, DaemonSet, Job and CronJob manifests are exported
+  (never Secrets or ConfigMaps; literal env values are removed) and scanned with `trivy config`.
+  `--no-in-cluster` skips this and the workload image discovery. `trivy k8s` is deliberately not used.
+- `--min-vuln-severity` (default `HIGH`) and `--ignore-unfixed` are passed to Trivy for image
+  and repository scans; `--severity` applies to every Trivy scanner in those runs.
+- Offline: `--trivy-offline` / `HEIMDALL_TRIVY_OFFLINE=1` skips the database update; combine with
+  `--trivy-cache-dir`. Use `--trivy-path` / `HEIMDALL_TRIVY_PATH` for another executable
+  (a version other than the tested one gives a `WARN`). Secret values are never written to reports.
 
 ## Scanning GKE
 
@@ -412,7 +438,7 @@ workload and Kubernetes API surfaces not covered by this command.
 ## Running in a container
 
 The [`Dockerfile`](Dockerfile) (spec [0011](specs/0011-container-image.md))
-packages the CLI with every extra and external tool it uses, installed from
+packages the CLI with every dependency and external tool it uses, installed from
 `uv.lock`: Prowler, zizmor and actionlint. The image entrypoint is `heimdall`,
 so arguments, reports, stderr messages and exit codes are the same as a local
 install. The image runs as the non-root user `heimdall` in `/work`.
@@ -516,7 +542,7 @@ requests and pushes to `main`. All commands must also pass locally before a
 change is committed:
 
 ```bash
-uv sync --all-extras
+uv sync
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy

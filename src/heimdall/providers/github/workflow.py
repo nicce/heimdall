@@ -18,7 +18,7 @@ from heimdall.providers.github.environment import GithubWorkflow
 MAX_OUTPUT = 1_000_000
 MAX_WORKFLOW_SIZE = 1_048_576
 TIMEOUT_SECONDS = 30
-INSTALL_HINT = "Install the GitHub extra with: pip install 'heimdall-sec[github]'"
+INSTALL_HINT = "Reinstall Heimdall with: pip install heimdall-sec"
 MAX_REASON = 300
 ZIZMOR_NO_INPUTS = 3
 ZIZMOR_EXIT_MEANINGS = {

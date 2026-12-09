@@ -4,6 +4,10 @@
 !uv.lock
 !README.md
 !src/
+!packages/
+packages/**/bin/
+packages/**/build/
+packages/**/__pycache__
 !docker/entrypoint.sh
 src/**/__pycache__
 src/**/*.py[cod]

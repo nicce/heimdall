@@ -31,6 +31,20 @@ every compliance requirement ID it reports as references.
   workflow check is disabled (`--no-github-actions`): Prowler 5.44 cannot parse the pinned
   zizmor's output and would report a false PASS.
 
+## Trivy engine (`engine = trivy`)
+
+Trivy is a default engine for `scan gke` and `scan github`. It reports third-party content
+findings (vulnerabilities, secrets, misconfiguration, licenses) rather than benchmark controls, so
+its references carry the Trivy rule id and Trivy's version, not a benchmark version. Three dynamic
+checks, each yielding one finding per Trivy result (`trivy.<scanner>.<id>`):
+
+- `trivy.image.scan` (`scan gke`, `--image` and running workload images): `vuln` and `secret`.
+- `trivy.repo.scan` (`scan github`, `--repo` or `--scan-all-repos`): `vuln`, `secret`, `misconfig`
+  (and `license` with `--scan-licenses`).
+- `trivy.workload.config_scan` (`scan gke`, kubeconfig contexts): `misconfig` on exported workload manifests.
+
+Overlap with native/Prowler checks is not merged (see spec 0014).
+
 ## Google Cloud (`provider = gcp`)
 
 Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).

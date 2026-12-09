@@ -18,7 +18,7 @@ PATH_ENV = "HEIMDALL_PROWLER_PATH"
 TESTED_VERSION_PREFIX = "5.44."
 DEFAULT_TIMEOUT_SECONDS = 1800
 INSTALL_HINT = (
-    "Prowler is not installed. Install the extra with: pip install 'heimdall-sec[prowler]' "
+    "Prowler is not installed. Reinstall Heimdall with: pip install heimdall-sec "
     f"(or pass --prowler-path / set {PATH_ENV})"
 )
 STDERR_TAIL_BYTES = 4096

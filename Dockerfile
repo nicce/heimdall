@@ -20,16 +20,18 @@ ENV UV_LINK_MODE=copy \
 WORKDIR /src
 # Dependencies first so source changes don't invalidate this layer.
 COPY pyproject.toml uv.lock ./
+COPY packages ./packages
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --all-extras --no-install-project
+    uv sync --locked --no-dev --no-install-project
 COPY README.md ./
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --all-extras --no-editable
+    uv sync --locked --no-dev --no-editable
 # The runtime user can't write bytecode, and compiling every module (Prowler
 # bundles AWS/Azure/OCI SDKs) adds ~900 MB. Cache only what our scans import.
 RUN set -e; export PATH="/opt/heimdall/bin:${PATH}"; \
     heimdall checks > /dev/null; \
+    trivy --version > /dev/null; \
     prowler --version > /dev/null; \
     for provider in gcp kubernetes github; do prowler "${provider}" --list-checks > /dev/null; done; \
     python -c "import google.auth, googleapiclient.discovery, github, kubernetes.client, heimdall.providers.gcp.discovery"
