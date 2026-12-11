@@ -1,6 +1,7 @@
 # 0003 – GCP provider and foundation checks (CIS GCP §1–3)
 
 - **Status**: Implemented
+- **Amended**: [0019](0019-native-check-retirement.md) retires overlapping checks.
 - **Created**: 2026-10-07
 - **Related**: AGENTS.md roadmap step 4; specs [0001](0001-core-scaffold.md), [0002](0002-manual-check-docs.md); `docs/manual-checks/gcp-foundation.md`
 

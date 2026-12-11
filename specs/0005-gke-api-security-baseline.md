@@ -1,6 +1,7 @@
 # 0005 - GKE API security baseline
 
 - **Status**: Implemented
+- **Amended**: [0019](0019-native-check-retirement.md) retires overlapping checks.
 - **Created**: 2026-10-08
 - **Related**: roadmap step 5; specs [0001](0001-core-scaffold.md),
   [0003](0003-gcp-foundation-checks.md), [0004](0004-gcp-resource-checks.md);

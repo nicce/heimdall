@@ -49,25 +49,6 @@ class _BooleanNodeCheck(NodePoolCheck):
 
 
 @register
-class InsecureKubeletReadonlyPortDisabled(_BooleanNodeCheck):
-    metadata = CheckMetadata(
-        id="gke.nodes.insecure_kubelet_readonly_port_disabled",
-        title="Insecure kubelet read-only port is disabled",
-        description="Every node pool must disable the unauthenticated kubelet read-only port.",
-        provider=PROVIDER,
-        scope=SCOPE,
-        severity=Severity.HIGH,
-        references=cis("3.2.4"),
-        remediation="Disable the insecure kubelet read-only port on every node pool.",
-    )
-    field_path = ("config", "insecureKubeletReadonlyPortEnabled")
-    evidence_key = "insecure_kubelet_readonly_port_enabled"
-    expected = False
-    success_message = "Insecure kubelet read-only port is disabled"
-    fail_message = "Insecure kubelet read-only port is enabled"
-
-
-@register
 class CosContainerd(NodePoolCheck):
     metadata = CheckMetadata(
         id="gke.nodes.cos_containerd",

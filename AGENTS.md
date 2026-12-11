@@ -191,9 +191,9 @@ build(deps): add google-cloud-asset client
 3. ✅ Manual-check documentation for all three scopes.
 4. ✅ GCP Foundation checks (CIS GCP v5.0.0 sections 1–8).
    - ✅ Provider, `scan gcp` CLI, 26 checks for CIS §1–3 + org policy baseline, `docs/controls.md`, `docs/permissions.md` (spec 0003).
-   - ✅ Log metric alerts, LB logging, SSL policies and CIS §4–8; 74 checks in total; manual mapping for the rest (spec 0004).
+   - ✅ Log metric alerts, LB logging, SSL policies and CIS §4–8; 71 native checks remain (specs 0004 and 0019).
 5. 🚧 GKE / workload checks (CIS GKE + hardening guide).
-   - ✅ Read-only Google API baseline: 24 cluster/node-pool checks, including 21 CIS GKE v1.6.0 controls (spec 0005).
+   - ✅ Read-only Google API baseline: 22 native cluster/node-pool checks remain (specs 0005 and 0019).
    - ✅ Prowler as default engine for `scan gcp` / `scan gke`, including its in-cluster Kubernetes provider (spec 0010). Mapping to native checks is deferred.
    - ⬜ Native Kubernetes RBAC, pod/workload, image and node-runtime assessment.
    - ✅ Trivy image, workload manifest and repository content scanning (spec 0018).

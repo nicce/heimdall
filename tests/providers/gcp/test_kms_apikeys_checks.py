@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from heimdall.core import Status
+from heimdall.engines.prowler.parser import parse_records
 from heimdall.providers.gcp.api import Json
 from heimdall.providers.gcp.checks.apikeys import (
-    ApiKeyApiRestrictions,
     ApiKeyApplicationRestrictions,
-    ApiKeyRotation,
-    NoApiKeys,
     app_restriction_problem,
 )
 from heimdall.providers.gcp.checks.kms import (
@@ -16,10 +14,10 @@ from heimdall.providers.gcp.checks.kms import (
     KmsNoPublicKeys,
     KmsSeparationOfDuties,
 )
+from tests.engines.test_prowler_parser import record
 from tests.providers.gcp.fake import (
     FakeGcpApi,
     api_with_projects,
-    days_ago,
     make_env,
     policy,
     run_check,
@@ -160,43 +158,40 @@ def test_api_key_application_restrictions_check() -> None:
 
 
 def test_api_key_api_restrictions_check() -> None:
-    """REQ-0003-30"""
-    api = _keys_api(
-        _key("none"),
-        _key("all", apiTargets=[{"service": "cloudapis.googleapis.com"}]),
-        _key("ok", apiTargets=[{"service": "maps-backend.googleapis.com"}]),
+    """REQ-0019-03/06: retain Prowler's API restriction finding and status."""
+    (finding,) = parse_records(
+        [record(metadata={"event_code": "apikeys_api_restrictions_configured"})],
+        version="5.44.0",
+        fallback_check_id="prowler.gcp.scan",
     )
-    by_key = {
-        f.resource.rsplit("/", 1)[1]: f.status
-        for f in run_check(ApiKeyApiRestrictions, make_env(api))
-    }
-    assert by_key == {"none": Status.FAIL, "all": Status.FAIL, "ok": Status.PASS}
-    assert statuses(run_check(ApiKeyApiRestrictions, make_env(_keys_api()))) == [Status.PASS]
+    assert (finding.check_id, finding.status) == (
+        "prowler.gcp.apikeys_api_restrictions_configured",
+        Status.FAIL,
+    )
 
 
 def test_api_key_rotation_check() -> None:
-    """REQ-0003-30"""
-    api = _keys_api(
-        {**_key("old"), "createTime": days_ago(120)},
-        {**_key("new"), "createTime": days_ago(10)},
-        _key("unknown"),
+    """REQ-0019-03/06: retain Prowler's API key rotation finding."""
+    (finding,) = parse_records(
+        [record(metadata={"event_code": "apikeys_key_rotated_in_90_days"}, status_code="PASS")],
+        version="5.44.0",
+        fallback_check_id="prowler.gcp.scan",
     )
-    by_key = {
-        f.resource.rsplit("/", 1)[1]: f.status for f in run_check(ApiKeyRotation, make_env(api))
-    }
-    assert by_key == {"old": Status.FAIL, "new": Status.PASS, "unknown": Status.WARN}
-    assert statuses(run_check(ApiKeyRotation, make_env(_keys_api()))) == [Status.PASS]
+    assert (finding.check_id, finding.status) == (
+        "prowler.gcp.apikeys_key_rotated_in_90_days",
+        Status.PASS,
+    )
 
 
 def test_no_api_keys() -> None:
-    """REQ-0004-24"""
-    api = api_with_projects("p1").set(
-        "list_api_keys",
-        "p1",
-        value=[{"name": "projects/1/locations/global/keys/k1", "displayName": "maps"}],
+    """REQ-0019-03/06: retain Prowler's project-level API key finding."""
+    (finding,) = parse_records(
+        [record(metadata={"event_code": "apikeys_key_exists"}, resources=[{"uid": "projects/p1"}])],
+        version="5.44.0",
+        fallback_check_id="prowler.gcp.scan",
     )
-    findings = run_check(NoApiKeys, make_env(api))
-    assert [(f.resource, f.status) for f in findings] == [
-        ("projects/1/locations/global/keys/k1", Status.FAIL)
-    ]
-    assert statuses(run_check(NoApiKeys, make_env(api_with_projects("p1")))) == [Status.PASS]
+    assert (finding.check_id, finding.resource, finding.status) == (
+        "prowler.gcp.apikeys_key_exists",
+        "projects/p1",
+        Status.FAIL,
+    )

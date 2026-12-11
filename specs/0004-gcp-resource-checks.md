@@ -1,6 +1,7 @@
 # 0004 – GCP remaining CIS checks (CIS GCP §1–§8)
 
 - **Status**: Implemented
+- **Amended**: [0019](0019-native-check-retirement.md) retires overlapping checks.
 - **Created**: 2026-10-07
 - **Related**: AGENTS.md roadmap step 4; specs [0002](0002-manual-check-docs.md), [0003](0003-gcp-foundation-checks.md); CIS Google Cloud Platform Foundation Benchmark v5.0.0
 

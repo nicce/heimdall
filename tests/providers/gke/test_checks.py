@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+import heimdall.engines.prowler.checks
 import heimdall.providers.gke.checks  # noqa: F401 - registers checks
 from heimdall.core import Status, default_registry
 from heimdall.providers.gcp.errors import ApiDisabledError, PermissionDeniedError
@@ -19,6 +20,18 @@ from tests.providers.gke.fake import (
 )
 
 GKE_CHECKS = default_registry.select(providers=["gke"], engines=["native"])
+
+
+def test_replaced_checks_are_not_registered() -> None:
+    """REQ-0019-02/03/06: leave remaining GKE checks and external scans available."""
+    ids = {check.metadata.id for check in default_registry.select()}
+    assert "gke.identity.no_default_node_service_account" not in ids
+    assert "gke.nodes.insecure_kubelet_readonly_port_disabled" not in ids
+    assert {
+        "gke.identity.metadata_server_enabled",
+        "prowler.gke.cluster_scan",
+        "prowler.gke.in_cluster_scan",
+    } <= ids
 
 
 @pytest.mark.parametrize("check_cls", GKE_CHECKS, ids=lambda check: check.metadata.id)
@@ -192,17 +205,9 @@ def _make_insecure(check_id: str, cluster: dict[str, Any], pool: dict[str, Any],
             ("config", "workloadMetadataConfig", "mode"),
             "GCE_METADATA",
         ),
-        "gke.identity.no_default_node_service_account": (
-            ("config", "serviceAccount"),
-            "default",
-        ),
         "gke.nodes.auto_repair_enabled": (("management", "autoRepair"), False),
         "gke.nodes.auto_upgrade_enabled": (("management", "autoUpgrade"), False),
         "gke.nodes.cos_containerd": (("config", "imageType"), "UBUNTU_CONTAINERD"),
-        "gke.nodes.insecure_kubelet_readonly_port_disabled": (
-            ("config", "insecureKubeletReadonlyPortEnabled"),
-            True,
-        ),
         "gke.nodes.integrity_monitoring_enabled": (
             ("config", "shieldedInstanceConfig", "enableIntegrityMonitoring"),
             False,

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import re
+from importlib.metadata import distribution
 from pathlib import Path
 
 import heimdall.providers.gcp.checks  # registers GCP checks
@@ -181,8 +183,8 @@ def _manual_table() -> dict[str, str]:
     return table
 
 
-def test_cis_gcp_v5_fully_covered() -> None:
-    """REQ-0004-31"""
+def test_cis_gcp_v5_controls_are_mapped() -> None:
+    """REQ-0004-31, REQ-0019-01/05: distinguish Prowler mappings from native coverage."""
     automated = {
         m["id"]
         for c in default_registry.select(providers=["gcp"], engines=["native", "analyzers"])
@@ -190,10 +192,21 @@ def test_cis_gcp_v5_fully_covered() -> None:
         if (m := CIS_REF.fullmatch(str(ref)))
     }
     manual = _manual_table()
+    prowler_checks = {
+        "1.13": "apikeys_key_exists",
+        "1.15": "apikeys_api_restrictions_configured",
+        "1.16": "apikeys_key_rotated_in_90_days",
+    }
+    catalog = json.loads(
+        distribution("prowler").locate_file("prowler/compliance/gcp/cis_5.0_gcp.json").read_text()
+    )
+    requirements = {item["Id"]: item["Checks"] for item in catalog["Requirements"]}
+    for control, check in prowler_checks.items():
+        assert check in requirements[control]
     expected = _cis_v5_ids()
     assert len(expected) == 93
     assert not set(manual) - expected, "manual table lists unknown CIS ids"
-    assert not expected - automated - set(manual), "CIS GCP v5.0.0 ids without coverage"
+    assert not expected - automated - set(manual) - set(prowler_checks), "unmapped CIS GCP IDs"
 
 
 def test_manual_table_entries_exist() -> None:

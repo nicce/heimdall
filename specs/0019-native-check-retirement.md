@@ -105,13 +105,30 @@ age rather than merely the availability of archival state. CODEOWNERS and
 security-policy discovery use different paths, and Prowler excludes archived
 repositories from its CODEOWNERS check.
 
+### API-key and GKE batch
+
+| Native ID | External check ID |
+|---|---|
+| `gcp.apikeys.no_api_keys` | `prowler.gcp.apikeys_key_exists` |
+| `gcp.apikeys.api_restrictions` | `prowler.gcp.apikeys_api_restrictions_configured` |
+| `gcp.apikeys.rotation` | `prowler.gcp.apikeys_key_rotated_in_90_days` |
+| `gke.identity.no_default_node_service_account` | `prowler.gcp.gke_cluster_no_default_service_account` |
+| `gke.nodes.insecure_kubelet_readonly_port_disabled` | `prowler.kubernetes.kubelet_disable_read_only_port` |
+
+Prowler 5.44.0 aggregates key existence by project, only checks whether the
+restrictions object is empty (so application-only restrictions can yield a
+false PASS), and rounds key age down to whole days. The native rotation check
+warned about missing creation times and emitted a project PASS for no keys.
+Prowler's GKE service-account check examines only the first node pool and
+matches only the literal `default`, so it can produce false PASS results. Its
+kubelet check requires in-cluster access and an observable kubelet ConfigMap;
+it does not read the GKE node-pool configuration.
+
 ### Remaining checks
 
 The remaining native checks have not yet been individually assessed for
-retirement. In particular, Prowler 5.44.0's GCP inventory has one `gke` service
-check, `gke_cluster_no_default_service_account`; its implementation examines
-only the first node pool. This is a material coverage difference from the native
-node-pool check, not evidence that the remaining GKE settings are covered.
+retirement. Prowler 5.44.0's GCP inventory has one `gke` service check;
+this is not evidence that the remaining GKE settings are covered.
 In-cluster Kubernetes checks and Trivy content checks must be evaluated against
 their actual scope, not assumed to replace GKE API configuration checks.
 

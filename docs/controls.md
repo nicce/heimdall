@@ -49,14 +49,11 @@ Overlap with native/Prowler checks is not merged (see spec 0014).
 
 Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
 
-**Automated checks: 74**
+**Automated checks: 71**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
-| `gcp.apikeys.api_restrictions` | MEDIUM | CIS GCP v5.0.0 1.15 | API keys are restricted to the APIs they need |
 | `gcp.apikeys.application_restrictions` | MEDIUM | CIS GCP v5.0.0 1.14 | API keys are restricted to specific hosts and apps |
-| `gcp.apikeys.no_api_keys` | LOW | CIS GCP v5.0.0 1.13 | API keys only exist where they are required |
-| `gcp.apikeys.rotation` | LOW | CIS GCP v5.0.0 1.16 | API keys are rotated every 90 days |
 | `gcp.bigquery.dataset_default_cmek` | LOW | CIS GCP v5.0.0 7.3 | BigQuery datasets have a default customer-managed key |
 | `gcp.bigquery.no_public_datasets` | HIGH | CIS GCP v5.0.0 7.1 | BigQuery datasets are not publicly accessible |
 | `gcp.bigquery.table_cmek` | LOW | CIS GCP v5.0.0 7.2 | BigQuery tables are encrypted with customer-managed keys |
@@ -137,7 +134,7 @@ policies, Kubernetes Secrets, Services or Ingresses. The default Prowler engine 
 in-cluster scan (see above) for part of that surface; see the
 [GKE manual checklist](manual-checks/gcp-workloads-gke.md) for what remains manual.
 
-**Automated checks: 24**
+**Automated checks: 22**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
@@ -145,7 +142,6 @@ in-cluster scan (see above) for part of that surface; see the
 | `gke.auth.legacy_abac_disabled` | HIGH | Google GKE hardening guide Legacy ABAC | Legacy ABAC is disabled |
 | `gke.cluster.release_channel_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.4 | Cluster is enrolled in a release channel |
 | `gke.identity.metadata_server_enabled` | HIGH | CIS GKE v1.6.0 5.4.1 | GKE metadata server is enabled |
-| `gke.identity.no_default_node_service_account` | HIGH | CIS GKE v1.6.0 5.2.1 | Node pools use dedicated service accounts |
 | `gke.identity.workload_identity_enabled` | HIGH | CIS GKE v1.6.0 5.2.2 | Workload Identity Federation for GKE is enabled |
 | `gke.network.authorized_networks_enabled` | HIGH | CIS GKE v1.6.0 5.6.3 | Control-plane authorized networks are enabled |
 | `gke.network.flow_logs_and_intranode_visibility` | MEDIUM | CIS GKE v1.6.0 5.6.1 | VPC Flow Logs and intranode visibility are enabled |
@@ -156,7 +152,6 @@ in-cluster scan (see above) for part of that surface; see the
 | `gke.nodes.auto_repair_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.2 | Node auto-repair is enabled |
 | `gke.nodes.auto_upgrade_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.3 | Node auto-upgrade is enabled |
 | `gke.nodes.cos_containerd` | MEDIUM | CIS GKE v1.6.0 5.5.1 | Node pools use COS_CONTAINERD |
-| `gke.nodes.insecure_kubelet_readonly_port_disabled` | HIGH | CIS GKE v1.6.0 3.2.4 | Insecure kubelet read-only port is disabled |
 | `gke.nodes.integrity_monitoring_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.6 | Shielded node integrity monitoring is enabled |
 | `gke.nodes.secure_boot_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.7 | Shielded node Secure Boot is enabled |
 | `gke.nodes.shielded_nodes_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.5 | Shielded GKE Nodes are enabled |
@@ -197,7 +192,7 @@ and known coverage differences are documented in
 
 ### Manual CIS GCP controls
 
-These CIS GCP v5.0.0 recommendations need human judgement or access that the APIs don't give, so they are covered by the [GCP foundation checklist](manual-checks/gcp-foundation.md). Together with the table above, every v5.0.0 recommendation is covered. `tests/docs/test_controls_doc.py` checks this.
+These CIS GCP v5.0.0 recommendations need human judgement or access that the APIs don't give, so they are covered by the [GCP foundation checklist](manual-checks/gcp-foundation.md). Other controls have native checks or Prowler mappings; a mapping does not imply equivalent coverage. `tests/docs/test_controls_doc.py` checks the mapped IDs.
 
 | CIS GCP v5.0.0 | Manual check |
 |----------------|--------------|

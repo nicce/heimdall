@@ -22,8 +22,6 @@ EXPECTED: dict[str, tuple[Severity, tuple[str, ...]]] = {
     "gcp.kms.key_rotation": (M, ("1.11",)),
     "gcp.kms.separation_of_duties": (M, ("1.12",)),
     "gcp.apikeys.application_restrictions": (M, ("1.14",)),
-    "gcp.apikeys.api_restrictions": (M, ("1.15",)),
-    "gcp.apikeys.rotation": (L, ("1.16",)),
     "gcp.org.essential_contacts": (M, ("1.17",)),
     "gcp.orgpolicy.baseline": (M, ()),
     "gcp.logging.audit_logs_all_services": (M, ("2.1",)),
@@ -39,7 +37,6 @@ EXPECTED: dict[str, tuple[Severity, tuple[str, ...]]] = {
     "gcp.network.no_rdp_from_internet": (H, ("3.7",)),
     "gcp.network.subnet_flow_logs": (M, ("3.10",)),
     # spec 0004
-    "gcp.apikeys.no_api_keys": (L, ("1.13",)),
     "gcp.monitoring.alert_project_ownership_changes": (M, ("2.5",)),
     "gcp.monitoring.alert_audit_config_changes": (M, ("2.6",)),
     "gcp.monitoring.alert_custom_role_changes": (L, ("2.7",)),
@@ -99,7 +96,7 @@ API_METHODS = [
 
 def test_registered_checks_match_spec_table() -> None:
     """REQ-0003-30, REQ-0004-20, REQ-0004-21, REQ-0004-22"""
-    assert len(EXPECTED) == 74
+    assert len(EXPECTED) == 71
     registered = {c.metadata.id: c.metadata for c in GCP_CHECKS}
     assert set(registered) == set(EXPECTED)
     for check_id, (severity, cis_ids) in EXPECTED.items():
@@ -110,6 +107,19 @@ def test_registered_checks_match_spec_table() -> None:
         assert all(r.version == "5.0.0" for r in meta.references if r.framework == "CIS GCP")
         assert meta.references, check_id
         assert meta.remediation, check_id
+
+
+def test_retired_api_key_checks_are_not_registered() -> None:
+    """REQ-0019-02/03: keep application restrictions while retiring overlaps."""
+    ids = {check.metadata.id for check in GCP_CHECKS}
+    assert not ids.intersection(
+        {
+            "gcp.apikeys.no_api_keys",
+            "gcp.apikeys.api_restrictions",
+            "gcp.apikeys.rotation",
+        }
+    )
+    assert "gcp.apikeys.application_restrictions" in ids
 
 
 def _failing_api(error: Exception) -> FakeGcpApi:
