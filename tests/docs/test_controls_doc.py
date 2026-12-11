@@ -98,7 +98,6 @@ def test_permissions_doc_covers_roles_and_apis() -> None:
     }:
         assert f"`{prefix}." in text or f"`{prefix}.*`" in text, prefix
     assert "Prowler's BigQuery table check" in text
-    assert "--monitoring-project" in text
 
 
 def test_gke_docs_state_api_only_workload_gap() -> None:
@@ -196,6 +195,28 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
         "1.13": "apikeys_key_exists",
         "1.15": "apikeys_api_restrictions_configured",
         "1.16": "apikeys_key_rotated_in_90_days",
+        "2.5": "logging_log_metric_filter_and_alert_for_project_ownership_changes_enabled",
+        "2.6": "logging_log_metric_filter_and_alert_for_audit_configuration_changes_enabled",
+        "2.7": "logging_log_metric_filter_and_alert_for_custom_role_changes_enabled",
+        "2.8": "logging_log_metric_filter_and_alert_for_vpc_firewall_rule_changes_enabled",
+        "2.9": "logging_log_metric_filter_and_alert_for_vpc_network_route_changes_enabled",
+        "2.10": "logging_log_metric_filter_and_alert_for_vpc_network_changes_enabled",
+        "2.11": "logging_log_metric_filter_and_alert_for_bucket_permission_changes_enabled",
+        "2.12": (
+            "logging_log_metric_filter_and_alert_for_sql_instance_configuration_changes_enabled"
+        ),
+        "3.3": "dns_dnssec_disabled",
+        "3.4": "dns_rsasha1_in_use_to_key_sign_in_dnssec",
+        "3.5": "dns_rsasha1_in_use_to_zone_sign_in_dnssec",
+        "4.1": "compute_instance_default_service_account_in_use",
+        "4.2": "compute_instance_default_service_account_in_use_with_full_api_access",
+        "4.3": "compute_instance_block_project_wide_ssh_keys_disabled",
+        "4.4": "compute_project_os_login_enabled",
+        "4.5": "compute_instance_serial_ports_in_use",
+        "4.6": "compute_instance_ip_forwarding_is_enabled",
+        "4.8": "compute_instance_shielded_vm_enabled",
+        "4.9": "compute_instance_public_ip",
+        "4.11": "compute_instance_confidential_computing_enabled",
         "5.1": "cloudstorage_bucket_public_access",
         "5.2": "cloudstorage_bucket_uniform_bucket_level_access",
         "6.1.2": "cloudsql_instance_mysql_skip_show_database_flag",

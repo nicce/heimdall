@@ -10,7 +10,7 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 
 - Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF, and [HTML](specs/0012-html-reports.md)) and a minimal CLI.
 - Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
-- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `heimdall scan gcp` includes 44 native checks for CIS GCP Foundation v5.0.0 and an organisation policy baseline. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
+- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `heimdall scan gcp` includes 25 native checks for CIS GCP Foundation v5.0.0 and an organisation policy baseline. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
 - GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `heimdall scan gke` includes 22 native read-only cluster and node-pool configuration checks.
 - Prowler engine (spec [0010](specs/0010-prowler-integration.md)): `scan gcp`, `scan gke` and `scan github` run [Prowler](https://github.com/prowler-cloud/prowler) as the default engine, as a read-only subprocess, and normalise its results. The native checks remain available with `--engine native`.
 - GitHub provider (specs [0006](specs/0006-github-security-baseline.md) and [0007](specs/0007-github-actions-workflow-checks.md)): `heimdall scan github` with read-only organisation, repository, branch/ruleset and GitHub Actions workflow assessment using pinned zizmor and actionlint analyzers.
@@ -74,12 +74,15 @@ uv run heimdall scan all --github-org example-org --format json --inline
 ```
 
 Provider-specific options retain their existing meaning: `--cluster`,
-`--kube-context` and `--no-in-cluster` affect GKE; `--allowed-domain` and
-`--monitoring-project` affect GCP; repository exclusions and approval settings
+`--kube-context` and `--no-in-cluster` affect GKE; `--allowed-domain` affects
+GCP; repository exclusions and approval settings
 affect GitHub. Explicit kube contexts must use the standard
 `gke_<project>_<location>_<cluster>` names and belong to the resolved Google scope.
 An option for a provider without scope is an error, not an implicit selection.
 Use single-provider commands if GCP and GKE require different project lists.
+
+The retired `--monitoring-project` option is no longer accepted. Prowler
+handles aggregated logging differently; see [spec 0019](specs/0019-native-check-retirement.md).
 
 `--engine`, `--check`, `--exclude-check`, `--min-severity`, `--policy` and
 `--fail-on` are assessment-wide. `scan all` does **not** mean `--engine all`:
@@ -272,7 +275,6 @@ GCP-specific options:
 | `--output PATH`, `--inline` | Explicit destination, or write the report to stdout |
 | `--fail-on SEVERITY` | Exit 1 if a `FAIL` finding meets the threshold (default `never`) |
 | `--quota-project` | Project billed for API quota |
-| `--monitoring-project` | Central Cloud Monitoring project for log metric alert checks |
 
 A one-line status summary is written to stderr. Exit codes: `0` ok, `1`
 failures at `--fail-on`, `2` usage or setup error.

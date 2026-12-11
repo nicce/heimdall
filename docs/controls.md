@@ -49,22 +49,11 @@ Overlap with native/Prowler checks is not merged (see spec 0014).
 
 Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
 
-**Automated checks: 44**
+**Automated checks: 25**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
 | `gcp.apikeys.application_restrictions` | MEDIUM | CIS GCP v5.0.0 1.14 | API keys are restricted to specific hosts and apps |
-| `gcp.compute.block_project_ssh_keys` | MEDIUM | CIS GCP v5.0.0 4.3 | Instances block project-wide SSH keys |
-| `gcp.compute.confidential_computing` | LOW | CIS GCP v5.0.0 4.11 | Confidential Computing is enabled on N2D instances |
-| `gcp.compute.no_default_sa` | MEDIUM | CIS GCP v5.0.0 4.1 | Instances do not use the default Compute Engine service account |
-| `gcp.compute.no_default_sa_full_access` | HIGH | CIS GCP v5.0.0 4.2 | Instances do not use the default service account with full API access |
-| `gcp.compute.no_ip_forwarding` | MEDIUM | CIS GCP v5.0.0 4.6 | IP forwarding is not enabled on instances |
-| `gcp.compute.no_public_ip` | MEDIUM | CIS GCP v5.0.0 4.9 | Instances do not have public IP addresses |
-| `gcp.compute.os_login_enabled` | MEDIUM | CIS GCP v5.0.0 4.4 | OS Login is enabled for the project |
-| `gcp.compute.serial_port_disabled` | MEDIUM | CIS GCP v5.0.0 4.5 | Interactive serial port access is disabled |
-| `gcp.compute.shielded_vm` | LOW | CIS GCP v5.0.0 4.8 | Instances are launched with Shielded VM enabled |
-| `gcp.dns.dnssec_enabled` | MEDIUM | CIS GCP v5.0.0 3.3 | DNSSEC is enabled for public Cloud DNS zones |
-| `gcp.dns.dnssec_no_rsasha1` | MEDIUM | CIS GCP v5.0.0 3.4; CIS GCP v5.0.0 3.5 | DNSSEC does not use RSASHA1 |
 | `gcp.iam.no_consumer_accounts` | HIGH | CIS GCP v5.0.0 1.2 | Only corporate identities are granted IAM roles |
 | `gcp.iam.no_project_level_sa_impersonation` | HIGH | CIS GCP v5.0.0 1.7 | Service account impersonation roles are not granted at project level |
 | `gcp.iam.no_user_managed_sa_keys` | HIGH | CIS GCP v5.0.0 1.5 | Service accounts have no user-managed keys |
@@ -78,14 +67,6 @@ Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [per
 | `gcp.logging.audit_logs_all_services` | MEDIUM | CIS GCP v5.0.0 2.1 | Data Access audit logs are enabled for all services |
 | `gcp.logging.sink_all_logs` | HIGH | CIS GCP v5.0.0 2.3 | A log sink exports all log entries |
 | `gcp.logging.sink_retention_locked` | MEDIUM | CIS GCP v5.0.0 2.4 | Log sink destinations have locked retention |
-| `gcp.monitoring.alert_audit_config_changes` | MEDIUM | CIS GCP v5.0.0 2.6 | A log metric filter and alert exist for audit configuration changes |
-| `gcp.monitoring.alert_bucket_iam_changes` | LOW | CIS GCP v5.0.0 2.11 | A log metric filter and alert exist for Cloud Storage IAM permission changes |
-| `gcp.monitoring.alert_custom_role_changes` | LOW | CIS GCP v5.0.0 2.7 | A log metric filter and alert exist for custom role changes |
-| `gcp.monitoring.alert_firewall_changes` | LOW | CIS GCP v5.0.0 2.8 | A log metric filter and alert exist for VPC firewall rule changes |
-| `gcp.monitoring.alert_network_changes` | LOW | CIS GCP v5.0.0 2.10 | A log metric filter and alert exist for VPC network changes |
-| `gcp.monitoring.alert_project_ownership_changes` | MEDIUM | CIS GCP v5.0.0 2.5 | A log metric filter and alert exist for project ownership assignments and changes |
-| `gcp.monitoring.alert_route_changes` | LOW | CIS GCP v5.0.0 2.9 | A log metric filter and alert exist for VPC route changes |
-| `gcp.monitoring.alert_sql_config_changes` | LOW | CIS GCP v5.0.0 2.12 | A log metric filter and alert exist for SQL instance configuration changes |
 | `gcp.network.dns_logging` | LOW | CIS GCP v5.0.0 2.13 | Cloud DNS logging is enabled for all VPC networks |
 | `gcp.network.lb_logging_enabled` | LOW | CIS GCP v5.0.0 2.17 | Logging is enabled for HTTP(S) load balancers |
 | `gcp.network.no_default_network` | MEDIUM | CIS GCP v5.0.0 3.1 | The default network does not exist |

@@ -77,6 +77,9 @@ All checks have `provider="gcp"` and `scope="foundation"` (the CIS GCP *Foundati
 
 #### §4 Virtual Machines (GKE nodes excluded, REQ-0004-03)
 
+These native checks were retired in [0019](0019-native-check-retirement.md);
+the table records their original behavior.
+
 | # | Check ID | CIS | Severity | Logic summary |
 |---|----------|-----|----------|---------------|
 | 12 | `gcp.compute.no_default_sa` | 4.1 | MEDIUM | Instances using `{project_number}-compute@developer.gserviceaccount.com` FAIL |

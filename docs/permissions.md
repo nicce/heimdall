@@ -53,15 +53,15 @@ Grant these at the **organisation** for `--org` scans, or at the folder or proje
 | `roles/serviceusage.serviceUsageViewer` | `gcp.logging.asset_inventory_enabled` |
 | `roles/essentialcontacts.viewer` | `gcp.org.essential_contacts` |
 | `roles/orgpolicy.policyViewer` | `gcp.orgpolicy.baseline` |
-| `roles/logging.viewer` | `gcp.logging.sink_*` (sinks and log buckets), `gcp.monitoring.*` (log-based metrics) |
-| `roles/monitoring.viewer` | `gcp.monitoring.*` (alert policies) |
+| `roles/logging.viewer` | `gcp.logging.sink_*` (sinks and log buckets), Prowler log metrics |
+| `roles/monitoring.viewer` | Prowler alert policies |
 | A custom role with `storage.buckets.list`, `storage.buckets.get` and `storage.buckets.getIamPolicy` | Prowler Cloud Storage checks and `gcp.logging.sink_retention_locked` (sink destination buckets) |
 | `roles/compute.networkViewer` | `gcp.network.*` (networks, subnets, firewalls) |
-| `roles/compute.viewer` | `gcp.compute.*`, `gcp.network.lb_logging_enabled`, `gcp.network.ssl_policy_strong`. Includes everything in `roles/compute.networkViewer` |
+| `roles/compute.viewer` | Prowler Compute checks, `gcp.network.lb_logging_enabled`, `gcp.network.ssl_policy_strong`. Includes everything in `roles/compute.networkViewer` |
 | `roles/cloudsql.viewer` | `gcp.sql.*` |
 | `roles/bigquery.metadataViewer` | Prowler BigQuery checks (datasets, tables and their metadata; no table data) |
 | `roles/dataproc.viewer` | Prowler Dataproc checks |
-| `roles/dns.reader` | `gcp.dns.*`, `gcp.network.dns_logging` |
+| `roles/dns.reader` | Prowler DNS checks and `gcp.network.dns_logging` |
 | `roles/container.clusterViewer` | GKE cluster and node-pool configuration (`gke.*`) |
 
 `roles/storage.legacyBucketReader` grants `storage.buckets.get` but is granted per bucket and can't list buckets, so a custom role is the simplest least-privilege option for Cloud Storage.
@@ -153,10 +153,6 @@ never talks to the cluster).
 - **GitHub**: the `GITHUB_TOKEN` / `GH_TOKEN` token is passed to Trivy only as `GITHUB_TOKEN` in its
   environment and needs read access to the repository contents.
 - **Network**: the vulnerability database is downloaded on first use unless `--trivy-offline`.
-
-## Monitoring project
-
-The log metric alert checks (`gcp.monitoring.*`, CIS 2.5–2.12) look for metrics and alert policies in the scanned project first. If you centralise alerting in a scoping project, pass `--monitoring-project PROJECT`. The scanner then also looks there, and needs `roles/logging.viewer` and `roles/monitoring.viewer` on that project.
 
 ## Scan cost
 

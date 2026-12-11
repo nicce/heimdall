@@ -31,31 +31,12 @@ EXPECTED: dict[str, tuple[Severity, tuple[str, ...]]] = {
     "gcp.logging.asset_inventory_enabled": (L, ("2.14",)),
     "gcp.network.no_default_network": (M, ("3.1",)),
     "gcp.network.no_legacy_networks": (M, ("3.2",)),
-    "gcp.dns.dnssec_enabled": (M, ("3.3",)),
-    "gcp.dns.dnssec_no_rsasha1": (M, ("3.4", "3.5")),
     "gcp.network.no_ssh_from_internet": (H, ("3.6",)),
     "gcp.network.no_rdp_from_internet": (H, ("3.7",)),
     "gcp.network.subnet_flow_logs": (M, ("3.10",)),
     # spec 0004
-    "gcp.monitoring.alert_project_ownership_changes": (M, ("2.5",)),
-    "gcp.monitoring.alert_audit_config_changes": (M, ("2.6",)),
-    "gcp.monitoring.alert_custom_role_changes": (L, ("2.7",)),
-    "gcp.monitoring.alert_firewall_changes": (L, ("2.8",)),
-    "gcp.monitoring.alert_route_changes": (L, ("2.9",)),
-    "gcp.monitoring.alert_network_changes": (L, ("2.10",)),
-    "gcp.monitoring.alert_bucket_iam_changes": (L, ("2.11",)),
-    "gcp.monitoring.alert_sql_config_changes": (L, ("2.12",)),
     "gcp.network.lb_logging_enabled": (L, ("2.17",)),
     "gcp.network.ssl_policy_strong": (M, ("3.11",)),
-    "gcp.compute.no_default_sa": (M, ("4.1",)),
-    "gcp.compute.no_default_sa_full_access": (H, ("4.2",)),
-    "gcp.compute.block_project_ssh_keys": (M, ("4.3",)),
-    "gcp.compute.os_login_enabled": (M, ("4.4",)),
-    "gcp.compute.serial_port_disabled": (M, ("4.5",)),
-    "gcp.compute.no_ip_forwarding": (M, ("4.6",)),
-    "gcp.compute.shielded_vm": (L, ("4.8",)),
-    "gcp.compute.no_public_ip": (M, ("4.9",)),
-    "gcp.compute.confidential_computing": (L, ("4.11",)),
     "gcp.sql.deletion_protection": (L, ("6.9",)),
 }
 
@@ -69,7 +50,7 @@ API_METHODS = [
 
 def test_registered_checks_match_spec_table() -> None:
     """REQ-0003-30, REQ-0004-20, REQ-0004-21, REQ-0004-22"""
-    assert len(EXPECTED) == 44
+    assert len(EXPECTED) == 25
     registered = {c.metadata.id: c.metadata for c in GCP_CHECKS}
     assert set(registered) == set(EXPECTED)
     for check_id, (severity, cis_ids) in EXPECTED.items():

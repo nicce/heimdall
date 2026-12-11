@@ -1,6 +1,7 @@
 # 0017 - Multi-provider assessments with shared CLI scope
 
 - **Status**: Implemented - approved and verified on 2026-10-23
+- **Amended**: [0019](0019-native-check-retirement.md) removes `--monitoring-project`. - approved and verified on 2026-10-23
 - **Created**: 2026-10-23
 - **Related**: [0001](0001-core-scaffold.md), [0003](0003-gcp-foundation-checks.md),
   [0005](0005-gke-api-security-baseline.md), [0006](0006-github-security-baseline.md),

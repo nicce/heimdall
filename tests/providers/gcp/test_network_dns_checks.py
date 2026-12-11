@@ -6,7 +6,6 @@ import pytest
 
 from heimdall.core import Status
 from heimdall.providers.gcp.api import Json
-from heimdall.providers.gcp.checks.dns import DnssecEnabled, DnssecNoRsaSha1
 from heimdall.providers.gcp.checks.network import (
     DnsLogging,
     LbLoggingEnabled,
@@ -179,57 +178,6 @@ def test_subnet_flow_logs() -> None:
         "list_subnetworks", "p1", value=[_subnet("proxy", purpose="REGIONAL_MANAGED_PROXY")]
     )
     assert statuses(run_check(SubnetFlowLogs, make_env(proxy_only))) == [Status.PASS]
-
-
-def _zones(*zones: Json) -> FakeGcpApi:
-    return api_with_projects("p1").set("list_managed_zones", "p1", value=list(zones))
-
-
-def _zone(name: str, state: str = "on", algorithm: str = "rsasha256", **extra: object) -> Json:
-    return {
-        "name": name,
-        "visibility": "public",
-        "dnssecConfig": {
-            "state": state,
-            "defaultKeySpecs": [
-                {"keyType": "keySigning", "algorithm": algorithm},
-                {"keyType": "zoneSigning", "algorithm": "ecdsap256sha256"},
-            ],
-        },
-        **extra,
-    }
-
-
-def test_dnssec_enabled() -> None:
-    """REQ-0003-30"""
-    api = _zones(
-        _zone("on"), _zone("off", state="off"), _zone("private", state="off", visibility="private")
-    )
-    findings = {f.resource: f.status for f in run_check(DnssecEnabled, make_env(api))}
-    assert findings == {
-        "projects/p1/managedZones/on": Status.PASS,
-        "projects/p1/managedZones/off": Status.FAIL,
-    }
-    assert statuses(run_check(DnssecEnabled, make_env(_zones()))) == [Status.PASS]
-
-
-def test_dnssec_no_rsasha1() -> None:
-    """REQ-0003-30"""
-    api = _zones(
-        _zone("weak", algorithm="RSASHA1"),
-        _zone("strong"),
-        _zone("off", state="off", algorithm="rsasha1"),
-    )
-    findings = run_check(DnssecNoRsaSha1, make_env(api))
-    assert {f.resource: f.status for f in findings} == {
-        "projects/p1/managedZones/weak": Status.FAIL,
-        "projects/p1/managedZones/strong": Status.PASS,
-    }
-    weak = next(f for f in findings if f.status is Status.FAIL)
-    assert weak.evidence["key_types"] == ["keySigning"]
-    assert statuses(run_check(DnssecNoRsaSha1, make_env(_zones(_zone("off", state="off"))))) == [
-        Status.PASS
-    ]
 
 
 COMPUTE = "https://www.googleapis.com/compute/v1/projects/p1"

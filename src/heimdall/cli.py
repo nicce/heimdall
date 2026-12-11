@@ -101,11 +101,6 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         help="Domain allowed for IAM members (repeatable)",
     )
-    gcp.add_argument(
-        "--monitoring-project",
-        metavar="PROJECT",
-        help="Central project holding log-based metrics and alert policies (CIS 2.5-2.12)",
-    )
     _add_engine_arguments(gcp)
     _add_output_arguments(gcp)
     gcp.add_argument("--quota-project", help="Project billed for API quota")
@@ -210,7 +205,6 @@ def _add_all_parser(parser: argparse.ArgumentParser) -> None:
     scope.add_argument("--quota-project", help="Google API quota project")
     gcp = parser.add_argument_group("GCP checks")
     gcp.add_argument("--allowed-domain", action="append", default=[])
-    gcp.add_argument("--monitoring-project")
     gke = parser.add_argument_group("GKE checks")
     gke.add_argument("--cluster", action="append", default=[], metavar="NAME|LOCATION/NAME")
     gke.add_argument("--kube-context", action="append", default=[], metavar="CONTEXT")
@@ -370,7 +364,6 @@ def _scan_gcp(
         projects=args.project,
         exclude_projects=args.exclude_project,
         allowed_domains=args.allowed_domain,
-        monitoring_project=args.monitoring_project,
     )
     targets = {
         "org": args.org,
@@ -378,7 +371,6 @@ def _scan_gcp(
         "projects": args.project,
         "exclude_projects": args.exclude_project,
         "allowed_domains": args.allowed_domain,
-        "monitoring_project": args.monitoring_project,
         "min_severity": Severity(args.min_severity),
     }
     clients = {"gcp": env, "prowler": _prowler_engine(args)}

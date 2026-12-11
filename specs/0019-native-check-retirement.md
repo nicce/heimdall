@@ -186,6 +186,54 @@ requires IAM policy access even for the uniform-access check, and an error
 or missing field can prevent findings for subsequent buckets in the project.
 The native checks reported per-resource errors and a PASS for empty projects.
 
+### Compute and DNSSEC batch
+
+The following counterparts are Prowler 5.44.0 GCP checks:
+
+| Native ID | Prowler check ID |
+|---|---|
+| `gcp.compute.no_default_sa` | `compute_instance_default_service_account_in_use` |
+| `gcp.compute.no_default_sa_full_access` | `compute_instance_default_service_account_in_use_with_full_api_access` |
+| `gcp.compute.block_project_ssh_keys` | `compute_instance_block_project_wide_ssh_keys_disabled` |
+| `gcp.compute.os_login_enabled` | `compute_project_os_login_enabled` |
+| `gcp.compute.serial_port_disabled` | `compute_instance_serial_ports_in_use` |
+| `gcp.compute.no_ip_forwarding` | `compute_instance_ip_forwarding_is_enabled` |
+| `gcp.compute.shielded_vm` | `compute_instance_shielded_vm_enabled` |
+| `gcp.compute.no_public_ip` | `compute_instance_public_ip` |
+| `gcp.compute.confidential_computing` | `compute_instance_confidential_computing_enabled` |
+| `gcp.dns.dnssec_enabled` | `dns_dnssec_disabled` |
+| `gcp.dns.dnssec_no_rsasha1` | `dns_rsasha1_in_use_to_key_sign_in_dnssec`, `dns_rsasha1_in_use_to_zone_sign_in_dnssec` |
+
+Prowler's OS Login check does not evaluate instance overrides, and its serial
+port check ignores inherited project metadata. Its public-IP collector requires
+`natIP`, whereas the native check treated any access configuration as public.
+Prowler checks confidential computing on all instances rather than only N2D;
+its GKE exclusions are inconsistent and use an instance-name prefix instead
+of the node label. It checks all DNS zones, including private zones and zones
+without DNSSEC, and compares algorithms case-sensitively. Collector errors may
+omit results; empty projects do not get native-style PASS findings.
+
+### Log metric alerts batch
+
+The following counterparts are Prowler 5.44.0 GCP checks:
+
+| Native ID | Prowler check ID |
+|---|---|
+| `gcp.monitoring.alert_project_ownership_changes` | `logging_log_metric_filter_and_alert_for_project_ownership_changes_enabled` |
+| `gcp.monitoring.alert_audit_config_changes` | `logging_log_metric_filter_and_alert_for_audit_configuration_changes_enabled` |
+| `gcp.monitoring.alert_custom_role_changes` | `logging_log_metric_filter_and_alert_for_custom_role_changes_enabled` |
+| `gcp.monitoring.alert_firewall_changes` | `logging_log_metric_filter_and_alert_for_vpc_firewall_rule_changes_enabled` |
+| `gcp.monitoring.alert_route_changes` | `logging_log_metric_filter_and_alert_for_vpc_network_route_changes_enabled` |
+| `gcp.monitoring.alert_network_changes` | `logging_log_metric_filter_and_alert_for_vpc_network_changes_enabled` |
+| `gcp.monitoring.alert_bucket_iam_changes` | `logging_log_metric_filter_and_alert_for_bucket_permission_changes_enabled` |
+| `gcp.monitoring.alert_sql_config_changes` | `logging_log_metric_filter_and_alert_for_sql_instance_configuration_changes_enabled` |
+
+Prowler matches exact filter strings and implements its own aggregated-sink
+handling; unlike native checks it does not support a separately supplied central
+monitoring project, disabled checks, all native alert condition types or
+notification-channel warnings. The now-inapplicable `--monitoring-project`
+option is removed from both scan commands and rejected if supplied.
+
 ### Remaining checks
 
 The remaining native checks have not yet been individually assessed for

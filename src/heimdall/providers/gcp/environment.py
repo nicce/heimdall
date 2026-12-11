@@ -45,7 +45,6 @@ class GcpEnvironment:
         projects: Iterable[str] = (),
         exclude_projects: Iterable[str] = (),
         allowed_domains: Iterable[str] = (),
-        monitoring_project: str | None = None,
         clock: Callable[[], datetime] | None = None,
         resolved_scope: GcpScope | None = None,
     ) -> None:
@@ -55,7 +54,6 @@ class GcpEnvironment:
         self.project_targets = tuple(projects)
         self.exclude_projects = tuple(exclude_projects)
         self.allowed_domains = tuple(d.lower() for d in allowed_domains)
-        self.monitoring_project = monitoring_project or None
         self._clock = clock or (lambda: datetime.now(UTC))
         self._projects = list(resolved_scope.projects) if resolved_scope is not None else None
         self._folders = list(resolved_scope.folders) if resolved_scope is not None else []
