@@ -121,7 +121,10 @@ Every change follows this loop. A change is **not done** until all steps pass.
    - Never commit with failing tests, lint, format, or type errors.
    - Do not "fix" failures by deleting/skipping tests, adding blanket `# noqa` / `# type: ignore`, or loosening tool config. Targeted suppressions require an inline justification comment.
    - If a check cannot be run (e.g. tooling not yet scaffolded), state that explicitly in the commit body and your summary.
-5. **Commit** – each completed change ends with a git commit following [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+5. **Commit and submit** – work on a non-`main` branch; every change MUST be
+   submitted in a pull request, and agents MUST NOT commit directly to `main`.
+   Each completed change ends with a git commit following
+   [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ### Spec-driven development
 

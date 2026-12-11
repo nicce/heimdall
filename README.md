@@ -549,6 +549,10 @@ uv run mypy
 uv run pytest
 ```
 
+For pull requests, the quality job also waits for the CodeQL results check and
+the default-setup Actions and Python analyses on the PR head commit. Pushes to
+`main` run the quality gate without waiting for PR-only CodeQL checks.
+
 ### Dependabot auto-merge
 
 The [auto-merge workflow](.github/workflows/dependabot-auto-merge.yml) requests

@@ -42,6 +42,16 @@ def test_quality_workflow_runs_locked_full_gate() -> None:
     assert "cache-dependency-glob: uv.lock" in text
 
 
+def test_codeql_gate_runs_only_for_pull_requests() -> None:
+    """REQ-0008-09: PRs wait for CodeQL; pushes to main do not."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "checks: read" in text
+    assert "if: github.event_name == 'pull_request'" in text
+    assert "run: uv run python scripts/codeql_gate.py" in text
+    assert "GH_TOKEN: ${{ github.token }}" in text
+    assert "PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}" in text
+
+
 def test_dependabot_auto_merge_is_scoped_and_least_privilege() -> None:
     """REQ-0008-06, REQ-0008-08: only trusted patch/minor PRs may opt in."""
     text = AUTO_MERGE.read_text(encoding="utf-8")
