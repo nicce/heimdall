@@ -151,14 +151,21 @@ def wait_for_checks(
     poll_interval_seconds: int = POLL_INTERVAL_SECONDS,
 ) -> None:
     deadline = time.monotonic() + timeout_seconds
+    pending = [label for _, label in EXPECTED_CHECKS.values()]
     while True:
-        pending = pending_checks(fetch_check_runs(repository, head_sha), head_sha)
-        if not pending:
-            return
-
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise GateError(f"Timed out waiting for: {', '.join(pending)}")
+
+        pending = pending_checks(fetch_check_runs(repository, head_sha), head_sha)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            if pending:
+                raise GateError(f"Timed out waiting for: {', '.join(pending)}")
+            raise GateError("Timed out waiting for CodeQL checks: results arrived after deadline")
+        if not pending:
+            return
+
         time.sleep(min(poll_interval_seconds, remaining))
 
 

@@ -59,10 +59,11 @@ names. Roadmap step 7 closes these project-quality and CLI usability gaps.
   (`actions` and `python`) for the PR head commit. A failed CodeQL results
   check (by default, new High/Critical security alerts or error-level
   non-security alerts), failed analysis, API error, malformed response, or
-  missing/pending results after ten minutes MUST fail the job. Only completed,
-  successful checks from the expected GitHub applications count. Existing
-  alerts outside the PR diff MUST NOT independently fail this gate. Pushes
-  to `main` MUST NOT wait for PR checks.
+  missing/pending results after ten minutes MUST fail the job. Successful
+  results MUST be observed before the ten-minute deadline, and no new poll
+  may start at or after it. Only completed, successful checks from the expected
+  GitHub applications count. Existing alerts outside the PR diff MUST NOT
+  independently fail this gate. Pushes to `main` MUST NOT wait for PR checks.
 
 ### Dependabot auto-merge
 

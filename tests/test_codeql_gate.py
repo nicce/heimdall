@@ -206,6 +206,57 @@ def test_codeql_gate_fails_on_api_error(tmp_path: Path) -> None:
     assert "Resource not accessible" in result.stderr
 
 
+@pytest.mark.parametrize(("duration", "succeeds"), [(29.9, True), (30.0, False), (31.0, False)])
+def test_codeql_gate_rejects_success_at_or_after_deadline(
+    monkeypatch: pytest.MonkeyPatch, duration: float, *, succeeds: bool
+) -> None:
+    """REQ-0008-09: successful results must arrive before the deadline."""
+    now = [0.0]
+    response = pages(
+        check_run("CodeQL", "github-advanced-security"),
+        check_run("Analyze (actions)", "github-actions"),
+        check_run("Analyze (python)", "github-actions"),
+    )
+
+    def fetch(_repository: str, _sha: str) -> object:
+        now[0] += duration
+        return response
+
+    monkeypatch.setattr(codeql_gate, "fetch_check_runs", fetch)
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+
+    if succeeds:
+        codeql_gate.wait_for_checks("acme/heimdall", HEAD_SHA, timeout_seconds=30)
+    else:
+        with pytest.raises(codeql_gate.GateError, match="Timed out waiting for CodeQL checks"):
+            codeql_gate.wait_for_checks("acme/heimdall", HEAD_SHA, timeout_seconds=30)
+
+
+def test_codeql_gate_does_not_poll_again_at_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """REQ-0008-09: a final sleep cannot trigger a poll after timeout."""
+    now = [0.0]
+    fetches = 0
+
+    def fetch(_repository: str, _sha: str) -> object:
+        nonlocal fetches
+        fetches += 1
+        return pages()
+
+    def sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    monkeypatch.setattr(codeql_gate, "fetch_check_runs", fetch)
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(time, "sleep", sleep)
+
+    with pytest.raises(codeql_gate.GateError, match="Timed out waiting for"):
+        codeql_gate.wait_for_checks(
+            "acme/heimdall", HEAD_SHA, timeout_seconds=30, poll_interval_seconds=30
+        )
+
+    assert fetches == 1
+
+
 @pytest.mark.parametrize("invalid", ["app", "sha", "pending"])
 def test_codeql_gate_times_out_on_wrong_commit_app_or_pending_run(
     monkeypatch: pytest.MonkeyPatch,
