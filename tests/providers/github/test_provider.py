@@ -118,9 +118,24 @@ def test_github_registry_has_spec_0006_checks() -> None:
         check.metadata.id
         for check in default_registry.select(providers=["github"], engines=["native", "analyzers"])
     }
-    assert len(ids) == 32
-    assert "github.org.two_factor_required" in ids
+    assert len(ids) == 27
+    assert "github.org.team_creation_restricted" in ids
     assert "github.repo.default_branch_protected" in ids
+
+
+def test_retired_github_checks_are_not_registered() -> None:
+    """REQ-0019-02/03/06: retirement preserves unrelated checks and Prowler."""
+    ids = {check.metadata.id for check in default_registry.select()}
+    assert not ids.intersection(
+        {
+            "github.org.two_factor_required",
+            "github.org.base_permission_restricted",
+            "github.org.actions_default_token_read_only",
+            "github.org.actions_cannot_approve_prs",
+            "github.repo.actions_default_token_read_only",
+        }
+    )
+    assert {"github.org.team_creation_restricted", "prowler.github.scan"} <= ids
 
 
 def test_environment_filters_archived_and_forks() -> None:
@@ -174,13 +189,13 @@ def test_cli_uses_token_environment_and_inline_report(
             "--org",
             "acme",
             "--check",
-            "github.org.two_factor_required",
+            "github.org.team_creation_restricted",
             "--inline",
         ],
         github_api_factory=lambda token: api,
     )
     assert code == 0
-    assert "github.org.two_factor_required" in capsys.readouterr().out
+    assert "github.org.team_creation_restricted" in capsys.readouterr().out
 
 
 def test_cli_requires_github_token(

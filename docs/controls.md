@@ -175,21 +175,19 @@ optionally passed to locally installed `zizmor` and `actionlint` analyzers;
 their findings are reported separately below. zizmor findings carry zizmor's
 own severity (the table shows the default for unknown values) and are `WARN`
 when zizmor's confidence is low.
+Five settings previously checked natively now rely on Prowler; their mappings
+and known coverage differences are documented in
+[spec 0019](../specs/0019-native-check-retirement.md).
 
-**Automated checks: 32**
+**Automated checks: 27**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
 | `github.org.actions_allowed_actions_restricted` | HIGH | CIS SSC v1.0 3.2.1; GitHub Actions hardening security | Organisation Actions policy is restricted |
-| `github.org.actions_cannot_approve_prs` | HIGH | CIS SSC v1.0 1.1.3; GitHub Actions hardening security | Actions cannot approve pull requests |
-| `github.org.actions_default_token_read_only` | HIGH | CIS SSC v1.0 2.3.5; OpenSSF Scorecard v5 Token-Permissions | Organisation default Actions token is read-only |
 | `github.org.actions_sha_pinning_required` | MEDIUM | CIS SSC v1.0 2.4.2; CIS SSC v1.0 3.1.7 | Organisation requires Actions to be pinned by SHA |
-| `github.org.base_permission_restricted` | HIGH | CIS SSC v1.0 1.3.8 | Organisation base repository permission is restricted |
 | `github.org.owner_count` | MEDIUM | CIS SSC v1.0 1.3.3 | Organisation owner count is reviewed |
 | `github.org.repo_creation_restricted` | LOW | CIS SSC v1.0 1.2.2 | Members cannot create public repositories |
 | `github.org.team_creation_restricted` | LOW | CIS SSC v1.0 1.3.2 | Members cannot create teams |
-| `github.org.two_factor_required` | CRITICAL | CIS SSC v1.0 1.3.5 | Organisation requires two-factor authentication |
-| `github.repo.actions_default_token_read_only` | HIGH | CIS SSC v1.0 2.3.5; OpenSSF Scorecard v5 Token-Permissions | Repository default Actions token is read-only |
 | `github.repo.branch_admins_not_exempt` | HIGH | CIS SSC v1.0 1.1.14 | Administrators cannot bypass branch protection |
 | `github.repo.branch_deletion_denied` | MEDIUM | CIS SSC v1.0 1.1.17 | Branch deletion is denied |
 | `github.repo.branch_up_to_date_required` | LOW | CIS SSC v1.0 1.1.10 | Branches must be up to date before merging |

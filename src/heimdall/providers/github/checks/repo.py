@@ -129,60 +129,6 @@ _content_check(
 )
 
 
-def _settings(  # noqa: PLR0913 - check metadata is intentionally explicit
-    name: str,
-    *,
-    check_id: str,
-    title: str,
-    severity: Severity,
-    references: tuple[Any, ...],
-    remediation: str,
-    predicate: Any,
-    message: str,
-) -> type[GithubCheck]:
-    def run(self: GithubCheck, context: ScanContext) -> Iterator[Finding]:
-        def evaluate(env: Any, repo: Any) -> Finding:
-            data = (
-                env.api.get_actions_workflow_permissions(repo.owner, repo.name)
-                if name == "workflow"
-                else env.api.get_repo(repo.owner, repo.name)
-            )
-            value = data.get(name if name != "workflow" else "default_workflow_permissions")
-            if value is None:
-                return self.skipped(repo.resource, f"Required API field {name!r} is unavailable")
-            evidence = {name: value}
-            return (
-                self.passed(repo.resource, message, evidence)
-                if predicate(value)
-                else self.failed(repo.resource, message, evidence)
-            )
-
-        yield from self.per_repo(context, evaluate)
-
-    return field_check(
-        check_id=check_id,
-        title=title,
-        description=title,
-        scope="repo",
-        severity=severity,
-        references=references,
-        remediation=remediation,
-        runner=run,
-    )
-
-
-_settings(
-    "workflow",
-    check_id="github.repo.actions_default_token_read_only",
-    title="Repository default Actions token is read-only",
-    severity=Severity.HIGH,
-    references=(*cis("2.3.5"), *scorecard("Token-Permissions")),
-    remediation="Set the default GITHUB_TOKEN permission to read.",
-    predicate=lambda value: value == "read",
-    message="Default Actions token permissions are read-only",
-)
-
-
 def _security(  # noqa: PLR0913 - check metadata is intentionally explicit
     name: str,
     *,
