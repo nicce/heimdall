@@ -159,6 +159,33 @@ read replicas, and its SSL and public-IP interpretations differ. Prowler's CIS
 5.0 catalog maps control 6.7 to its authorized-networks check rather than its
 public-IP check, so the latter does not carry the expected 6.7 reference.
 
+### BigQuery and Dataproc batch
+
+| Native ID | Prowler 5.44.0 GCP check ID |
+|---|---|
+| `gcp.bigquery.no_public_datasets` | `bigquery_dataset_public_access` |
+| `gcp.bigquery.table_cmek` | `bigquery_table_cmk_encryption` |
+| `gcp.bigquery.dataset_default_cmek` | `bigquery_dataset_cmk_encryption` |
+| `gcp.dataproc.cmek` | `dataproc_encrypted_with_cmks_disabled` |
+
+Prowler's BigQuery collector searches stringified access entries and treats any
+encryption configuration as CMEK; it does not exclude views and external
+tables. Collection errors can result in missing findings rather than the
+native per-resource errors. Unlike the native table check, individual Prowler
+rules cannot be selected or excluded using Heimdall's check selector.
+
+### Cloud Storage batch
+
+| Native ID | Prowler 5.44.0 GCP check ID |
+|---|---|
+| `gcp.storage.no_public_buckets` | `cloudstorage_bucket_public_access` |
+| `gcp.storage.uniform_bucket_level_access` | `cloudstorage_bucket_uniform_bucket_level_access` |
+
+Prowler searches stringified IAM bindings for public members. Its collector
+requires IAM policy access even for the uniform-access check, and an error
+or missing field can prevent findings for subsequent buckets in the project.
+The native checks reported per-resource errors and a PASS for empty projects.
+
 ### Remaining checks
 
 The remaining native checks have not yet been individually assessed for

@@ -55,12 +55,12 @@ Grant these at the **organisation** for `--org` scans, or at the folder or proje
 | `roles/orgpolicy.policyViewer` | `gcp.orgpolicy.baseline` |
 | `roles/logging.viewer` | `gcp.logging.sink_*` (sinks and log buckets), `gcp.monitoring.*` (log-based metrics) |
 | `roles/monitoring.viewer` | `gcp.monitoring.*` (alert policies) |
-| A custom role with `storage.buckets.list`, `storage.buckets.get` and `storage.buckets.getIamPolicy` | `gcp.storage.*`, `gcp.logging.sink_retention_locked` (sink destination buckets) |
+| A custom role with `storage.buckets.list`, `storage.buckets.get` and `storage.buckets.getIamPolicy` | Prowler Cloud Storage checks and `gcp.logging.sink_retention_locked` (sink destination buckets) |
 | `roles/compute.networkViewer` | `gcp.network.*` (networks, subnets, firewalls) |
-| `roles/compute.viewer` | `gcp.compute.*`, `gcp.network.lb_logging_enabled`, `gcp.network.ssl_policy_strong`, region list for `gcp.dataproc.cmek`. Includes everything in `roles/compute.networkViewer` |
+| `roles/compute.viewer` | `gcp.compute.*`, `gcp.network.lb_logging_enabled`, `gcp.network.ssl_policy_strong`. Includes everything in `roles/compute.networkViewer` |
 | `roles/cloudsql.viewer` | `gcp.sql.*` |
-| `roles/bigquery.metadataViewer` | `gcp.bigquery.*` (datasets, tables and their metadata; no table data) |
-| `roles/dataproc.viewer` | `gcp.dataproc.*` |
+| `roles/bigquery.metadataViewer` | Prowler BigQuery checks (datasets, tables and their metadata; no table data) |
+| `roles/dataproc.viewer` | Prowler Dataproc checks |
 | `roles/dns.reader` | `gcp.dns.*`, `gcp.network.dns_logging` |
 | `roles/container.clusterViewer` | GKE cluster and node-pool configuration (`gke.*`) |
 
@@ -94,7 +94,7 @@ APIs are enabled on the **quota project** (or the project the credentials belong
 | Kubernetes Engine | `container.googleapis.com` |
 | Container Scanning | `containerscanning.googleapis.com` |
 
-Per-project resource APIs (Compute, DNS, KMS, API Keys, Cloud SQL Admin, BigQuery, Dataproc, Monitoring) must also be enabled in each **scanned** project for that project's resources to exist. When an API is disabled in a scanned project, the affected checks report `SKIPPED` for that project with the reason "API disabled".
+Per-project resource APIs (Compute, DNS, KMS, API Keys, Cloud SQL Admin, BigQuery, Dataproc, Monitoring) must also be enabled in each **scanned** project for that project's resources to exist. Native checks report `SKIPPED` when an API is disabled; Prowler may instead omit results.
 
 ## GKE scan permissions and scope
 
@@ -160,4 +160,4 @@ The log metric alert checks (`gcp.monitoring.*`, CIS 2.5–2.12) look for metric
 
 ## Scan cost
 
-Most checks make a few list calls per project. `gcp.bigquery.table_cmek` (CIS 7.2) makes one `tables.get` call per table, because the table list doesn't include encryption settings. For projects with many tables this is slow and uses BigQuery API quota. Skip it with `--exclude-check gcp.bigquery.table_cmek`; `gcp.bigquery.dataset_default_cmek` (7.3) still covers dataset defaults.
+Prowler's BigQuery table check fetches each table's metadata, which can be slow and use API quota in large projects. Individual Prowler rules cannot be excluded through Heimdall's check selector.

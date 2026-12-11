@@ -49,14 +49,11 @@ Overlap with native/Prowler checks is not merged (see spec 0014).
 
 Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
 
-**Automated checks: 50**
+**Automated checks: 44**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
 | `gcp.apikeys.application_restrictions` | MEDIUM | CIS GCP v5.0.0 1.14 | API keys are restricted to specific hosts and apps |
-| `gcp.bigquery.dataset_default_cmek` | LOW | CIS GCP v5.0.0 7.3 | BigQuery datasets have a default customer-managed key |
-| `gcp.bigquery.no_public_datasets` | HIGH | CIS GCP v5.0.0 7.1 | BigQuery datasets are not publicly accessible |
-| `gcp.bigquery.table_cmek` | LOW | CIS GCP v5.0.0 7.2 | BigQuery tables are encrypted with customer-managed keys |
 | `gcp.compute.block_project_ssh_keys` | MEDIUM | CIS GCP v5.0.0 4.3 | Instances block project-wide SSH keys |
 | `gcp.compute.confidential_computing` | LOW | CIS GCP v5.0.0 4.11 | Confidential Computing is enabled on N2D instances |
 | `gcp.compute.no_default_sa` | MEDIUM | CIS GCP v5.0.0 4.1 | Instances do not use the default Compute Engine service account |
@@ -66,7 +63,6 @@ Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [per
 | `gcp.compute.os_login_enabled` | MEDIUM | CIS GCP v5.0.0 4.4 | OS Login is enabled for the project |
 | `gcp.compute.serial_port_disabled` | MEDIUM | CIS GCP v5.0.0 4.5 | Interactive serial port access is disabled |
 | `gcp.compute.shielded_vm` | LOW | CIS GCP v5.0.0 4.8 | Instances are launched with Shielded VM enabled |
-| `gcp.dataproc.cmek` | LOW | CIS GCP v5.0.0 8.1 | Dataproc clusters are encrypted with customer-managed keys |
 | `gcp.dns.dnssec_enabled` | MEDIUM | CIS GCP v5.0.0 3.3 | DNSSEC is enabled for public Cloud DNS zones |
 | `gcp.dns.dnssec_no_rsasha1` | MEDIUM | CIS GCP v5.0.0 3.4; CIS GCP v5.0.0 3.5 | DNSSEC does not use RSASHA1 |
 | `gcp.iam.no_consumer_accounts` | HIGH | CIS GCP v5.0.0 1.2 | Only corporate identities are granted IAM roles |
@@ -101,8 +97,6 @@ Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [per
 | `gcp.org.essential_contacts` | MEDIUM | CIS GCP v5.0.0 1.17 | Essential contacts are configured for the organisation |
 | `gcp.orgpolicy.baseline` | MEDIUM | Google Cloud security foundations blueprint Organization policy constraints | Baseline organisation policy constraints are enforced |
 | `gcp.sql.deletion_protection` | LOW | CIS GCP v5.0.0 6.9 | Cloud SQL instances have deletion protection enabled |
-| `gcp.storage.no_public_buckets` | HIGH | CIS GCP v5.0.0 5.1 | Cloud Storage buckets are not publicly accessible |
-| `gcp.storage.uniform_bucket_level_access` | MEDIUM | CIS GCP v5.0.0 5.2 | Cloud Storage buckets have uniform bucket-level access enabled |
 
 ## Google Kubernetes Engine (`provider = gke`)
 

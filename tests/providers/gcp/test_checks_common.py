@@ -56,13 +56,7 @@ EXPECTED: dict[str, tuple[Severity, tuple[str, ...]]] = {
     "gcp.compute.shielded_vm": (L, ("4.8",)),
     "gcp.compute.no_public_ip": (M, ("4.9",)),
     "gcp.compute.confidential_computing": (L, ("4.11",)),
-    "gcp.storage.no_public_buckets": (H, ("5.1",)),
-    "gcp.storage.uniform_bucket_level_access": (M, ("5.2",)),
     "gcp.sql.deletion_protection": (L, ("6.9",)),
-    "gcp.bigquery.no_public_datasets": (H, ("7.1",)),
-    "gcp.bigquery.table_cmek": (L, ("7.2",)),
-    "gcp.bigquery.dataset_default_cmek": (L, ("7.3",)),
-    "gcp.dataproc.cmek": (L, ("8.1",)),
 }
 
 GCP_CHECKS = default_registry.select(providers=["gcp"], engines=["native"])
@@ -75,7 +69,7 @@ API_METHODS = [
 
 def test_registered_checks_match_spec_table() -> None:
     """REQ-0003-30, REQ-0004-20, REQ-0004-21, REQ-0004-22"""
-    assert len(EXPECTED) == 50
+    assert len(EXPECTED) == 44
     registered = {c.metadata.id: c.metadata for c in GCP_CHECKS}
     assert set(registered) == set(EXPECTED)
     for check_id, (severity, cis_ids) in EXPECTED.items():

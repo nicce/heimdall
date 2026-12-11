@@ -97,7 +97,7 @@ def test_permissions_doc_covers_roles_and_apis() -> None:
         for c in default_registry.select(providers=["gcp"], engines=["native", "analyzers"])
     }:
         assert f"`{prefix}." in text or f"`{prefix}.*`" in text, prefix
-    assert "--exclude-check gcp.bigquery.table_cmek" in text
+    assert "Prowler's BigQuery table check" in text
     assert "--monitoring-project" in text
 
 
@@ -196,6 +196,8 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
         "1.13": "apikeys_key_exists",
         "1.15": "apikeys_api_restrictions_configured",
         "1.16": "apikeys_key_rotated_in_90_days",
+        "5.1": "cloudstorage_bucket_public_access",
+        "5.2": "cloudstorage_bucket_uniform_bucket_level_access",
         "6.1.2": "cloudsql_instance_mysql_skip_show_database_flag",
         "6.1.3": "cloudsql_instance_mysql_local_infile_flag",
         "6.2.1": "cloudsql_instance_postgres_log_error_verbosity_flag",
@@ -216,6 +218,10 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
         "6.4": "cloudsql_instance_ssl_connections",
         "6.5": "cloudsql_instance_public_access",
         "6.8": "cloudsql_instance_automated_backups",
+        "7.1": "bigquery_dataset_public_access",
+        "7.2": "bigquery_table_cmk_encryption",
+        "7.3": "bigquery_dataset_cmk_encryption",
+        "8.1": "dataproc_encrypted_with_cmks_disabled",
     }
     catalog = json.loads(
         distribution("prowler").locate_file("prowler/compliance/gcp/cis_5.0_gcp.json").read_text()

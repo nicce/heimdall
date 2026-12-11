@@ -93,6 +93,9 @@ Metadata values are compared case-insensitively. Each instance check yields a pe
 
 #### §5 Storage
 
+These native checks were retired in [0019](0019-native-check-retirement.md);
+the table records their original behavior.
+
 | # | Check ID | CIS | Severity | Logic summary |
 |---|----------|-----|----------|---------------|
 | 21 | `gcp.storage.no_public_buckets` | 5.1 | HIGH | Buckets whose IAM policy grants any role to `allUsers` or `allAuthenticatedUsers` FAIL |
@@ -131,6 +134,9 @@ Database flag checks (REQ-0004-22) apply only to instances of the matching engin
 | 44 | `gcp.sql.deletion_protection` | 6.9 | LOW | Instances without `settings.deletionProtectionEnabled` FAIL. Manual in CIS, but the field is in the API |
 
 #### §7 BigQuery and §8 Dataproc
+
+These native checks were retired in [0019](0019-native-check-retirement.md);
+the table records their original behavior.
 
 | # | Check ID | CIS | Severity | Logic summary |
 |---|----------|-----|----------|---------------|
