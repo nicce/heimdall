@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from importlib.metadata import distribution
+import tomllib
 from pathlib import Path
 
 import heimdall.providers.gcp.checks  # registers GCP checks
@@ -13,6 +13,7 @@ import heimdall.providers.gke.checks  # noqa: F401 - registers GKE checks
 from heimdall.core import default_registry
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
+PROWLER_METADATA = Path(__file__).with_name("prowler-5.44.0-gcp-metadata.json")
 ROW = re.compile(r"^\| `(?P<id>[a-z0-9_.]+)` \| (?P<severity>[A-Z]+) \| (?P<refs>[^|]+) \|")
 
 
@@ -261,10 +262,13 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
         "7.3": "bigquery_dataset_cmk_encryption",
         "8.1": "dataproc_encrypted_with_cmks_disabled",
     }
-    catalog = json.loads(
-        distribution("prowler").locate_file("prowler/compliance/gcp/cis_5.0_gcp.json").read_text()
-    )
-    requirements = {item["Id"]: item["Checks"] for item in catalog["Requirements"]}
+    metadata = json.loads(PROWLER_METADATA.read_text(encoding="utf-8"))
+    project = tomllib.loads((DOCS.parent / "pyproject.toml").read_text(encoding="utf-8"))
+    dependencies = [
+        dependency.split(";")[0].strip() for dependency in project["project"]["dependencies"]
+    ]
+    assert f"prowler=={metadata['version']}" in dependencies
+    requirements = metadata["requirements"]
     for control, check in prowler_checks.items():
         assert check in requirements[control]
     for service, control, check in (
@@ -273,41 +277,27 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
         ("compute", "2.13", "compute_network_dns_logging_enabled"),
     ):
         assert check not in requirements[control]
-        metadata = json.loads(
-            distribution("prowler")
-            .locate_file(f"prowler/providers/gcp/services/{service}/{check}/{check}.metadata.json")
-            .read_text()
-        )
-        assert metadata["CheckID"] == check
+        assert metadata["check_ids"][f"{service}/{check}"] == check
     assert "cloudsql_instance_public_ip" not in requirements["6.7"]
-    public_ip_metadata = json.loads(
-        distribution("prowler")
-        .locate_file(
-            "prowler/providers/gcp/services/cloudsql/cloudsql_instance_public_ip/"
-            "cloudsql_instance_public_ip.metadata.json"
-        )
-        .read_text()
+    assert (
+        metadata["check_ids"]["cloudsql/cloudsql_instance_public_ip"]
+        == "cloudsql_instance_public_ip"
     )
-    assert public_ip_metadata["CheckID"] == "cloudsql_instance_public_ip"
     expected = _cis_v5_ids()
     assert len(expected) == 93
     assert not set(manual) - expected, "manual table lists unknown CIS ids"
     assert expected - automated - set(manual) - set(prowler_checks) == {"1.9", "2.3", "2.13", "6.7"}
 
 
-def test_gke_replacements_are_available_in_prowler_gcp() -> None:
-    """REQ-0019-03/06: the replacements run via the GCP provider."""
+def test_gke_replacements_are_in_prowler_gcp_metadata() -> None:
+    """REQ-0019-03/06: the pinned metadata identifies the GCP replacements."""
+    metadata = json.loads(PROWLER_METADATA.read_text(encoding="utf-8"))
     for service, check in (
         ("gcr", "gcr_container_scanning_enabled"),
         ("compute", "compute_instance_public_ip"),
         ("compute", "compute_instance_shielded_vm_enabled"),
     ):
-        metadata = json.loads(
-            distribution("prowler")
-            .locate_file(f"prowler/providers/gcp/services/{service}/{check}/{check}.metadata.json")
-            .read_text()
-        )
-        assert metadata["CheckID"] == check
+        assert metadata["check_ids"][f"{service}/{check}"] == check
 
 
 def test_manual_table_entries_exist() -> None:
