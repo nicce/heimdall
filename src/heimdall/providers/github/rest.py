@@ -179,9 +179,6 @@ class RestGithubApi(GithubApi):
             f"/repos/{owner}/{repo}/collaborators?permission={permission}&per_page=100"
         )
 
-    def get_code_scanning_default_setup(self, owner: str, repo: str) -> Json:
-        return self._get(f"/repos/{owner}/{repo}/code-scanning/default-setup")[0]
-
     def get_vulnerability_alerts(self, owner: str, repo: str) -> bool:
         try:
             self._get(f"/repos/{owner}/{repo}/vulnerability-alerts")
