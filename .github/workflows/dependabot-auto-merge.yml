@@ -39,6 +39,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          commit_sha=$(gh api \
+            "repos/$GH_REPO/pulls/$PR_NUMBER/commits?per_page=2" \
+            --jq '.[] | .sha')
+          if [[ "$commit_sha" != "$PR_HEAD_SHA" ]]; then
+            echo "::error::Dependabot auto-merge requires exactly one commit matching the PR head."
+            exit 1
+          fi
           protected=$(gh api graphql \
             -F owner="${GH_REPO%/*}" \
             -F name="${GH_REPO#*/}" \

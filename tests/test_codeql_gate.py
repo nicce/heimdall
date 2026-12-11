@@ -206,14 +206,21 @@ def test_codeql_gate_fails_on_api_error(tmp_path: Path) -> None:
     assert "Resource not accessible" in result.stderr
 
 
+@pytest.mark.parametrize("invalid", ["app", "sha", "pending"])
 def test_codeql_gate_times_out_on_wrong_commit_app_or_pending_run(
     monkeypatch: pytest.MonkeyPatch,
+    invalid: str,
 ) -> None:
-    """REQ-0008-09: wrong-app/SHA and pending runs never count as success."""
+    """REQ-0008-09: each wrong-app/SHA or pending run prevents success."""
     wrong_runs = pages(
-        check_run("CodeQL", "untrusted-app"),
-        check_run("Analyze (actions)", "github-actions", status="in_progress"),
-        check_run("Analyze (python)", "github-actions", sha="b" * 40),
+        check_run("CodeQL", "github-advanced-security"),
+        check_run(
+            "Analyze (actions)",
+            "untrusted-app" if invalid == "app" else "github-actions",
+            sha="b" * 40 if invalid == "sha" else HEAD_SHA,
+            status="in_progress" if invalid == "pending" else "completed",
+        ),
+        check_run("Analyze (python)", "github-actions"),
     )
     now = [0.0]
 

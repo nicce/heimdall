@@ -81,19 +81,33 @@ def test_dependabot_auto_merge_is_scoped_and_least_privilege() -> None:
 
 
 @pytest.mark.parametrize(
-    ("protected", "api_exit", "merge_exit", "should_merge", "should_succeed"),
+    (
+        "commit_shas",
+        "commit_api_exit",
+        "protected",
+        "api_exit",
+        "merge_exit",
+        "should_merge",
+        "should_succeed",
+    ),
     [
-        ("true", 0, 0, True, True),
-        ("false", 0, 0, False, False),
-        ("null", 0, 0, False, False),
-        ("", 0, 0, False, False),
-        ("true", 1, 0, False, False),
-        ("true", 0, 1, True, False),
+        ("a" * 40, 0, "true", 0, 0, True, True),
+        ("a" * 40 + "\n" + "b" * 40, 0, "true", 0, 0, False, False),
+        ("b" * 40, 0, "true", 0, 0, False, False),
+        ("", 0, "true", 0, 0, False, False),
+        ("a" * 40, 1, "true", 0, 0, False, False),
+        ("a" * 40, 0, "false", 0, 0, False, False),
+        ("a" * 40, 0, "null", 0, 0, False, False),
+        ("a" * 40, 0, "", 0, 0, False, False),
+        ("a" * 40, 0, "true", 1, 0, False, False),
+        ("a" * 40, 0, "true", 0, 1, True, False),
     ],
 )
 def test_dependabot_merge_step_fails_closed(
     tmp_path: Path,
     *,
+    commit_shas: str,
+    commit_api_exit: int,
     protected: str,
     api_exit: int,
     merge_exit: int,
@@ -106,12 +120,18 @@ def test_dependabot_merge_step_fails_closed(
     assert "requiresStatusChecks" in script
     assert '["quality", "container"]' in script
     assert "requiredStatusCheckContexts" in script
+    assert "commits?per_page=2" in script
+    assert "--jq '.[] | .sha'" in script
     gh = tmp_path / "gh"
     gh.write_text(
         "#!/bin/bash\n"
         'if [[ "$1 $2" == "api graphql" ]]; then\n'
         '  printf "%s\\n" "$PROTECTED"\n'
         '  exit "$API_EXIT"\n'
+        "fi\n"
+        'if [[ "$1" == "api" ]]; then\n'
+        '  printf "%s\\n" "$COMMIT_SHAS"\n'
+        '  exit "$COMMIT_API_EXIT"\n'
         "fi\n"
         'printf "%s\\n" "$@" > "$MERGE_LOG"\n'
         'exit "$MERGE_EXIT"\n',
@@ -126,6 +146,8 @@ def test_dependabot_merge_step_fails_closed(
             "PATH": f"{tmp_path}:{os.environ['PATH']}",
             "PROTECTED": protected,
             "API_EXIT": str(api_exit),
+            "COMMIT_SHAS": commit_shas,
+            "COMMIT_API_EXIT": str(commit_api_exit),
             "MERGE_EXIT": str(merge_exit),
             "MERGE_LOG": str(merge_log),
             "GH_REPO": "acme/example",
@@ -148,5 +170,7 @@ def test_dependabot_merge_step_fails_closed(
             "--match-head-commit",
             "a" * 40,
         ]
-    elif api_exit == 0:
+    elif commit_shas != "a" * 40 and commit_api_exit == 0:
+        assert "::error::Dependabot auto-merge requires exactly one commit" in result.stdout
+    elif commit_shas == "a" * 40 and commit_api_exit == 0 and api_exit == 0:
         assert "::error::Protect main" in result.stdout

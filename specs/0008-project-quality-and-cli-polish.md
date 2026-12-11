@@ -69,7 +69,10 @@ names. Roadmap step 7 closes these project-quality and CLI usability gaps.
 - **REQ-0008-06**: A separate `pull_request_target` workflow MUST enable native
   squash auto-merge only for same-repository, non-draft Dependabot pull requests
   targeting `main` whose metadata identifies a patch or minor update. Major
-  updates and other authors MUST remain manual.
+  updates and other authors MUST remain manual. The pull request MUST contain
+  exactly one commit, and that commit MUST match the event's head SHA, so the
+  metadata action classifies the entire head. API failures or mismatches MUST
+  prevent the merge request.
 - **REQ-0008-07**: Before enabling auto-merge, the workflow MUST verify that
   classic branch protection requires both `quality` and `container` checks.
   Missing protection, missing checks, or API failures MUST fail the job without
@@ -126,7 +129,10 @@ Dependabot auto-merge is independent of the read-only Quality workflow.
 and GitHub Actions ecosystems. Eligible PRs request `gh pr merge --auto --squash`;
 GitHub remains responsible for enforcing checks and reviews. The workflow
 revalidates required-check protection before requesting auto-merge, since
-`--auto` can otherwise merge immediately on an unprotected branch. Setup
+`--auto` can otherwise merge immediately on an unprotected branch. It also
+checks that the PR has exactly one commit matching the event head: the
+pinned metadata action verifies and classifies only its first commit. The merge
+command checks the head again to prevent a race with later pushes. Setup
 requires a GitHub plan supporting private-repository branch protection,
 repository auto-merge enabled, squash merging enabled, and classic protection
 on `main` requiring the two Quality jobs. This change does not modify repository

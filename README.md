@@ -558,7 +558,9 @@ the default-setup Actions and Python analyses on the PR head commit. Pushes to
 The [auto-merge workflow](.github/workflows/dependabot-auto-merge.yml) requests
 native GitHub squash auto-merge for Dependabot **patch and minor** updates to
 uv dependencies, Docker images and GitHub Actions. Major updates remain manual.
-It does not check out PR code, approve reviews, or bypass protection.
+It requires exactly one commit matching the PR head, because the pinned
+metadata action classifies only the first commit. It does not check out PR code,
+approve reviews, or bypass protection.
 
 Repository setup (requires a plan supporting branch protection for private
 repositories):
