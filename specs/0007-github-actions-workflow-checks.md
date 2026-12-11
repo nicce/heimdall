@@ -1,6 +1,8 @@
 # 0007 - GitHub Actions workflow static checks
 
 - **Status**: Implemented
+- **Amended**: [0020](0020-repository-security-gate.md) retires the
+  CodeQL-specific repository check described below.
 - **Created**: 2026-10-08
 - **Related**: roadmap step 6; specs [0001](0001-core-scaffold.md),
   [0006](0006-github-security-baseline.md) (provider, REST client, rules);

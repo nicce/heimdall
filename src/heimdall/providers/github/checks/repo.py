@@ -13,7 +13,7 @@ from heimdall.providers.github.checks.base import (
     github_guidance,
     scorecard,
 )
-from heimdall.providers.github.errors import GithubApiError, NotFoundError
+from heimdall.providers.github.errors import NotFoundError
 
 
 def _repo_field(  # noqa: PLR0913 - check metadata is intentionally explicit
@@ -139,47 +139,4 @@ field_check(
     references=(*cis("3.2.2"), *scorecard("Dependency-Update-Tool")),
     remediation="Add Dependabot or Renovate configuration.",
     runner=_dependency_config,
-)
-
-
-def _code_scanning(self: GithubCheck, context: ScanContext) -> Iterator[Finding]:
-    def evaluate(env: Any, repo: Any) -> Finding:
-        setup_error: GithubApiError | None = None
-        try:
-            default_setup = env.api.get_code_scanning_default_setup(repo.owner, repo.name)
-            if default_setup.get("state") == "configured":
-                return self.passed(repo.resource, "Code scanning default setup is configured")
-        except GithubApiError as exc:
-            setup_error = exc
-        workflows = env.workflows(repo)
-        codeql_workflow = next(
-            (
-                workflow.path
-                for workflow in workflows
-                if "github/codeql-action/" in workflow.content
-            ),
-            None,
-        )
-        if codeql_workflow:
-            return self.passed(
-                repo.resource,
-                "CodeQL advanced setup workflow is present",
-                {"workflow": codeql_workflow},
-            )
-        if setup_error is not None:
-            raise setup_error
-        return self.failed(repo.resource, "Code scanning is not configured")
-
-    yield from self.per_repo(context, evaluate)
-
-
-field_check(
-    check_id="github.repo.code_scanning_enabled",
-    title="Code scanning is enabled",
-    description="Code scanning default or advanced setup should be configured.",
-    scope="repo",
-    severity=Severity.MEDIUM,
-    references=cis("1.5.4"),
-    remediation="Enable code scanning default setup or an equivalent approved configuration.",
-    runner=_code_scanning,
 )

@@ -3,6 +3,8 @@
 - **Status**: Implemented
 - **Amended**: [0019](0019-native-check-retirement.md) retires several checks
   listed below in favor of Prowler or zizmor, with documented behavior differences.
+- **Amended**: [0020](0020-repository-security-gate.md) retires the
+  CodeQL-specific `github.repo.code_scanning_enabled` check without replacement.
 - **Created**: 2026-10-08
 - **Related**: roadmap step 6; specs [0001](0001-core-scaffold.md), [0007](0007-github-actions-workflow-checks.md),
   [0003](0003-gcp-foundation-checks.md), [0005](0005-gke-api-security-baseline.md);

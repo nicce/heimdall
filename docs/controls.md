@@ -104,7 +104,7 @@ Settings previously checked natively now rely on Prowler or zizmor; their mappin
 and known coverage differences are documented in
 [spec 0019](../specs/0019-native-check-retirement.md).
 
-**Automated checks: 10**
+**Automated checks: 9**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
@@ -112,7 +112,6 @@ and known coverage differences are documented in
 | `github.org.owner_count` | MEDIUM | CIS SSC v1.0 1.3.3 | Organisation owner count is reviewed |
 | `github.org.team_creation_restricted` | LOW | CIS SSC v1.0 1.3.2 | Members cannot create teams |
 | `github.repo.branch_up_to_date_required` | LOW | CIS SSC v1.0 1.1.10 | Branches must be up to date before merging |
-| `github.repo.code_scanning_enabled` | MEDIUM | CIS SSC v1.0 1.5.4 | Code scanning is enabled |
 | `github.repo.dependency_updates_configured` | LOW | CIS SSC v1.0 3.2.2; OpenSSF Scorecard v5 Dependency-Update-Tool | Dependency update automation is configured |
 | `github.repo.push_protection_enabled` | HIGH | CIS SSC v1.0 1.5.1; GitHub Actions hardening security | Secret scanning push protection is enabled |
 | `github.repo.visibility_reviewed` | MEDIUM | CIS SSC v1.0 1.2.6 | Repository visibility is explicit |

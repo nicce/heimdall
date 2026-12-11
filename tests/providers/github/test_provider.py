@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import base64
 from typing import Any
 
 import pytest
@@ -33,7 +32,6 @@ class FakeGithubApi:
         self.workflow_entries: list[dict[str, Any]] = []
         self.workflow_content = ""
         self.workflow_contents: dict[str, str] = {}
-        self.code_scanning_state = "configured"
 
     def get_org(self, org: str) -> dict[str, Any]:
         return self.org_data
@@ -92,9 +90,6 @@ class FakeGithubApi:
     ) -> list[dict[str, Any]]:
         return [{"login": "one"}, {"login": "two"}]
 
-    def get_code_scanning_default_setup(self, owner: str, repo: str) -> dict[str, Any]:
-        return {"state": self.code_scanning_state}
-
     def get_vulnerability_alerts(self, owner: str, repo: str) -> bool:
         return True
 
@@ -118,7 +113,7 @@ def test_github_registry_has_spec_0006_checks() -> None:
         check.metadata.id
         for check in default_registry.select(providers=["github"], engines=["native", "analyzers"])
     }
-    assert len(ids) == 10
+    assert len(ids) == 9
     assert "github.org.team_creation_restricted" in ids
     assert "github.repo.branch_up_to_date_required" in ids
 
@@ -179,22 +174,10 @@ def test_push_protection_passes_secure_fixture() -> None:
     assert findings[0].status is Status.PASS
 
 
-def test_code_scanning_detects_advanced_codeql_workflow() -> None:
-    """REQ-0007-10: CodeQL advanced setup counts as code scanning."""
-    api = FakeGithubApi()
-    api.workflow_entries = [{"path": ".github/workflows/codeql.yml", "type": "file"}]
-    api.workflow_content = base64.b64encode(
-        b"steps:\n  - uses: github/codeql-action/analyze@v3\n"
-    ).decode()
-    api.code_scanning_state = "not-configured"
-    check = default_registry.get("github.repo.code_scanning_enabled")()
-    findings = list(
-        check.run(
-            ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
-        )
-    )
-    assert findings[0].status is Status.PASS
-    assert findings[0].evidence["workflow"] == ".github/workflows/codeql.yml"
+def test_code_scanning_check_is_retired() -> None:
+    """REQ-0020-04: do not report the removed CodeQL-specific check."""
+    ids = {check.metadata.id for check in default_registry.select()}
+    assert "github.repo.code_scanning_enabled" not in ids
 
 
 def test_cli_uses_token_environment_and_inline_report(
