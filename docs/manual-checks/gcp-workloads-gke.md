@@ -8,9 +8,14 @@ Placeholders: `PROJECT_ID`, `CLUSTER`, `LOCATION`, `NAMESPACE`. Run `kubectl` co
 
 ## Automated coverage and limitations
 
-`heimdall scan gke` reads Google Cloud cluster and node-pool configuration. It
-does not connect to the Kubernetes API, inspect node files or processes, or
-scan image contents. A passing automated report therefore does **not** assess:
+`heimdall scan gke --engine native` reads Google Cloud cluster and node-pool
+configuration only. It does not connect to the Kubernetes API, inspect node
+files or processes, or scan image contents. The default engines add Prowler
+in-cluster checks and Trivy image and workload-manifest scans, subject to their
+scope, access and configuration. See the [coverage matrix](../controls.md)
+and [permissions](../permissions.md). Some retired GKE checks are assessed
+only by Prowler's GCP scan; see [spec 0019](../../specs/0019-native-check-retirement.md).
+A passing report does **not** establish complete coverage of:
 
 - Kubernetes RBAC, service-account authorization or impersonation permissions;
 - Pod Security Standards, pod/container security contexts or seccomp;
@@ -20,8 +25,8 @@ scan image contents. A passing automated report therefore does **not** assess:
 - Services, Ingresses or workload exposure;
 - node-local files, processes, kubelet flags or operating-system state.
 
-Complete the checks below for those surfaces. Future Kubernetes API and
-external-scanner integrations may automate parts of this list.
+Complete the checks below for those surfaces, including judgement and coverage
+not provided by the selected scanners.
 
 ## Cluster architecture
 

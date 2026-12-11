@@ -40,7 +40,7 @@ during a scan.
 
 ## IAM roles
 
-Grant these at the **organisation** for `--org` scans, or at the folder or project you scan. Some checks read ancestor IAM policies and sinks (audit config inheritance, aggregated sinks). In folder or project scope, missing access to ancestors shows up as `ERROR` findings rather than a failed scan.
+Grant these at the **organisation** for `--org` scans, or at the folder or project you scan. The native IAM check reads policies on organisations, folders and projects in scope; Prowler also assesses logging configuration. Missing access may yield `ERROR` findings in native checks or omitted Prowler results rather than a failed scan.
 
 ### Least-privilege set
 
@@ -98,7 +98,7 @@ Per-project resource APIs (Compute, DNS, KMS, API Keys, Cloud SQL Admin, BigQuer
 
 ## GKE scan permissions and scope
 
-The minimal predefined roles for `heimdall scan gke` are:
+The minimal predefined roles for `heimdall scan gke --engine native` are:
 
 | Role | Used by |
 |------|---------|

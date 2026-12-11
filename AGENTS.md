@@ -194,7 +194,7 @@ build(deps): add google-cloud-asset client
    - ✅ Log metric alerts, LB logging, SSL policies and CIS resource checks; five native checks remain (specs 0004 and 0019).
 5. 🚧 GKE / workload checks (CIS GKE + hardening guide).
    - ✅ Read-only Google API baseline: 18 native cluster/node-pool checks remain (specs 0005 and 0019).
-   - ✅ Prowler as default engine for `scan gcp` / `scan gke`, including its in-cluster Kubernetes provider (spec 0010). Mapping to native checks is deferred.
+   - ✅ Prowler as default engine for `scan gcp` / `scan gke`, including its in-cluster Kubernetes provider (spec 0010). Retired-check mappings and gaps are documented in spec 0019.
    - ⬜ Native Kubernetes RBAC, pod/workload, image and node-runtime assessment.
    - ✅ Trivy image, workload manifest and repository content scanning (spec 0018).
 6. ✅ GitHub org/repo and GitHub Actions workflow checks.
@@ -205,7 +205,7 @@ build(deps): add google-cloud-asset client
 8. ✅ Container image for CI/CD use, `full` and `slim` targets (spec 0011). ⬜ Publish signed images to a registry.
 9. ✅ Trivy as a default engine for image, repository and workload content scanning,
    with a one-step install (no extras) and a bundled Trivy wheel (spec 0018).
-10. ⬜ Evaluate replacing the native checks with external tools (Prowler, Trivy, others):
+10. ⬜ Evaluate replacing the remaining native checks with external tools (Prowler, Trivy, others):
     compare coverage, decide whether it is worth it and, if so, specify the migration.
     A Go rewrite was considered and rejected for now: Prowler (Python) would still be
     needed, so it only becomes relevant if Prowler is replaced too.
