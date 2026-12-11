@@ -1,6 +1,10 @@
 # 0008 - Project quality automation and CLI polish
 
 - **Status**: Implemented
+- **Current state (2026-12-11)**: The separate Dependabot auto-merge workflow was
+  removed. Requirements REQ-0008-06 through REQ-0008-08 below are retained as
+  historical context and are no longer active requirements; the Quality
+  workflow and CodeQL gate remain.
 - **Created**: 2026-10-08
 - **Related**: roadmap step 7; specs [0001](0001-core-scaffold.md),
   [0003](0003-gcp-foundation-checks.md), [0005](0005-gke-api-security-baseline.md),
@@ -65,7 +69,7 @@ names. Roadmap step 7 closes these project-quality and CLI usability gaps.
   GitHub applications count. Existing alerts outside the PR diff MUST NOT
   independently fail this gate. Pushes to `main` MUST NOT wait for PR checks.
 
-### Dependabot auto-merge
+### Dependabot auto-merge (withdrawn 2026-12-11)
 
 - **REQ-0008-06**: A separate `pull_request_target` workflow MUST enable native
   squash auto-merge only for same-repository, non-draft Dependabot pull requests
@@ -130,25 +134,9 @@ CI uses a single Python 3.11 job because the project intentionally targets one
 runtime version. It installs all optional provider extras so import and
 packaging regressions are caught without contacting live provider APIs.
 
-Dependabot auto-merge is independent of the read-only Quality workflow.
-`dependabot/fetch-metadata` classifies updates across the configured uv, Docker,
-and GitHub Actions ecosystems. Eligible PRs request `gh pr merge --auto --squash`;
-GitHub remains responsible for enforcing checks and reviews. The workflow
-revalidates required-check protection before requesting auto-merge, since
-`--auto` can otherwise merge immediately on an unprotected branch. It also
-checks that the PR has exactly one commit matching the event head: the
-pinned metadata action verifies and classifies only its first commit. The merge
-command checks the head again to prevent a race with later pushes. Each
-Dependabot PR event first revokes any active auto-merge request, before
-metadata or eligibility checks. The required quality check separately rejects
-multi-commit Dependabot PR events that still report active auto-merge, so the
-new head cannot pass while revocation is pending. After revocation, close and
-reopen such PRs to refresh the check for manual review. The branch API exposes
-classic protection and required status contexts to the built-in token. Setup
-requires a GitHub plan supporting private-repository branch protection,
-repository auto-merge enabled, squash merging enabled, and classic protection
-on `main` requiring the two Quality jobs. This change does not modify repository
-settings or make the repository public.
+The workflow implementing this design has been removed. The requirements above
+are preserved as historical context only; there is no repository workflow
+enabling Dependabot auto-merge, and PRs follow the existing merge policy.
 
 The final PR-only step in `quality` invokes the dependency-free
 `scripts/codeql_gate.py` helper. It reads paginated check runs on the explicit
@@ -166,7 +154,7 @@ behavior, or administrator bypasses.
 
 ## Acceptance criteria
 
-- [x] Every `MUST` requirement has at least one test or workflow assertion
+- [x] Every active `MUST` requirement has at least one test or workflow assertion
       referencing its requirement ID.
 - [x] CI runs the same locked full quality gate documented for contributors.
 - [x] Existing `checks` output remains backward compatible.
