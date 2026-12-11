@@ -22,6 +22,7 @@ DEFAULT_COMPUTE_SA = "123-compute@developer.gserviceaccount.com"
 def test_service_account_classification() -> None:
     """REQ-0003-31"""
     for email in (
+        "service-1@gserviceaccount.com",
         "service-123@compute-system.iam.gserviceaccount.com",
         "123@cloudservices.gserviceaccount.com",
         "service-1@gcp-sa-logging.iam.gserviceaccount.com",
@@ -34,6 +35,8 @@ def test_service_account_classification() -> None:
         assert not is_google_managed_sa(email), email
     assert not is_user_managed_sa("alice@example.com")
     assert not is_google_managed_sa("service-1@example.com")
+    assert not is_google_managed_sa("service-1@evilgserviceaccount.com")
+    assert not is_google_managed_sa("anything@gcp-sa-evilgserviceaccount.com")
 
 
 def test_member_parsing() -> None:
