@@ -71,7 +71,7 @@ def select_checks(args: argparse.Namespace, registry: Registry) -> list[type[Che
 
 def _validate_options(args: argparse.Namespace, selected: list[str]) -> None:
     groups = {
-        "gcp": ("allowed_domain", "monitoring_project"),
+        "gcp": ("allowed_domain",),
         "gke": ("cluster", "kube_context", "no_in_cluster"),
         "github": ("exclude_repo", "include_archived", "include_forks", "min_approvals"),
     }
@@ -111,7 +111,6 @@ def _google_env(
         projects=args.project,
         exclude_projects=args.exclude_project,
         allowed_domains=args.allowed_domain,
-        monitoring_project=args.monitoring_project,
         resolved_scope=scope,
     )
 
@@ -229,7 +228,6 @@ def _prepare_gcp(
         "projects": [project.id for project in scope.projects],
         "exclude_projects": args.exclude_project,
         "allowed_domains": args.allowed_domain,
-        "monitoring_project": args.monitoring_project,
         "min_severity": Severity(args.min_severity),
     }
     reason = (

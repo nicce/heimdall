@@ -1,6 +1,7 @@
 # 0004 – GCP remaining CIS checks (CIS GCP §1–§8)
 
 - **Status**: Implemented
+- **Amended**: [0019](0019-native-check-retirement.md) retires overlapping checks.
 - **Created**: 2026-10-07
 - **Related**: AGENTS.md roadmap step 4; specs [0002](0002-manual-check-docs.md), [0003](0003-gcp-foundation-checks.md); CIS Google Cloud Platform Foundation Benchmark v5.0.0
 
@@ -76,6 +77,9 @@ All checks have `provider="gcp"` and `scope="foundation"` (the CIS GCP *Foundati
 
 #### §4 Virtual Machines (GKE nodes excluded, REQ-0004-03)
 
+These native checks were retired in [0019](0019-native-check-retirement.md);
+the table records their original behavior.
+
 | # | Check ID | CIS | Severity | Logic summary |
 |---|----------|-----|----------|---------------|
 | 12 | `gcp.compute.no_default_sa` | 4.1 | MEDIUM | Instances using `{project_number}-compute@developer.gserviceaccount.com` FAIL |
@@ -91,6 +95,9 @@ All checks have `provider="gcp"` and `scope="foundation"` (the CIS GCP *Foundati
 Metadata values are compared case-insensitively. Each instance check yields a per project PASS when the project has no applicable instances.
 
 #### §5 Storage
+
+These native checks were retired in [0019](0019-native-check-retirement.md);
+the table records their original behavior.
 
 | # | Check ID | CIS | Severity | Logic summary |
 |---|----------|-----|----------|---------------|
@@ -130,6 +137,9 @@ Database flag checks (REQ-0004-22) apply only to instances of the matching engin
 | 44 | `gcp.sql.deletion_protection` | 6.9 | LOW | Instances without `settings.deletionProtectionEnabled` FAIL. Manual in CIS, but the field is in the API |
 
 #### §7 BigQuery and §8 Dataproc
+
+These native checks were retired in [0019](0019-native-check-retirement.md);
+the table records their original behavior.
 
 | # | Check ID | CIS | Severity | Logic summary |
 |---|----------|-----|----------|---------------|

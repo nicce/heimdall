@@ -188,28 +188,6 @@ class PrivateEndpointEnabled(ClusterCheck):
             )
 
 
-@register
-class PrivateNodesEnabled(ClusterCheck):
-    metadata = CheckMetadata(
-        id="gke.network.private_nodes_enabled",
-        title="Private nodes are enabled",
-        description="GKE nodes must use internal addresses only.",
-        provider=PROVIDER,
-        scope=SCOPE,
-        severity=Severity.HIGH,
-        references=cis("5.6.5"),
-        remediation="Enable private nodes for the cluster.",
-    )
-
-    def evaluate_cluster(self, env: GkeEnvironment, cluster: GkeCluster) -> Iterable[Finding]:
-        enabled = cluster.data.get("privateClusterConfig", {}).get("enablePrivateNodes")
-        evidence = {**cluster_evidence(cluster), "private_nodes_enabled": enabled}
-        if enabled is True:
-            yield self.passed(cluster.resource, "Private nodes are enabled", evidence)
-        else:
-            yield self.failed(cluster.resource, "Private nodes are not enabled", evidence)
-
-
 def _intranode_visibility(cluster: Json) -> bool:
     network_config = cluster.get("networkConfig", {})
     if "enableIntraNodeVisibility" in network_config:

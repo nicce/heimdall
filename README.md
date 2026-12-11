@@ -11,8 +11,8 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 
 - Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF, and [HTML](specs/0012-html-reports.md)) and a minimal CLI.
 - Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
-- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `heimdall scan gcp` with 74 automated checks (specs 0003 and [0004](specs/0004-gcp-resource-checks.md)) for CIS GCP Foundation v5.0.0 §1–8 and an organisation policy baseline. Recommendations that can't be automated map to the manual checklist. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
-- GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `heimdall scan gke` with 24 read-only cluster and node-pool configuration checks, including 21 CIS GKE v1.6.0 controls. Pod, workload, Kubernetes RBAC, image-content and node-runtime assessment remain manual or future work.
+- GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `heimdall scan gcp --engine native` runs five native checks covering CIS GCP Foundation v5.0.0 and an organisation policy baseline. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
+- GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `heimdall scan gke --engine native` runs 18 native read-only cluster and node-pool configuration checks. Some retired checks are assessed by Prowler's GCP scan, not its GKE-only scan; see [spec 0019](specs/0019-native-check-retirement.md).
 - Prowler engine (spec [0010](specs/0010-prowler-integration.md)): `scan gcp`, `scan gke` and `scan github` run [Prowler](https://github.com/prowler-cloud/prowler) as the default engine, as a read-only subprocess, and normalise its results. The native checks remain available with `--engine native`.
 - GitHub provider (specs [0006](specs/0006-github-security-baseline.md) and [0007](specs/0007-github-actions-workflow-checks.md)): `heimdall scan github` with read-only organisation, repository, branch/ruleset and GitHub Actions workflow assessment using pinned zizmor and actionlint analyzers.
 - Container image (spec [0011](specs/0011-container-image.md)): a `Dockerfile` with every tool bundled, for CI/CD pipelines; see [Running in a container](#running-in-a-container).
@@ -75,12 +75,15 @@ uv run heimdall scan all --github-org example-org --format json --inline
 ```
 
 Provider-specific options retain their existing meaning: `--cluster`,
-`--kube-context` and `--no-in-cluster` affect GKE; `--allowed-domain` and
-`--monitoring-project` affect GCP; repository exclusions and approval settings
+`--kube-context` and `--no-in-cluster` affect GKE; `--allowed-domain` affects
+GCP; repository exclusions and approval settings
 affect GitHub. Explicit kube contexts must use the standard
 `gke_<project>_<location>_<cluster>` names and belong to the resolved Google scope.
 An option for a provider without scope is an error, not an implicit selection.
 Use single-provider commands if GCP and GKE require different project lists.
+
+The retired `--monitoring-project` option is no longer accepted. Prowler
+handles aggregated logging differently; see [spec 0019](specs/0019-native-check-retirement.md).
 
 `--engine`, `--check`, `--exclude-check`, `--min-severity`, `--policy` and
 `--fail-on` are assessment-wide. `scan all` does **not** mean `--engine all`:
@@ -257,7 +260,7 @@ uv run heimdall scan gcp --org 123456789012 --allowed-domain example.com \
     --format markdown
 uv run heimdall scan gcp --folder 456 --exclude-project 'sandbox-*' \
     --format sarif
-uv run heimdall scan gcp --project my-project --check gcp.network.no_ssh_from_internet --fail-on HIGH
+uv run heimdall scan gcp --project my-project --check gcp.network.ssl_policy_strong --fail-on HIGH
 ```
 
 GCP-specific options:
@@ -273,7 +276,6 @@ GCP-specific options:
 | `--output PATH`, `--inline` | Explicit destination, or write the report to stdout |
 | `--fail-on SEVERITY` | Exit 1 if a `FAIL` finding meets the threshold (default `never`) |
 | `--quota-project` | Project billed for API quota |
-| `--monitoring-project` | Central Cloud Monitoring project for log metric alert checks |
 
 A one-line status summary is written to stderr. Exit codes: `0` ok, `1`
 failures at `--fail-on`, `2` usage or setup error.
@@ -378,6 +380,17 @@ falls back to the native checks silently. Prowler options: `--prowler-path`
 native scan; see [docs/permissions.md](docs/permissions.md). `heimdall checks
 --engine {native,prowler,analyzers,trivy}` lists each engine's checks.
 
+Several native checks have been retired in favor of Prowler or zizmor; see
+[spec 0019](specs/0019-native-check-retirement.md) for the old and replacement
+IDs and known differences. Native-only scans no longer assess those settings.
+Update explicit check filters and policy decisions: old IDs and resource
+identities are not automatically translated. Prowler can omit a finding when
+it cannot read a setting, where the native checks reported `SKIPPED` or `ERROR`.
+The Prowler finding IDs are dynamic: select the whole GitHub scan with
+`--check prowler.github.scan`, not an individual Prowler finding ID.
+zizmor checks retrieved workflow references, not whether the organization
+enforces SHA pinning.
+
 ## Content scanning (Trivy)
 
 `scan gke`, `scan github` and `scan all` also run [Trivy](https://github.com/aquasecurity/trivy),
@@ -407,7 +420,7 @@ uv run heimdall scan github --org my-org --scan-all-repos
 ## Scanning GKE
 
 The GKE scan uses the same Application Default Credentials and report options.
-It has two parts, depending on the engine:
+It has several parts, depending on the engine:
 
 - **Cluster configuration** (Prowler's `gke` service checks and the native
   `gke.*` checks): reads Google Cloud cluster and node-pool configuration
@@ -415,6 +428,8 @@ It has two parts, depending on the engine:
 - **In-cluster** (Prowler only, `prowler.gke.in_cluster_scan`): connects to the
   Kubernetes API through your kubeconfig to assess RBAC, pods and other
   workload settings. Read-only; it never reads image contents.
+- **Content scanning** (Trivy): scans selected or discovered images and exported
+  workload manifests; see [Content scanning](#content-scanning-trivy).
 
 ```bash
 uv run heimdall scan gke --project my-project
@@ -571,9 +586,9 @@ from heimdall.core import Check, CheckMetadata, Finding, Reference, ScanContext,
 
 
 @register
-class NoPrimitiveRoles(Check):
+class ExampleCustomCheck(Check):
     metadata = CheckMetadata(
-        id="gcp.iam.no_primitive_roles",
+        id="gcp.iam.example_custom_check",
         title="Primitive roles are not used",
         description="Owner/Editor/Viewer grant overly broad access.",
         provider="gcp",

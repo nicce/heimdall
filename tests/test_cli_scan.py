@@ -14,12 +14,17 @@ from heimdall.cli import GcpApiFactory, main
 from heimdall.providers.gcp.api import GcpApi
 from tests.providers.gcp.fake import FakeGcpApi, api_with_projects
 
-CHECK = "gcp.network.no_default_network"
+CHECK = "gcp.network.ssl_policy_strong"
 
 
-def _api(default_network: bool = True) -> FakeGcpApi:
+def _api(unprotected: bool = True) -> FakeGcpApi:
     api = api_with_projects("p1", "p2")
-    api.set("list_networks", "p1", value=[{"name": "default" if default_network else "prod"}])
+    if unprotected:
+        api.set(
+            "list_target_https_proxies",
+            "p1",
+            value=[{"selfLink": "projects/p1/global/targetHttpsProxies/proxy"}],
+        )
     return api
 
 
@@ -50,7 +55,7 @@ def test_scan_json_with_fail_on(capsys: pytest.CaptureFixture[str]) -> None:
     assert seen == ["billing"]
     report = json.loads(out)
     assert [(f["resource"], f["status"]) for f in report["findings"]] == [
-        ("projects/p1", "FAIL"),
+        ("projects/p1/global/targetHttpsProxies/proxy", "FAIL"),
         ("projects/p2", "PASS"),
     ]
     assert err.strip() == ("1 checks, 2 findings: PASS=1 FAIL=1 WARN=0 ERROR=0 SKIPPED=0 MANUAL=0")
@@ -153,40 +158,12 @@ def test_scope_filters_and_org_options(capsys: pytest.CaptureFixture[str]) -> No
     assert any(f["resource"] == "projects/p-f" for f in report["findings"])
 
 
-def test_monitoring_project_is_passed_to_environment(capsys: pytest.CaptureFixture[str]) -> None:
-    """REQ-0004-01, REQ-0004-02"""
-    api = api_with_projects("p1")
-    metric = "sql-changes"
-    api.set(
-        "list_log_metrics",
-        "central",
-        value=[{"name": metric, "filter": 'protoPayload.methodName="cloudsql.instances.update"'}],
-    )
-    api.set(
-        "list_alert_policies",
-        "central",
-        value=[
-            {
-                "name": "projects/central/alertPolicies/1",
-                "conditions": [
-                    {
-                        "conditionThreshold": {
-                            "filter": f'metric.type="logging.googleapis.com/user/{metric}"'
-                        }
-                    }
-                ],
-                "notificationChannels": ["projects/central/notificationChannels/1"],
-            }
-        ],
-    )
-    args = ["--project", "p1", "--check", "gcp.monitoring.alert_sql_config_changes"]
-    assert _scan(api, *args, "--format", "json", "--inline") == 0
-    assert json.loads(capsys.readouterr().out)["findings"][0]["status"] == "FAIL"
-
-    assert _scan(api, *args, "--monitoring-project", "central", "--format", "json", "--inline") == 0
-    report = json.loads(capsys.readouterr().out)
-    assert report["findings"][0]["status"] == "PASS"
-    assert report["findings"][0]["evidence"]["project"] == "central"
+@pytest.mark.parametrize("provider", ["gcp", "all"])
+def test_retired_monitoring_project_is_rejected(provider: str) -> None:
+    """REQ-0019-03: removed options must not be silently accepted."""
+    with pytest.raises(SystemExit) as exc:
+        main(["scan", provider, "--project", "p1", "--monitoring-project", "central"])
+    assert exc.value.code == 2
 
 
 def test_usage_errors(capsys: pytest.CaptureFixture[str]) -> None:
@@ -240,5 +217,5 @@ def test_checks_lists_gcp_without_extra() -> None:
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     ids = [line.split("\t")[0] for line in result.stdout.splitlines()]
-    assert len(ids) == 74
-    assert "gcp.iam.no_user_managed_sa_keys" in ids
+    assert len(ids) == 5
+    assert "gcp.iam.no_consumer_accounts" in ids

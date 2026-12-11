@@ -1,4 +1,4 @@
-"""Organisation-level checks: essential contacts (CIS GCP §1.16) and org policy baseline."""
+"""Organisation policy baseline checks."""
 
 from __future__ import annotations
 
@@ -7,9 +7,7 @@ from functools import partial
 
 from heimdall.core import CheckMetadata, Finding, Reference, ScanContext, Severity, register
 from heimdall.providers.gcp.api import Json
-from heimdall.providers.gcp.checks.base import PROVIDER, SCOPE, GcpCheck, cis
-
-REQUIRED_CONTACT_CATEGORIES = frozenset({"LEGAL", "SECURITY", "SUSPENSION", "TECHNICAL"})
+from heimdall.providers.gcp.checks.base import PROVIDER, SCOPE, GcpCheck
 
 BOOLEAN_CONSTRAINTS = (
     "iam.disableServiceAccountKeyCreation",
@@ -58,43 +56,6 @@ def list_restricted(policy: Json) -> bool:
     if any(r.get("allowAll") for r in rules):
         return False
     return any((r.get("values") or {}).get("allowedValues") for r in rules)
-
-
-@register
-class EssentialContacts(GcpCheck):
-    metadata = CheckMetadata(
-        id="gcp.org.essential_contacts",
-        title="Essential contacts are configured for the organisation",
-        description=(
-            "The organisation must have essential contacts for the Legal, Security, "
-            "Suspension, Technical and Technical Incidents categories."
-        ),
-        provider=PROVIDER,
-        scope=SCOPE,
-        severity=Severity.MEDIUM,
-        references=cis("1.17"),
-        remediation="Add essential contacts covering each required notification category.",
-    )
-
-    def run(self, context: ScanContext) -> Iterator[Finding]:
-        org = self.require_org(context)
-        env = self.env(context)
-
-        def evaluate(resource: str) -> Iterator[Finding]:
-            covered: set[str] = set()
-            for contact in env.api.list_essential_contacts(resource):
-                covered.update(contact.get("notificationCategorySubscriptions") or [])
-            if "ALL" in covered:
-                covered |= REQUIRED_CONTACT_CATEGORIES
-            missing = sorted(REQUIRED_CONTACT_CATEGORIES - covered)
-            if missing:
-                yield self.failed(
-                    resource, f"Missing contacts for: {', '.join(missing)}", {"missing": missing}
-                )
-            else:
-                yield self.passed(resource, "All required contact categories are covered")
-
-        yield from self.per_resource([org], evaluate)
 
 
 @register

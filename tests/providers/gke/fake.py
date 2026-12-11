@@ -91,12 +91,6 @@ def gke_api(
             value=node_pools if node_pools is not None else [secure_node_pool()],
         )
         .set(
-            "get_service",
-            project_id,
-            "containerscanning.googleapis.com",
-            value={"state": "ENABLED"},
-        )
-        .set(
             "list_subnetworks",
             project_id,
             value=[{"name": "subnet-a", "logConfig": {"enable": True}}],

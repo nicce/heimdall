@@ -49,25 +49,6 @@ class _BooleanNodeCheck(NodePoolCheck):
 
 
 @register
-class InsecureKubeletReadonlyPortDisabled(_BooleanNodeCheck):
-    metadata = CheckMetadata(
-        id="gke.nodes.insecure_kubelet_readonly_port_disabled",
-        title="Insecure kubelet read-only port is disabled",
-        description="Every node pool must disable the unauthenticated kubelet read-only port.",
-        provider=PROVIDER,
-        scope=SCOPE,
-        severity=Severity.HIGH,
-        references=cis("3.2.4"),
-        remediation="Disable the insecure kubelet read-only port on every node pool.",
-    )
-    field_path = ("config", "insecureKubeletReadonlyPortEnabled")
-    evidence_key = "insecure_kubelet_readonly_port_enabled"
-    expected = False
-    success_message = "Insecure kubelet read-only port is disabled"
-    fail_message = "Insecure kubelet read-only port is enabled"
-
-
-@register
 class CosContainerd(NodePoolCheck):
     metadata = CheckMetadata(
         id="gke.nodes.cos_containerd",
@@ -162,48 +143,6 @@ class ReleaseChannelEnabled(ClusterCheck):
             yield self.failed(
                 cluster.resource, "Cluster is not enrolled in a release channel", evidence
             )
-
-
-@register
-class ShieldedNodesEnabled(ClusterCheck):
-    metadata = CheckMetadata(
-        id="gke.nodes.shielded_nodes_enabled",
-        title="Shielded GKE Nodes are enabled",
-        description="The cluster must enable Shielded GKE Nodes.",
-        provider=PROVIDER,
-        scope=SCOPE,
-        severity=Severity.MEDIUM,
-        references=cis("5.5.5"),
-        remediation="Enable Shielded GKE Nodes on the cluster.",
-    )
-
-    def evaluate_cluster(self, env: GkeEnvironment, cluster: GkeCluster) -> Iterable[Finding]:
-        exists, enabled = nested(cluster.data, "shieldedNodes", "enabled")
-        evidence = {**cluster_evidence(cluster), "shielded_nodes_enabled": enabled}
-        if not exists:
-            yield self.missing(cluster, "shieldedNodes.enabled")
-        elif enabled is True:
-            yield self.passed(cluster.resource, "Shielded GKE Nodes are enabled", evidence)
-        else:
-            yield self.failed(cluster.resource, "Shielded GKE Nodes are disabled", evidence)
-
-
-@register
-class IntegrityMonitoringEnabled(_BooleanNodeCheck):
-    metadata = CheckMetadata(
-        id="gke.nodes.integrity_monitoring_enabled",
-        title="Shielded node integrity monitoring is enabled",
-        description="Every node pool must enable Shielded VM integrity monitoring.",
-        provider=PROVIDER,
-        scope=SCOPE,
-        severity=Severity.MEDIUM,
-        references=cis("5.5.6"),
-        remediation="Enable integrity monitoring on every node pool.",
-    )
-    field_path = ("config", "shieldedInstanceConfig", "enableIntegrityMonitoring")
-    evidence_key = "integrity_monitoring"
-    success_message = "Integrity monitoring is enabled"
-    fail_message = "Integrity monitoring is disabled"
 
 
 @register

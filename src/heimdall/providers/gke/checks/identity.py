@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 
 from heimdall.core import CheckMetadata, Finding, Severity, register
@@ -17,41 +16,6 @@ from heimdall.providers.gke.checks.base import (
     node_evidence,
 )
 from heimdall.providers.gke.environment import GkeCluster, GkeEnvironment, nested
-
-_DEFAULT_COMPUTE_SA = re.compile(r"^\d+-compute@developer\.gserviceaccount\.com$")
-
-
-@register
-class NoDefaultNodeServiceAccount(NodePoolCheck):
-    metadata = CheckMetadata(
-        id="gke.identity.no_default_node_service_account",
-        title="Node pools use dedicated service accounts",
-        description="GKE nodes must not use the Compute Engine default service account.",
-        provider=PROVIDER,
-        scope=SCOPE,
-        severity=Severity.HIGH,
-        references=cis("5.2.1"),
-        remediation="Assign a dedicated least-privilege service account to each node pool.",
-    )
-
-    def evaluate_node_pool(
-        self,
-        env: GkeEnvironment,
-        cluster: GkeCluster,
-        pool: Json,
-        resource: str,
-    ) -> Iterable[Finding]:
-        exists, value = nested(pool, "config", "serviceAccount")
-        service_account = str(value or "")
-        evidence = {**node_evidence(cluster, pool), "service_account": service_account}
-        if (
-            not exists
-            or service_account in {"", "default"}
-            or _DEFAULT_COMPUTE_SA.match(service_account)
-        ):
-            yield self.failed(resource, "Node pool uses the default service account", evidence)
-        else:
-            yield self.passed(resource, "Node pool uses a dedicated service account", evidence)
 
 
 @register

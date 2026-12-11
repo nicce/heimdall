@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import re
+import tomllib
 from pathlib import Path
 
 import heimdall.providers.gcp.checks  # registers GCP checks
@@ -11,6 +13,7 @@ import heimdall.providers.gke.checks  # noqa: F401 - registers GKE checks
 from heimdall.core import default_registry
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
+PROWLER_METADATA = Path(__file__).with_name("prowler-5.44.0-gcp-metadata.json")
 ROW = re.compile(r"^\| `(?P<id>[a-z0-9_.]+)` \| (?P<severity>[A-Z]+) \| (?P<refs>[^|]+) \|")
 
 
@@ -95,8 +98,7 @@ def test_permissions_doc_covers_roles_and_apis() -> None:
         for c in default_registry.select(providers=["gcp"], engines=["native", "analyzers"])
     }:
         assert f"`{prefix}." in text or f"`{prefix}.*`" in text, prefix
-    assert "--exclude-check gcp.bigquery.table_cmek" in text
-    assert "--monitoring-project" in text
+    assert "Prowler's BigQuery table check" in text
 
 
 def test_gke_docs_state_api_only_workload_gap() -> None:
@@ -181,8 +183,8 @@ def _manual_table() -> dict[str, str]:
     return table
 
 
-def test_cis_gcp_v5_fully_covered() -> None:
-    """REQ-0004-31"""
+def test_cis_gcp_v5_controls_are_mapped() -> None:
+    """REQ-0004-31, REQ-0019-01/05: distinguish Prowler mappings from native coverage."""
     automated = {
         m["id"]
         for c in default_registry.select(providers=["gcp"], engines=["native", "analyzers"])
@@ -190,10 +192,112 @@ def test_cis_gcp_v5_fully_covered() -> None:
         if (m := CIS_REF.fullmatch(str(ref)))
     }
     manual = _manual_table()
+    prowler_checks = {
+        "1.5": "iam_sa_no_user_managed_keys",
+        "1.6": "iam_sa_no_administrative_privileges",
+        "1.7": "iam_no_service_roles_at_project_level",
+        "1.8": "iam_sa_user_managed_key_rotate_90_days",
+        "1.10": "kms_key_not_publicly_accessible",
+        "1.11": "kms_key_rotation_max_90_days",
+        "1.12": "iam_role_kms_enforce_separation_of_duties",
+        "1.13": "apikeys_key_exists",
+        "1.15": "apikeys_api_restrictions_configured",
+        "1.16": "apikeys_key_rotated_in_90_days",
+        "1.17": "iam_organization_essential_contacts_configured",
+        "2.1": "iam_audit_logs_enabled",
+        "2.4": "cloudstorage_bucket_log_retention_policy_lock",
+        "2.5": "logging_log_metric_filter_and_alert_for_project_ownership_changes_enabled",
+        "2.6": "logging_log_metric_filter_and_alert_for_audit_configuration_changes_enabled",
+        "2.7": "logging_log_metric_filter_and_alert_for_custom_role_changes_enabled",
+        "2.8": "logging_log_metric_filter_and_alert_for_vpc_firewall_rule_changes_enabled",
+        "2.9": "logging_log_metric_filter_and_alert_for_vpc_network_route_changes_enabled",
+        "2.10": "logging_log_metric_filter_and_alert_for_vpc_network_changes_enabled",
+        "2.11": "logging_log_metric_filter_and_alert_for_bucket_permission_changes_enabled",
+        "2.12": (
+            "logging_log_metric_filter_and_alert_for_sql_instance_configuration_changes_enabled"
+        ),
+        "2.14": "iam_cloud_asset_inventory_enabled",
+        "2.17": "compute_loadbalancer_logging_enabled",
+        "3.1": "compute_network_default_in_use",
+        "3.2": "compute_network_not_legacy",
+        "3.3": "dns_dnssec_disabled",
+        "3.4": "dns_rsasha1_in_use_to_key_sign_in_dnssec",
+        "3.5": "dns_rsasha1_in_use_to_zone_sign_in_dnssec",
+        "3.6": "compute_firewall_ssh_access_from_the_internet_allowed",
+        "3.7": "compute_firewall_rdp_access_from_the_internet_allowed",
+        "3.10": "compute_subnet_flow_logs_enabled",
+        "4.1": "compute_instance_default_service_account_in_use",
+        "4.2": "compute_instance_default_service_account_in_use_with_full_api_access",
+        "4.3": "compute_instance_block_project_wide_ssh_keys_disabled",
+        "4.4": "compute_project_os_login_enabled",
+        "4.5": "compute_instance_serial_ports_in_use",
+        "4.6": "compute_instance_ip_forwarding_is_enabled",
+        "4.8": "compute_instance_shielded_vm_enabled",
+        "4.9": "compute_instance_public_ip",
+        "4.11": "compute_instance_confidential_computing_enabled",
+        "5.1": "cloudstorage_bucket_public_access",
+        "5.2": "cloudstorage_bucket_uniform_bucket_level_access",
+        "6.1.2": "cloudsql_instance_mysql_skip_show_database_flag",
+        "6.1.3": "cloudsql_instance_mysql_local_infile_flag",
+        "6.2.1": "cloudsql_instance_postgres_log_error_verbosity_flag",
+        "6.2.2": "cloudsql_instance_postgres_log_connections_flag",
+        "6.2.3": "cloudsql_instance_postgres_log_disconnections_flag",
+        "6.2.4": "cloudsql_instance_postgres_log_statement_flag",
+        "6.2.5": "cloudsql_instance_postgres_log_min_messages_flag",
+        "6.2.6": "cloudsql_instance_postgres_log_min_error_statement_flag",
+        "6.2.7": "cloudsql_instance_postgres_log_min_duration_statement_flag",
+        "6.2.8": "cloudsql_instance_postgres_enable_pgaudit_flag",
+        "6.3.1": "cloudsql_instance_sqlserver_external_scripts_enabled_flag",
+        "6.3.2": "cloudsql_instance_sqlserver_cross_db_ownership_chaining_flag",
+        "6.3.3": "cloudsql_instance_sqlserver_user_connections_flag",
+        "6.3.4": "cloudsql_instance_sqlserver_user_options_flag",
+        "6.3.5": "cloudsql_instance_sqlserver_remote_access_flag",
+        "6.3.6": "cloudsql_instance_sqlserver_trace_flag",
+        "6.3.7": "cloudsql_instance_sqlserver_contained_database_authentication_flag",
+        "6.4": "cloudsql_instance_ssl_connections",
+        "6.5": "cloudsql_instance_public_access",
+        "6.8": "cloudsql_instance_automated_backups",
+        "7.1": "bigquery_dataset_public_access",
+        "7.2": "bigquery_table_cmk_encryption",
+        "7.3": "bigquery_dataset_cmk_encryption",
+        "8.1": "dataproc_encrypted_with_cmks_disabled",
+    }
+    metadata = json.loads(PROWLER_METADATA.read_text(encoding="utf-8"))
+    project = tomllib.loads((DOCS.parent / "pyproject.toml").read_text(encoding="utf-8"))
+    dependencies = [
+        dependency.split(";")[0].strip() for dependency in project["project"]["dependencies"]
+    ]
+    assert f"prowler=={metadata['version']}" in dependencies
+    requirements = metadata["requirements"]
+    for control, check in prowler_checks.items():
+        assert check in requirements[control]
+    for service, control, check in (
+        ("iam", "1.9", "iam_role_sa_enforce_separation_of_duties"),
+        ("logging", "2.3", "logging_sink_created"),
+        ("compute", "2.13", "compute_network_dns_logging_enabled"),
+    ):
+        assert check not in requirements[control]
+        assert metadata["check_ids"][f"{service}/{check}"] == check
+    assert "cloudsql_instance_public_ip" not in requirements["6.7"]
+    assert (
+        metadata["check_ids"]["cloudsql/cloudsql_instance_public_ip"]
+        == "cloudsql_instance_public_ip"
+    )
     expected = _cis_v5_ids()
     assert len(expected) == 93
     assert not set(manual) - expected, "manual table lists unknown CIS ids"
-    assert not expected - automated - set(manual), "CIS GCP v5.0.0 ids without coverage"
+    assert expected - automated - set(manual) - set(prowler_checks) == {"1.9", "2.3", "2.13", "6.7"}
+
+
+def test_gke_replacements_are_in_prowler_gcp_metadata() -> None:
+    """REQ-0019-03/06: the pinned metadata identifies the GCP replacements."""
+    metadata = json.loads(PROWLER_METADATA.read_text(encoding="utf-8"))
+    for service, check in (
+        ("gcr", "gcr_container_scanning_enabled"),
+        ("compute", "compute_instance_public_ip"),
+        ("compute", "compute_instance_shielded_vm_enabled"),
+    ):
+        assert metadata["check_ids"][f"{service}/{check}"] == check
 
 
 def test_manual_table_entries_exist() -> None:

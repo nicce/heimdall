@@ -69,6 +69,24 @@ def test_action_check_maps_tool_diagnostic(monkeypatch: Any) -> None:
     assert "name: CI" not in str(findings[0].evidence)
 
 
+def test_zizmor_detects_unpinned_action(monkeypatch: Any) -> None:
+    """REQ-0019-01/03: the pinned analyzer detects unpinned workflow actions."""
+
+    def offline_execute(command: list[str]) -> tuple[int, str, str]:
+        if command[1:3] == ["--format", "json"]:
+            command = [command[0], "--offline", *command[1:]]
+        return _execute(command)
+
+    monkeypatch.setattr("heimdall.providers.github.workflow._execute", offline_execute)
+    workflow = _workflow(
+        "name: Test\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n"
+        "    steps:\n      - uses: actions/checkout@v4\n"
+    )
+    result = run_tool("zizmor", workflow)
+    assert result.error is None
+    assert any(diagnostic.rule_id == "unpinned-uses" for diagnostic in result.diagnostics)
+
+
 def test_action_check_skips_when_tool_is_unavailable(monkeypatch: Any) -> None:
     """REQ-0007-03: missing analyzers produce SKIPPED findings."""
     result = ToolResult(

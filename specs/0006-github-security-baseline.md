@@ -1,6 +1,8 @@
 # 0006 - GitHub organisation and repository security baseline
 
 - **Status**: Implemented
+- **Amended**: [0019](0019-native-check-retirement.md) retires several checks
+  listed below in favor of Prowler or zizmor, with documented behavior differences.
 - **Amended**: [0020](0020-repository-security-gate.md) retires the
   CodeQL-specific `github.repo.code_scanning_enabled` check without replacement.
 - **Created**: 2026-10-08
@@ -193,7 +195,7 @@ Security Guide v1.0 numbering (`CIS SSC`), OpenSSF Scorecard check names
 | `github.org.repo_creation_restricted` | CIS SSC 1.2.2 | LOW | PASS when members cannot create public repositories. |
 | `github.org.team_creation_restricted` | CIS SSC 1.3.2 | LOW | PASS when `members_can_create_teams` is false. |
 | `github.org.actions_allowed_actions_restricted` | CIS SSC 3.2.1; GH | HIGH | FAIL when `allowed_actions` is `all`; PASS for `selected` or `local_only`. |
-| `github.org.actions_sha_pinning_required` | CIS SSC 2.4.2, 3.1.7 | MEDIUM | PASS when `sha_pinning_required` is true; `SKIPPED` when the field is absent. |
+| `github.org.actions_sha_pinning_required` | CIS SSC 2.4.2, 3.1.7 | MEDIUM | Retired; see [0019](0019-native-check-retirement.md). |
 | `github.org.actions_default_token_read_only` | CIS SSC 2.3.5; SC Token-Permissions | HIGH | PASS when `default_workflow_permissions` is `read`. |
 | `github.org.actions_cannot_approve_prs` | CIS SSC 1.1.3; GH | HIGH | PASS when `can_approve_pull_request_reviews` is false. |
 

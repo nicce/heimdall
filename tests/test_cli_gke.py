@@ -14,7 +14,7 @@ from heimdall.providers.gcp.api import GcpApi
 from tests.providers.gcp.fake import FakeGcpApi
 from tests.providers.gke.fake import gke_api, secure_cluster
 
-CHECK = "gke.network.private_nodes_enabled"
+CHECK = "gke.network.authorized_networks_enabled"
 
 
 def _factory(api: FakeGcpApi, seen: list[str | None] | None = None) -> GcpApiFactory:
@@ -152,5 +152,5 @@ def test_gke_checks_list_without_gcp_extra_or_kubernetes_client() -> None:
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     ids = [line.split("\t")[0] for line in result.stdout.splitlines()]
-    assert len(ids) == 24
-    assert "gke.network.private_nodes_enabled" in ids
+    assert len(ids) == 18
+    assert CHECK in ids

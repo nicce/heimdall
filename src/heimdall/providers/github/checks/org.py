@@ -11,7 +11,6 @@ from heimdall.providers.github.checks.base import (
     cis,
     field_check,
     github_guidance,
-    scorecard,
 )
 
 
@@ -57,36 +56,6 @@ def _org_field(  # noqa: PLR0913 - check metadata is intentionally explicit
     )
 
 
-_org_field(
-    "two_factor_requirement_enabled",
-    check_id="github.org.two_factor_required",
-    title="Organisation requires two-factor authentication",
-    severity=Severity.CRITICAL,
-    references=cis("1.3.5"),
-    remediation="Require MFA for all organisation members and collaborators.",
-    secure=True,
-    message="Organisation-wide two-factor authentication is required",
-)
-_org_field(
-    "default_repository_permission",
-    check_id="github.org.base_permission_restricted",
-    title="Organisation base repository permission is restricted",
-    severity=Severity.HIGH,
-    references=cis("1.3.8"),
-    remediation="Set the organisation base repository permission to read or none.",
-    secure=lambda value: value in {"read", "none"},
-    message="Organisation base repository permission is restricted",
-)
-_org_field(
-    "members_can_create_public_repositories",
-    check_id="github.org.repo_creation_restricted",
-    title="Members cannot create public repositories",
-    severity=Severity.LOW,
-    references=cis("1.2.2"),
-    remediation="Restrict public repository creation to approved administrators.",
-    secure=False,
-    message="Public repository creation is restricted",
-)
 _org_field(
     "members_can_create_teams",
     check_id="github.org.team_creation_restricted",
@@ -159,77 +128,4 @@ field_check(
     references=(*cis("3.2.1"), *github_guidance()),
     remediation="Restrict Actions to selected or local actions.",
     runner=_actions,
-)
-
-
-def _actions_field(  # noqa: PLR0913 - check metadata is intentionally explicit
-    field: str,
-    *,
-    check_id: str,
-    title: str,
-    severity: Severity,
-    references: tuple[Any, ...],
-    remediation: str,
-    secure: Any,
-) -> type[GithubCheck]:
-    def run(self: GithubCheck, context: ScanContext) -> Iterator[Finding]:
-        def evaluate(env: Any) -> Finding:
-            data = (
-                env.api.get_org_actions_permissions(env.org)
-                if field == "sha_pinning_required"
-                else env.api.get_org_actions_workflow_permissions(env.org)
-            )
-            if field not in data:
-                return self.skipped(
-                    f"orgs/{env.org}", f"Required API field {field!r} is unavailable"
-                )
-            value = data[field]
-            evidence = {field: value}
-            return (
-                self.passed(f"orgs/{env.org}", title, evidence)
-                if secure(value)
-                else self.failed(f"orgs/{env.org}", title, evidence)
-            )
-
-        env = self.env(context)
-        yield self.guarded(f"orgs/{env.org}", lambda: evaluate(env))
-
-    return field_check(
-        check_id=check_id,
-        title=title,
-        description=title,
-        scope="org",
-        severity=severity,
-        references=references,
-        remediation=remediation,
-        runner=run,
-    )
-
-
-_actions_field(
-    "sha_pinning_required",
-    check_id="github.org.actions_sha_pinning_required",
-    title="Organisation requires Actions to be pinned by SHA",
-    severity=Severity.MEDIUM,
-    references=(*cis("2.4.2"), *cis("3.1.7")),
-    remediation="Require full-length commit SHA pinning for Actions.",
-    secure=lambda value: value is True,
-)
-_actions_field(
-    "default_workflow_permissions",
-    check_id="github.org.actions_default_token_read_only",
-    title="Organisation default Actions token is read-only",
-    severity=Severity.HIGH,
-    references=(*cis("2.3.5"), *scorecard("Token-Permissions")),
-    remediation="Set the default GITHUB_TOKEN permission to read.",
-    secure=lambda value: value == "read",
-)
-_actions_field(
-    "can_approve_pull_request_reviews",
-    check_id="github.org.actions_cannot_approve_prs",
-    title="Actions cannot approve pull requests",
-    severity=Severity.HIGH,
-    references=(*cis("1.1.3"), *github_guidance()),
-    remediation="Prevent workflows from approving pull requests.",
-    secure=lambda value: value is False,
 )

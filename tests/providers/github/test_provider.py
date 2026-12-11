@@ -113,9 +113,45 @@ def test_github_registry_has_spec_0006_checks() -> None:
         check.metadata.id
         for check in default_registry.select(providers=["github"], engines=["native", "analyzers"])
     }
-    assert len(ids) == 31
-    assert "github.org.two_factor_required" in ids
-    assert "github.repo.default_branch_protected" in ids
+    assert len(ids) == 9
+    assert "github.org.team_creation_restricted" in ids
+    assert "github.repo.branch_up_to_date_required" in ids
+
+
+def test_retired_github_checks_are_not_registered() -> None:
+    """REQ-0019-02/03/06: retirement preserves unrelated checks and Prowler."""
+    ids = {check.metadata.id for check in default_registry.select()}
+    assert not ids.intersection(
+        {
+            "github.org.two_factor_required",
+            "github.org.base_permission_restricted",
+            "github.org.actions_default_token_read_only",
+            "github.org.actions_cannot_approve_prs",
+            "github.org.actions_sha_pinning_required",
+            "github.repo.actions_default_token_read_only",
+            "github.org.repo_creation_restricted",
+            "github.repo.branch_admins_not_exempt",
+            "github.repo.branch_deletion_denied",
+            "github.repo.codeowners_present",
+            "github.repo.conversation_resolution_required",
+            "github.repo.default_branch_protected",
+            "github.repo.dependabot_alerts_enabled",
+            "github.repo.force_push_denied",
+            "github.repo.inactive_not_archived",
+            "github.repo.linear_history_required",
+            "github.repo.pr_approvals_required",
+            "github.repo.secret_scanning_enabled",
+            "github.repo.security_policy_present",
+            "github.repo.signed_commits_required",
+            "github.repo.stale_reviews_dismissed",
+            "github.repo.status_checks_required",
+        }
+    )
+    assert {
+        "github.org.team_creation_restricted",
+        "github.actions.zizmor",
+        "prowler.github.scan",
+    } <= ids
 
 
 def test_environment_filters_archived_and_forks() -> None:
@@ -126,10 +162,10 @@ def test_environment_filters_archived_and_forks() -> None:
     assert env.repositories() == []
 
 
-def test_branch_protection_passes_secure_fixture() -> None:
-    """REQ-0006-11: evaluate classic branch protection settings."""
+def test_push_protection_passes_secure_fixture() -> None:
+    """REQ-0006-11, REQ-0019-02: retain non-overlapping settings checks."""
     api = FakeGithubApi()
-    check = default_registry.get("github.repo.pr_approvals_required")()
+    check = default_registry.get("github.repo.push_protection_enabled")()
     findings = list(
         check.run(
             ScanContext(clients={"github": GithubEnvironment(api, repositories=["acme/app"])})
@@ -157,13 +193,13 @@ def test_cli_uses_token_environment_and_inline_report(
             "--org",
             "acme",
             "--check",
-            "github.org.two_factor_required",
+            "github.org.team_creation_restricted",
             "--inline",
         ],
         github_api_factory=lambda token: api,
     )
     assert code == 0
-    assert "github.org.two_factor_required" in capsys.readouterr().out
+    assert "github.org.team_creation_restricted" in capsys.readouterr().out
 
 
 def test_cli_requires_github_token(
