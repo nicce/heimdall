@@ -110,15 +110,16 @@ def pending_checks(pages: object, head_sha: str) -> list[str]:
         if current is None or check_id > current[0]:
             latest[name] = (check_id, check_run)
 
-    pending: list[str] = []
-    for name, (_, label) in EXPECTED_CHECKS.items():
+    pending_analyses: list[str] = []
+    for name in ("Analyze (actions)", "Analyze (python)"):
+        label = EXPECTED_CHECKS[name][1]
         entry = latest.get(name)
         if entry is None:
-            pending.append(label)
+            pending_analyses.append(label)
             continue
         check_run = entry[1]
         if check_run.get("status") != "completed":
-            pending.append(label)
+            pending_analyses.append(label)
             continue
 
         conclusion = check_run.get("conclusion")
@@ -127,7 +128,19 @@ def pending_checks(pages: object, head_sha: str) -> list[str]:
         if conclusion != "success":
             raise GateError(f"GitHub check {name!r} completed with {conclusion!r}")
 
-    return pending
+    entry = latest.get("CodeQL")
+    if entry is None or entry[1].get("status") != "completed":
+        return ["CodeQL results", *pending_analyses]
+
+    conclusion = entry[1].get("conclusion")
+    if not isinstance(conclusion, str):
+        raise GateError("Completed GitHub check 'CodeQL' has no conclusion")
+    if conclusion != "success":
+        if pending_analyses:
+            return ["CodeQL results", *pending_analyses]
+        raise GateError(f"GitHub check 'CodeQL' completed with {conclusion!r}")
+
+    return pending_analyses
 
 
 def wait_for_checks(

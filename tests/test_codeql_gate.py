@@ -112,6 +112,7 @@ def test_codeql_gate_accepts_required_checks_across_pages(tmp_path: Path) -> Non
     ("name", "app", "conclusion"),
     [
         ("CodeQL", "github-advanced-security", "failure"),
+        ("CodeQL", "github-advanced-security", "neutral"),
         ("Analyze (python)", "github-actions", "cancelled"),
     ],
 )
@@ -136,6 +137,48 @@ def test_codeql_gate_fails_when_a_required_check_fails(
 
     assert result.returncode == 1
     assert f"completed with {conclusion!r}" in result.stderr
+
+
+def test_codeql_gate_waits_for_language_analyses_before_failing_result(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """REQ-0008-09: wait for all language analyses before evaluating CodeQL."""
+    responses = iter(
+        [
+            pages(
+                check_run("CodeQL", "github-advanced-security", conclusion="neutral"),
+                check_run("Analyze (actions)", "github-actions"),
+                check_run("Analyze (python)", "github-actions", status="in_progress"),
+            ),
+            pages(
+                check_run("CodeQL", "github-advanced-security", check_id=2),
+                check_run("Analyze (actions)", "github-actions"),
+                check_run("Analyze (python)", "github-actions", check_id=3),
+            ),
+        ]
+    )
+    now = [0.0]
+    fetches: list[tuple[str, str]] = []
+
+    def fetch(repository: str, head_sha: str) -> object:
+        fetches.append((repository, head_sha))
+        return next(responses)
+
+    def sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    monkeypatch.setattr(codeql_gate, "fetch_check_runs", fetch)
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(time, "sleep", sleep)
+
+    codeql_gate.wait_for_checks(
+        "acme/heimdall",
+        HEAD_SHA,
+        timeout_seconds=30,
+        poll_interval_seconds=15,
+    )
+
+    assert fetches == [("acme/heimdall", HEAD_SHA)] * 2
 
 
 def test_codeql_gate_rejects_malformed_api_response(tmp_path: Path) -> None:
