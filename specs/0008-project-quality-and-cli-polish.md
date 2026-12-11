@@ -3,8 +3,9 @@
 - **Status**: Implemented
 - **Current state (2026-12-11)**: The separate Dependabot auto-merge workflow was
   removed. Requirements REQ-0008-06 through REQ-0008-08 below are retained as
-  historical context and are no longer active requirements; the Quality
-  workflow and CodeQL gate remain.
+  historical context and are no longer active requirements. The CodeQL gate
+  and REQ-0008-09 were replaced by [0020](0020-repository-security-gate.md);
+  related design, acceptance and test statements below are historical.
 - **Created**: 2026-10-08
 - **Related**: roadmap step 7; specs [0001](0001-core-scaffold.md),
   [0003](0003-gcp-foundation-checks.md), [0005](0005-gke-api-security-baseline.md),
