@@ -561,6 +561,10 @@ uv dependencies, Docker images and GitHub Actions. Major updates remain manual.
 It requires exactly one commit matching the PR head, because the pinned
 metadata action classifies only the first commit. It does not check out PR code,
 approve reviews, or bypass protection.
+Each relevant Dependabot PR event first disables any existing auto-merge request
+before rechecking eligibility. If a multi-commit Dependabot PR still had
+auto-merge enabled when its event was created, the required `quality` check
+fails; after auto-merge is disabled, close and reopen it for manual review.
 
 Repository setup (requires a plan supporting branch protection for private
 repositories):

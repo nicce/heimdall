@@ -5,24 +5,47 @@ on:
   pull_request_target: # zizmor: ignore[dangerous-triggers]
     branches:
       - main
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, edited]
 
 permissions: {}
 
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   auto-merge:
-    if: >-
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.draft == false
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
       pull-requests: write
     steps:
+      - name: Revoke existing auto-merge request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          enabled=$(gh pr view "$PR_NUMBER" --json autoMergeRequest \
+            --jq 'if has("autoMergeRequest") | not then error("missing autoMergeRequest")
+                  elif .autoMergeRequest == null then "false"
+                  elif (.autoMergeRequest | type) == "object" then "true"
+                  else error("invalid autoMergeRequest") end')
+          case "$enabled" in
+            true) gh pr merge "$PR_NUMBER" --disable-auto ;;
+            false) ;;
+            *) echo "::error::Cannot determine auto-merge state."; exit 1 ;;
+          esac
+
       - name: Fetch Dependabot metadata
         id: metadata
+        if: >-
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.draft == false
         uses: dependabot/fetch-metadata@08eff52bf64351f401fb50d4972fa95b9f2c2d1b # v2.4.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -46,23 +69,12 @@ jobs:
             echo "::error::Dependabot auto-merge requires exactly one commit matching the PR head."
             exit 1
           fi
-          protected=$(gh api graphql \
-            -F owner="${GH_REPO%/*}" \
-            -F name="${GH_REPO#*/}" \
-            -f query='
-              query($owner: String!, $name: String!) {
-                repository(owner: $owner, name: $name) {
-                  ref(qualifiedName: "refs/heads/main") {
-                    branchProtectionRule {
-                      requiresStatusChecks
-                      requiredStatusCheckContexts
-                    }
-                  }
-                }
-              }' \
-            --jq '.data.repository.ref.branchProtectionRule |
-              .requiresStatusChecks == true and
-              ((["quality", "container"] - (.requiredStatusCheckContexts // [])) | length == 0)')
+          protected=$(gh api "repos/$GH_REPO/branches/main" \
+            --jq '.protected == true and .protection.enabled == true and
+              (.protection.required_status_checks.enforcement_level == "everyone" or
+               .protection.required_status_checks.enforcement_level == "non_admins") and
+              ((["quality", "container"] -
+                (.protection.required_status_checks.contexts // [])) | length == 0)')
           if [[ "$protected" != "true" ]]; then
             echo "::error::Protect main with required quality and container checks before enabling auto-merge."
             exit 1
