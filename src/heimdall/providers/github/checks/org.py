@@ -57,16 +57,6 @@ def _org_field(  # noqa: PLR0913 - check metadata is intentionally explicit
 
 
 _org_field(
-    "members_can_create_public_repositories",
-    check_id="github.org.repo_creation_restricted",
-    title="Members cannot create public repositories",
-    severity=Severity.LOW,
-    references=cis("1.2.2"),
-    remediation="Restrict public repository creation to approved administrators.",
-    secure=False,
-    message="Public repository creation is restricted",
-)
-_org_field(
     "members_can_create_teams",
     check_id="github.org.team_creation_restricted",
     title="Members cannot create teams",

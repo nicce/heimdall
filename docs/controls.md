@@ -175,38 +175,22 @@ optionally passed to locally installed `zizmor` and `actionlint` analyzers;
 their findings are reported separately below. zizmor findings carry zizmor's
 own severity (the table shows the default for unknown values) and are `WARN`
 when zizmor's confidence is low.
-Five settings previously checked natively now rely on Prowler; their mappings
+Settings previously checked natively now rely on Prowler; their mappings
 and known coverage differences are documented in
 [spec 0019](../specs/0019-native-check-retirement.md).
 
-**Automated checks: 27**
+**Automated checks: 11**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
 | `github.org.actions_allowed_actions_restricted` | HIGH | CIS SSC v1.0 3.2.1; GitHub Actions hardening security | Organisation Actions policy is restricted |
 | `github.org.actions_sha_pinning_required` | MEDIUM | CIS SSC v1.0 2.4.2; CIS SSC v1.0 3.1.7 | Organisation requires Actions to be pinned by SHA |
 | `github.org.owner_count` | MEDIUM | CIS SSC v1.0 1.3.3 | Organisation owner count is reviewed |
-| `github.org.repo_creation_restricted` | LOW | CIS SSC v1.0 1.2.2 | Members cannot create public repositories |
 | `github.org.team_creation_restricted` | LOW | CIS SSC v1.0 1.3.2 | Members cannot create teams |
-| `github.repo.branch_admins_not_exempt` | HIGH | CIS SSC v1.0 1.1.14 | Administrators cannot bypass branch protection |
-| `github.repo.branch_deletion_denied` | MEDIUM | CIS SSC v1.0 1.1.17 | Branch deletion is denied |
 | `github.repo.branch_up_to_date_required` | LOW | CIS SSC v1.0 1.1.10 | Branches must be up to date before merging |
 | `github.repo.code_scanning_enabled` | MEDIUM | CIS SSC v1.0 1.5.4 | Code scanning is enabled |
-| `github.repo.codeowners_present` | MEDIUM | CIS SSC v1.0 1.1.6 | CODEOWNERS is present |
-| `github.repo.conversation_resolution_required` | LOW | CIS SSC v1.0 1.1.11 | Conversations must be resolved |
-| `github.repo.default_branch_protected` | HIGH | CIS SSC v1.0 1.1.16; OpenSSF Scorecard v5 Branch-Protection | Default branch is protected |
-| `github.repo.dependabot_alerts_enabled` | HIGH | CIS SSC v1.0 1.5.5; CIS SSC v1.0 3.2.2; OpenSSF Scorecard v5 Vulnerabilities | Dependabot vulnerability alerts are enabled |
 | `github.repo.dependency_updates_configured` | LOW | CIS SSC v1.0 3.2.2; OpenSSF Scorecard v5 Dependency-Update-Tool | Dependency update automation is configured |
-| `github.repo.force_push_denied` | HIGH | CIS SSC v1.0 1.1.16 | Force pushes are denied |
-| `github.repo.inactive_not_archived` | LOW | CIS SSC v1.0 1.2.7 | Repository activity and archival state are reviewable |
-| `github.repo.linear_history_required` | LOW | CIS SSC v1.0 1.1.13 | Linear history is required |
-| `github.repo.pr_approvals_required` | HIGH | CIS SSC v1.0 1.1.3; OpenSSF Scorecard v5 Code-Review | Pull requests require two approvals |
 | `github.repo.push_protection_enabled` | HIGH | CIS SSC v1.0 1.5.1; GitHub Actions hardening security | Secret scanning push protection is enabled |
-| `github.repo.secret_scanning_enabled` | HIGH | CIS SSC v1.0 1.5.1 | Secret scanning is enabled |
-| `github.repo.security_policy_present` | LOW | CIS SSC v1.0 1.2.1; OpenSSF Scorecard v5 Security-Policy | Security policy is present |
-| `github.repo.signed_commits_required` | LOW | CIS SSC v1.0 1.1.12 | Signed commits are required |
-| `github.repo.stale_reviews_dismissed` | MEDIUM | CIS SSC v1.0 1.1.4 | Stale reviews are dismissed |
-| `github.repo.status_checks_required` | MEDIUM | CIS SSC v1.0 1.1.9 | Required status checks are configured |
 | `github.repo.visibility_reviewed` | MEDIUM | CIS SSC v1.0 1.2.6 | Repository visibility is explicit |
 | `github.actions.actionlint` | MEDIUM | GitHub Actions hardening security | Workflow passes actionlint validation |
 | `github.actions.zizmor` | HIGH | GitHub Actions hardening security | Workflow passes zizmor security analysis |

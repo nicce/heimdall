@@ -73,6 +73,38 @@ finding IDs. Native-only scans will no longer assess the retired settings.
 Policies and filters targeting the old IDs do not automatically apply to the
 Prowler findings.
 
+### Additional GitHub batch
+
+The following Prowler 5.44.0 checks assess the same settings or concern:
+
+| Native ID | Prowler check ID |
+|---|---|
+| `github.org.repo_creation_restricted` | `organization_repository_creation_limited` |
+| `github.repo.branch_admins_not_exempt` | `repository_default_branch_protection_applies_to_admins` |
+| `github.repo.branch_deletion_denied` | `repository_default_branch_deletion_disabled` |
+| `github.repo.codeowners_present` | `repository_has_codeowners_file` |
+| `github.repo.conversation_resolution_required` | `repository_default_branch_requires_conversation_resolution` |
+| `github.repo.default_branch_protected` | `repository_default_branch_protection_enabled` |
+| `github.repo.dependabot_alerts_enabled` | `repository_dependency_scanning_enabled` |
+| `github.repo.force_push_denied` | `repository_default_branch_disallows_force_push` |
+| `github.repo.inactive_not_archived` | `repository_inactive_not_archived` |
+| `github.repo.linear_history_required` | `repository_default_branch_requires_linear_history` |
+| `github.repo.pr_approvals_required` | `repository_default_branch_requires_multiple_approvals` |
+| `github.repo.secret_scanning_enabled` | `repository_secret_scanning_enabled` |
+| `github.repo.security_policy_present` | `repository_public_has_securitymd_file` |
+| `github.repo.signed_commits_required` | `repository_default_branch_requires_signed_commits` |
+| `github.repo.stale_reviews_dismissed` | `repository_default_branch_dismisses_stale_reviews` |
+| `github.repo.status_checks_required` | `repository_default_branch_status_checks_required` |
+
+Prowler may omit unavailable values. It includes repository and parent branch
+rulesets and evaluates active rulesets; its ruleset and bypass interpretation
+differs from the native effective-rules API. Its approval threshold is two.
+Its repository-creation check also fails for private/internal repository
+creation, even when public creation is disabled. The inactivity check assesses
+age rather than merely the availability of archival state. CODEOWNERS and
+security-policy discovery use different paths, and Prowler excludes archived
+repositories from its CODEOWNERS check.
+
 ### Remaining checks
 
 The remaining native checks have not yet been individually assessed for

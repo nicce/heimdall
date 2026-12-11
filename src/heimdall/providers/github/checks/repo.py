@@ -64,69 +64,6 @@ _repo_field(
     secure=lambda value: value in {"public", "private", "internal"},
     message="Repository visibility is known",
 )
-_repo_field(
-    "archived",
-    check_id="github.repo.inactive_not_archived",
-    title="Repository activity and archival state are reviewable",
-    severity=Severity.LOW,
-    references=cis("1.2.7"),
-    remediation="Review inactive repositories and archive them when appropriate.",
-    secure=lambda value: value is not None,
-    message="Repository archival state is available",
-)
-
-
-def _content_check(  # noqa: PLR0913 - check metadata is intentionally explicit
-    path: str,
-    *,
-    check_id: str,
-    title: str,
-    severity: Severity,
-    references: tuple[Any, ...],
-    remediation: str,
-    public_only: bool = False,
-) -> type[GithubCheck]:
-    def run(self: GithubCheck, context: ScanContext) -> Iterator[Finding]:
-        def evaluate(env: Any, repo: Any) -> Finding:
-            if public_only and repo.data.get("visibility") != "public":
-                return self.skipped(repo.resource, "Check applies only to public repositories")
-            try:
-                env.api.get_content(repo.owner, repo.name, path, repo.default_branch or None)
-            except NotFoundError:
-                return self.failed(repo.resource, f"{path} is missing")
-            return self.passed(repo.resource, f"{path} is present")
-
-        yield from self.per_repo(context, evaluate)
-
-    return field_check(
-        check_id=check_id,
-        title=title,
-        description=title,
-        scope="repo",
-        severity=severity,
-        references=references,
-        remediation=remediation,
-        runner=run,
-    )
-
-
-_content_check(
-    "SECURITY.md",
-    check_id="github.repo.security_policy_present",
-    title="Security policy is present",
-    severity=Severity.LOW,
-    references=(*cis("1.2.1"), *scorecard("Security-Policy")),
-    remediation="Add and maintain a SECURITY.md policy for public repositories.",
-    public_only=True,
-)
-_content_check(
-    ".github/CODEOWNERS",
-    check_id="github.repo.codeowners_present",
-    title="CODEOWNERS is present",
-    severity=Severity.MEDIUM,
-    references=cis("1.1.6"),
-    remediation="Add CODEOWNERS for sensitive code and configuration.",
-)
 
 
 def _security(  # noqa: PLR0913 - check metadata is intentionally explicit
@@ -169,65 +106,12 @@ def _security(  # noqa: PLR0913 - check metadata is intentionally explicit
 
 
 _security(
-    "secret_scanning",
-    check_id="github.repo.secret_scanning_enabled",
-    title="Secret scanning is enabled",
-    severity=Severity.HIGH,
-    references=cis("1.5.1"),
-    remediation="Enable secret scanning.",
-)
-_security(
     "secret_scanning_push_protection",
     check_id="github.repo.push_protection_enabled",
     title="Secret scanning push protection is enabled",
     severity=Severity.HIGH,
     references=(*cis("1.5.1"), *github_guidance()),
     remediation="Enable secret scanning push protection.",
-)
-
-
-def _repo_api_bool(  # noqa: PLR0913 - check metadata is intentionally explicit
-    *,
-    check_id: str,
-    title: str,
-    severity: Severity,
-    references: tuple[Any, ...],
-    remediation: str,
-    getter: Any,
-    success: Any,
-) -> type[GithubCheck]:
-    def run(self: GithubCheck, context: ScanContext) -> Iterator[Finding]:
-        def evaluate(env: Any, repo: Any) -> Finding:
-            value = getter(env, repo)
-            evidence = {"enabled": value}
-            return (
-                self.passed(repo.resource, title, evidence)
-                if success(value)
-                else self.failed(repo.resource, title, evidence)
-            )
-
-        yield from self.per_repo(context, evaluate)
-
-    return field_check(
-        check_id=check_id,
-        title=title,
-        description=title,
-        scope="repo",
-        severity=severity,
-        references=references,
-        remediation=remediation,
-        runner=run,
-    )
-
-
-_repo_api_bool(
-    check_id="github.repo.dependabot_alerts_enabled",
-    title="Dependabot vulnerability alerts are enabled",
-    severity=Severity.HIGH,
-    references=(*cis("1.5.5"), *cis("3.2.2"), *scorecard("Vulnerabilities")),
-    remediation="Enable repository vulnerability alerts.",
-    getter=lambda env, repo: env.api.get_vulnerability_alerts(repo.owner, repo.name),
-    success=lambda value: value is True,
 )
 
 

@@ -377,7 +377,7 @@ falls back to the native checks silently. Prowler options: `--prowler-path`
 native scan; see [docs/permissions.md](docs/permissions.md). `heimdall checks
 --engine {native,prowler,analyzers,trivy}` lists each engine's checks.
 
-Five GitHub native checks have been retired in favor of Prowler; see
+Several GitHub native checks have been retired in favor of Prowler; see
 [spec 0019](specs/0019-native-check-retirement.md) for the old and replacement
 IDs and known differences. Native-only scans no longer assess those settings.
 Update explicit check filters and policy decisions: old IDs and resource

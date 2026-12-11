@@ -1,7 +1,7 @@
 # 0006 - GitHub organisation and repository security baseline
 
 - **Status**: Implemented
-- **Amended**: [0019](0019-native-check-retirement.md) retires five checks
+- **Amended**: [0019](0019-native-check-retirement.md) retires several checks
   listed below in favor of Prowler, with documented behavior differences.
 - **Created**: 2026-10-08
 - **Related**: roadmap step 6; specs [0001](0001-core-scaffold.md), [0007](0007-github-actions-workflow-checks.md),
