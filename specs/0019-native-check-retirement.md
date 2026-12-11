@@ -318,7 +318,7 @@ composite action definitions, and future workflows are not covered by this
 integration. No workflows or missing workflow access can prevent this
 assessment. Native-only scans no longer assess the setting.
 
-### Remaining checks
+### Checks retained by this retirement
 
 For the following checks, no counterpart was verified for their live setting
 in the integrated Prowler 5.44.0, zizmor 1.33.1 or Trivy 0.77.0 scans.
@@ -348,7 +348,7 @@ organization, project or cluster configuration.
 | `github.org.owner_count`, `github.org.team_creation_restricted` | No Prowler GitHub check verifies these organization settings. |
 | `github.repo.branch_up_to_date_required` | Prowler checks whether status checks are required, not the strict up-to-date setting. |
 | `github.repo.dependency_updates_configured` | Dependency vulnerability scanning does not verify update automation. |
-| `github.repo.code_scanning_enabled` | Content scanning does not verify GitHub's code-scanning configuration. |
+| `github.repo.code_scanning_enabled` | Content scanning does not verify GitHub's code-scanning configuration. This check was subsequently retired by [spec 0020](0020-repository-security-gate.md) without a replacement. |
 | `github.repo.push_protection_enabled` | Prowler checks secret scanning, not push protection. |
 | `github.repo.visibility_reviewed` | No Prowler check verifies the visibility field as this check does. |
 

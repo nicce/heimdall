@@ -47,7 +47,7 @@ Overlap with native/Prowler checks is not merged (see spec 0014).
 
 ## Google Cloud (`provider = gcp`)
 
-Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
+Run these native checks with `heimdall scan gcp --engine native`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
 
 **Automated checks: 5**
 
@@ -93,7 +93,8 @@ in-cluster scan (see above) for part of that surface; see the
 
 ## GitHub (`provider = github`)
 
-Run with `heimdall scan github`. These checks read organisation and
+Run the settings checks with `heimdall scan github --engine native`, and the
+workflow checks with `--engine analyzers` (included by default). These checks read organisation and
 repository configuration through the GitHub REST API only. They do not clone
 repositories, read secret values or execute workflows. Workflow files are
 optionally passed to locally installed `zizmor` and `actionlint` analyzers;
