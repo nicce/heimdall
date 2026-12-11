@@ -56,7 +56,7 @@ def roles_by_member(policy: Json) -> dict[str, set[str]]:
 
 def is_google_managed_sa(email: str) -> bool:
     local, _, domain = email.lower().partition("@")
-    if not domain.endswith("gserviceaccount.com"):
+    if domain != "gserviceaccount.com" and not domain.endswith(".gserviceaccount.com"):
         return False
     return bool(
         _GOOGLE_MANAGED_LOCAL.match(local)
