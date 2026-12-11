@@ -1,5 +1,6 @@
 # Heimdall
 
+[![Latest release](https://img.shields.io/github/v/release/nicce/heimdall)](https://github.com/nicce/heimdall/releases/latest)
 [![Quality](https://github.com/nicce/heimdall/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/nicce/heimdall/actions/workflows/quality.yml)
 
 Reusable Python modules for security assessments of **GCP foundation & Landing Zone**, **workloads on GKE**, and **GitHub & GitHub Actions**, checked against CIS Benchmarks and Google Cloud / GitHub security best practices.
