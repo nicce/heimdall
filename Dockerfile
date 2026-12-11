@@ -11,7 +11,7 @@ ARG UV_IMAGE=uv-base
 
 # Explicit FROM references let Dependabot update the pinned base images.
 FROM python:3.11-slim-trixie@sha256:e88e9763f943ec1834f992a4b51e0f24500486803e8bc534e5767af9ea65f6ce AS python-base
-FROM ghcr.io/astral-sh/uv:0.7.6@sha256:c467e9b5da1e763ee5841f9ae51020d11569ca08991a05367ceca6eda0be9b16 AS uv-base
+FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv-base
 
 FROM ${UV_IMAGE} AS uv
 
