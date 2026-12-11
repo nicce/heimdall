@@ -12,8 +12,8 @@ Security Guide v1.0; OpenSSF Scorecard v5.
 
 Prowler is the default engine for `heimdall scan gcp`, `heimdall scan gke` and `heimdall scan github`.
 These results come from a third-party tool, pinned to 5.44.x, so its checks, severities and
-compliance mappings are Prowler's, not `heimdall`'s. Native and Prowler coverage overlaps and is
-not mapped or merged yet; run `--engine all` to see both.
+compliance mappings are Prowler's, not `heimdall`'s. Native and Prowler findings are not merged; see [spec 0019](../specs/0019-native-check-retirement.md)
+for retired checks and their coverage differences.
 
 Four checks run Prowler; each yields one finding per Prowler result, with the Prowler check ID and
 every compliance requirement ID it reports as references.
@@ -49,33 +49,13 @@ Overlap with native/Prowler checks is not merged (see spec 0014).
 
 Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
 
-**Automated checks: 25**
+**Automated checks: 5**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
 | `gcp.apikeys.application_restrictions` | MEDIUM | CIS GCP v5.0.0 1.14 | API keys are restricted to specific hosts and apps |
 | `gcp.iam.no_consumer_accounts` | HIGH | CIS GCP v5.0.0 1.2 | Only corporate identities are granted IAM roles |
-| `gcp.iam.no_project_level_sa_impersonation` | HIGH | CIS GCP v5.0.0 1.7 | Service account impersonation roles are not granted at project level |
-| `gcp.iam.no_user_managed_sa_keys` | HIGH | CIS GCP v5.0.0 1.5 | Service accounts have no user-managed keys |
-| `gcp.iam.sa_key_rotation` | MEDIUM | CIS GCP v5.0.0 1.8 | User-managed service account keys are rotated every 90 days |
-| `gcp.iam.sa_no_admin_roles` | HIGH | CIS GCP v5.0.0 1.6 | Service accounts have no admin privileges |
-| `gcp.iam.sa_separation_of_duties` | MEDIUM | CIS GCP v5.0.0 1.9 | Separation of duties for service account administration |
-| `gcp.kms.key_rotation` | MEDIUM | CIS GCP v5.0.0 1.11 | Cloud KMS symmetric keys rotate at least every 90 days |
-| `gcp.kms.no_public_keys` | HIGH | CIS GCP v5.0.0 1.10 | Cloud KMS keys are not publicly accessible |
-| `gcp.kms.separation_of_duties` | MEDIUM | CIS GCP v5.0.0 1.12 | Separation of duties for Cloud KMS |
-| `gcp.logging.asset_inventory_enabled` | LOW | CIS GCP v5.0.0 2.14 | Cloud Asset Inventory is enabled |
-| `gcp.logging.audit_logs_all_services` | MEDIUM | CIS GCP v5.0.0 2.1 | Data Access audit logs are enabled for all services |
-| `gcp.logging.sink_all_logs` | HIGH | CIS GCP v5.0.0 2.3 | A log sink exports all log entries |
-| `gcp.logging.sink_retention_locked` | MEDIUM | CIS GCP v5.0.0 2.4 | Log sink destinations have locked retention |
-| `gcp.network.dns_logging` | LOW | CIS GCP v5.0.0 2.13 | Cloud DNS logging is enabled for all VPC networks |
-| `gcp.network.lb_logging_enabled` | LOW | CIS GCP v5.0.0 2.17 | Logging is enabled for HTTP(S) load balancers |
-| `gcp.network.no_default_network` | MEDIUM | CIS GCP v5.0.0 3.1 | The default network does not exist |
-| `gcp.network.no_legacy_networks` | MEDIUM | CIS GCP v5.0.0 3.2 | Legacy networks do not exist |
-| `gcp.network.no_rdp_from_internet` | HIGH | CIS GCP v5.0.0 3.7 | RDP is not allowed from the internet |
-| `gcp.network.no_ssh_from_internet` | HIGH | CIS GCP v5.0.0 3.6 | SSH is not allowed from the internet |
 | `gcp.network.ssl_policy_strong` | MEDIUM | CIS GCP v5.0.0 3.11 | HTTPS and SSL proxy load balancers do not use weak cipher suites |
-| `gcp.network.subnet_flow_logs` | MEDIUM | CIS GCP v5.0.0 3.10 | VPC flow logs are enabled on every subnet |
-| `gcp.org.essential_contacts` | MEDIUM | CIS GCP v5.0.0 1.17 | Essential contacts are configured for the organisation |
 | `gcp.orgpolicy.baseline` | MEDIUM | Google Cloud security foundations blueprint Organization policy constraints | Baseline organisation policy constraints are enforced |
 | `gcp.sql.deletion_protection` | LOW | CIS GCP v5.0.0 6.9 | Cloud SQL instances have deletion protection enabled |
 
@@ -88,7 +68,7 @@ policies, Kubernetes Secrets, Services or Ingresses. The default Prowler engine 
 in-cluster scan (see above) for part of that surface; see the
 [GKE manual checklist](manual-checks/gcp-workloads-gke.md) for what remains manual.
 
-**Automated checks: 22**
+**Automated checks: 19**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
@@ -101,16 +81,13 @@ in-cluster scan (see above) for part of that surface; see the
 | `gke.network.flow_logs_and_intranode_visibility` | MEDIUM | CIS GKE v1.6.0 5.6.1 | VPC Flow Logs and intranode visibility are enabled |
 | `gke.network.network_policy_enabled` | MEDIUM | CIS GKE v1.6.0 4.3.1 | Network Policy enforcement is enabled |
 | `gke.network.private_endpoint_enabled` | HIGH | CIS GKE v1.6.0 5.6.4 | Private control-plane endpoint is enabled |
-| `gke.network.private_nodes_enabled` | HIGH | CIS GKE v1.6.0 5.6.5 | Private nodes are enabled |
 | `gke.network.vpc_native` | MEDIUM | CIS GKE v1.6.0 5.6.2 | VPC-native networking is enabled |
 | `gke.nodes.auto_repair_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.2 | Node auto-repair is enabled |
 | `gke.nodes.auto_upgrade_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.3 | Node auto-upgrade is enabled |
 | `gke.nodes.cos_containerd` | MEDIUM | CIS GKE v1.6.0 5.5.1 | Node pools use COS_CONTAINERD |
-| `gke.nodes.integrity_monitoring_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.6 | Shielded node integrity monitoring is enabled |
 | `gke.nodes.secure_boot_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.7 | Shielded node Secure Boot is enabled |
 | `gke.nodes.shielded_nodes_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.5 | Shielded GKE Nodes are enabled |
 | `gke.observability.logging_monitoring_enabled` | MEDIUM | CIS GKE v1.6.0 5.7.1 | Cloud Logging and Monitoring are enabled |
-| `gke.registry.vulnerability_scanning_enabled` | HIGH | CIS GKE v1.6.0 5.1.1 | Container image vulnerability scanning is enabled |
 | `gke.secrets.application_layer_encryption` | HIGH | CIS GKE v1.6.0 5.3.1 | Kubernetes Secrets use application-layer encryption |
 | `gke.security.posture_enabled` | MEDIUM | Google GKE security posture mode | GKE security posture scanning is enabled |
 | `gke.supply_chain.binary_authorization_enabled` | HIGH | Google GKE hardening guide Binary Authorization | Binary Authorization is enabled |

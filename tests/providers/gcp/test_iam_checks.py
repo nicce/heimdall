@@ -5,21 +5,14 @@ from __future__ import annotations
 from heimdall.core import Status
 from heimdall.providers.gcp.checks.iam import (
     NoConsumerAccounts,
-    NoProjectLevelSaImpersonation,
-    NoUserManagedSaKeys,
-    SaKeyRotation,
-    SaNoAdminRoles,
-    SaSeparationOfDuties,
 )
 from heimdall.providers.gcp.iam import is_google_managed_sa, is_user_managed_sa, parse_member
 from tests.providers.gcp.fake import (
     FakeGcpApi,
     api_with_projects,
-    days_ago,
     make_env,
     policy,
     run_check,
-    statuses,
 )
 
 USER_SA = "app@p1.iam.gserviceaccount.com"
@@ -85,91 +78,3 @@ def test_consumer_accounts_respect_allowed_domains() -> None:
         f.evidence["member"] for f in run_check(NoConsumerAccounts, env) if f.status is Status.FAIL
     ]
     assert failed == ["group:team@partner.org", "user:bob@gmail.com"]
-
-
-def _keys_api(*keys: dict[str, object]) -> FakeGcpApi:
-    api = api_with_projects("p1")
-    api.set(
-        "list_service_accounts",
-        "p1",
-        value=[
-            {"email": USER_SA},
-            {"email": "service-1@gcp-sa-logging.iam.gserviceaccount.com"},
-        ],
-    )
-    api.set("list_user_managed_keys", USER_SA, value=list(keys))
-    api.fail(
-        "list_user_managed_keys",
-        "service-1@gcp-sa-logging.iam.gserviceaccount.com",
-        error=AssertionError("Google-managed accounts must not be queried"),
-    )
-    return api
-
-
-def test_user_managed_keys() -> None:
-    """REQ-0003-30"""
-    assert statuses(run_check(NoUserManagedSaKeys, make_env(_keys_api()))) == [Status.PASS]
-    findings = run_check(NoUserManagedSaKeys, make_env(_keys_api({"name": "k1"}, {"name": "k2"})))
-    assert statuses(findings) == [Status.FAIL, Status.FAIL]
-    assert findings[0].evidence["service_account"] == USER_SA
-
-
-def test_key_rotation() -> None:
-    """REQ-0003-30"""
-    env = make_env(
-        _keys_api(
-            {"name": "old", "validAfterTime": days_ago(91)},
-            {"name": "new", "validAfterTime": days_ago(30)},
-            {"name": "unknown"},
-        )
-    )
-    by_name = {f.resource: f.status for f in run_check(SaKeyRotation, env)}
-    assert by_name == {"old": Status.FAIL, "new": Status.PASS, "unknown": Status.WARN}
-    assert statuses(run_check(SaKeyRotation, make_env(_keys_api()))) == [Status.PASS]
-
-
-def _project_policy(*bindings: tuple[str, list[str]]) -> FakeGcpApi:
-    return api_with_projects("p1").set("get_iam_policy", "projects/p1", value=policy(*bindings))
-
-
-def test_sa_admin_roles() -> None:
-    """REQ-0003-30, REQ-0003-31"""
-    api = _project_policy(
-        ("roles/editor", [f"serviceAccount:{DEFAULT_COMPUTE_SA}"]),
-        ("roles/compute.admin", [f"serviceAccount:{USER_SA}", "user:a@example.com"]),
-        ("roles/owner", ["serviceAccount:service-1@gcp-sa-x.iam.gserviceaccount.com"]),
-        ("roles/viewer", [f"serviceAccount:{USER_SA}"]),
-    )
-    findings = run_check(SaNoAdminRoles, make_env(api))
-    assert sorted(f.evidence["role"] for f in findings) == ["roles/compute.admin", "roles/editor"]
-    assert set(statuses(findings)) == {Status.FAIL}
-    clean = _project_policy(("roles/viewer", [f"serviceAccount:{USER_SA}"]))
-    assert statuses(run_check(SaNoAdminRoles, make_env(clean))) == [Status.PASS]
-
-
-def test_project_level_impersonation() -> None:
-    """REQ-0003-30"""
-    api = _project_policy(
-        ("roles/iam.serviceAccountUser", ["user:a@example.com"]),
-        ("roles/iam.serviceAccountTokenCreator", ["group:g@example.com"]),
-    )
-    assert statuses(run_check(NoProjectLevelSaImpersonation, make_env(api))) == [
-        Status.FAIL,
-        Status.FAIL,
-    ]
-    clean = _project_policy(("roles/viewer", ["user:a@example.com"]))
-    assert statuses(run_check(NoProjectLevelSaImpersonation, make_env(clean))) == [Status.PASS]
-
-
-def test_sa_separation_of_duties() -> None:
-    """REQ-0003-30"""
-    api = _project_policy(
-        ("roles/iam.serviceAccountAdmin", ["user:a@example.com", "user:b@example.com"]),
-        ("roles/iam.serviceAccountUser", ["user:a@example.com"]),
-    )
-    findings = run_check(SaSeparationOfDuties, make_env(api))
-    assert [(f.status, f.evidence["member"]) for f in findings] == [
-        (Status.FAIL, "user:a@example.com")
-    ]
-    clean = _project_policy(("roles/iam.serviceAccountAdmin", ["user:a@example.com"]))
-    assert statuses(run_check(SaSeparationOfDuties, make_env(clean))) == [Status.PASS]

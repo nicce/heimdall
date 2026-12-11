@@ -170,24 +170,6 @@ class ShieldedNodesEnabled(ClusterCheck):
 
 
 @register
-class IntegrityMonitoringEnabled(_BooleanNodeCheck):
-    metadata = CheckMetadata(
-        id="gke.nodes.integrity_monitoring_enabled",
-        title="Shielded node integrity monitoring is enabled",
-        description="Every node pool must enable Shielded VM integrity monitoring.",
-        provider=PROVIDER,
-        scope=SCOPE,
-        severity=Severity.MEDIUM,
-        references=cis("5.5.6"),
-        remediation="Enable integrity monitoring on every node pool.",
-    )
-    field_path = ("config", "shieldedInstanceConfig", "enableIntegrityMonitoring")
-    evidence_key = "integrity_monitoring"
-    success_message = "Integrity monitoring is enabled"
-    fail_message = "Integrity monitoring is disabled"
-
-
-@register
 class SecureBootEnabled(_BooleanNodeCheck):
     metadata = CheckMetadata(
         id="gke.nodes.secure_boot_enabled",

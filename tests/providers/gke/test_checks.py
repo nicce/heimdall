@@ -27,10 +27,14 @@ def test_replaced_checks_are_not_registered() -> None:
     ids = {check.metadata.id for check in default_registry.select()}
     assert "gke.identity.no_default_node_service_account" not in ids
     assert "gke.nodes.insecure_kubelet_readonly_port_disabled" not in ids
+    assert "gke.registry.vulnerability_scanning_enabled" not in ids
+    assert "gke.network.private_nodes_enabled" not in ids
+    assert "gke.nodes.integrity_monitoring_enabled" not in ids
     assert {
         "gke.identity.metadata_server_enabled",
         "prowler.gke.cluster_scan",
         "prowler.gke.in_cluster_scan",
+        "prowler.gcp.scan",
     } <= ids
 
 
@@ -50,7 +54,7 @@ def test_insecure_baseline_fails(check_cls: Any) -> None:
     cluster = secure_cluster()
     pool = secure_node_pool()
     api = gke_api(cluster=cluster, node_pools=[pool])
-    _make_insecure(check_cls.metadata.id, cluster, pool, api)
+    _make_insecure(check_cls.metadata.id, cluster, pool)
 
     findings = run_gke_check(check_cls, api)
 
@@ -160,7 +164,7 @@ def test_ambiguous_short_subnetwork_name_is_error() -> None:
     assert "could not be uniquely resolved" in findings[0].message
 
 
-def _make_insecure(check_id: str, cluster: dict[str, Any], pool: dict[str, Any], api: Any) -> None:
+def _make_insecure(check_id: str, cluster: dict[str, Any], pool: dict[str, Any]) -> None:
     cluster_paths: dict[str, tuple[tuple[str, ...], Any]] = {
         "gke.auth.client_certificates_disabled": (
             ("masterAuth", "clientCertificateConfig", "issueClientCertificate"),
@@ -184,10 +188,6 @@ def _make_insecure(check_id: str, cluster: dict[str, Any], pool: dict[str, Any],
             ("privateClusterConfig", "enablePrivateEndpoint"),
             False,
         ),
-        "gke.network.private_nodes_enabled": (
-            ("privateClusterConfig", "enablePrivateNodes"),
-            False,
-        ),
         "gke.network.vpc_native": (("ipAllocationPolicy", "useIpAliases"), False),
         "gke.nodes.shielded_nodes_enabled": (("shieldedNodes", "enabled"), False),
         "gke.secrets.application_layer_encryption": (
@@ -208,10 +208,6 @@ def _make_insecure(check_id: str, cluster: dict[str, Any], pool: dict[str, Any],
         "gke.nodes.auto_repair_enabled": (("management", "autoRepair"), False),
         "gke.nodes.auto_upgrade_enabled": (("management", "autoUpgrade"), False),
         "gke.nodes.cos_containerd": (("config", "imageType"), "UBUNTU_CONTAINERD"),
-        "gke.nodes.integrity_monitoring_enabled": (
-            ("config", "shieldedInstanceConfig", "enableIntegrityMonitoring"),
-            False,
-        ),
         "gke.nodes.secure_boot_enabled": (
             ("config", "shieldedInstanceConfig", "enableSecureBoot"),
             False,
@@ -244,13 +240,5 @@ def _make_insecure(check_id: str, cluster: dict[str, Any], pool: dict[str, Any],
         return
     if check_id == "gke.observability.logging_monitoring_enabled":
         cluster["loggingConfig"] = {"componentConfig": {"enableComponents": []}}
-        return
-    if check_id == "gke.registry.vulnerability_scanning_enabled":
-        api.set(
-            "get_service",
-            "p1",
-            "containerscanning.googleapis.com",
-            value={"state": "DISABLED"},
-        )
         return
     raise AssertionError(f"No insecure fixture for {check_id}")

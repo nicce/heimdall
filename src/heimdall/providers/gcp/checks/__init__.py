@@ -6,8 +6,6 @@ This package must not import ``googleapiclient`` (REQ-0003-02).
 from heimdall.providers.gcp.checks import (
     apikeys,
     iam,
-    kms,
-    logging,
     network,
     org,
     sql,
@@ -16,8 +14,6 @@ from heimdall.providers.gcp.checks import (
 __all__ = [
     "apikeys",
     "iam",
-    "kms",
-    "logging",
     "network",
     "org",
     "sql",

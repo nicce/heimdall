@@ -46,22 +46,22 @@ Grant these at the **organisation** for `--org` scans, or at the folder or proje
 
 | Role | Used by |
 |------|---------|
-| `roles/iam.securityReviewer` | IAM policies on org, folders, projects and KMS keys; listing service accounts and their keys (`gcp.iam.*`, `gcp.kms.no_public_keys`, `gcp.logging.audit_logs_all_services`) |
+| `roles/iam.securityReviewer` | IAM policies on org, folders and projects (`gcp.iam.*`); Prowler IAM and KMS checks |
 | `roles/browser` | Folder and project discovery (`resourcemanager.folders.list`, `resourcemanager.projects.list`/`get`) |
-| `roles/cloudkms.viewer` | `gcp.kms.*` (list locations, key rings and keys) |
+| `roles/cloudkms.viewer` | Prowler Cloud KMS checks (list locations, key rings and keys) |
 | `roles/serviceusage.apiKeysViewer` | `gcp.apikeys.*` |
-| `roles/serviceusage.serviceUsageViewer` | `gcp.logging.asset_inventory_enabled` |
-| `roles/essentialcontacts.viewer` | `gcp.org.essential_contacts` |
+| `roles/serviceusage.serviceUsageViewer` | Prowler Cloud Asset Inventory check |
+| `roles/essentialcontacts.viewer` | Prowler essential contacts check |
 | `roles/orgpolicy.policyViewer` | `gcp.orgpolicy.baseline` |
-| `roles/logging.viewer` | `gcp.logging.sink_*` (sinks and log buckets), Prowler log metrics |
+| `roles/logging.viewer` | Prowler log sinks and metrics |
 | `roles/monitoring.viewer` | Prowler alert policies |
-| A custom role with `storage.buckets.list`, `storage.buckets.get` and `storage.buckets.getIamPolicy` | Prowler Cloud Storage checks and `gcp.logging.sink_retention_locked` (sink destination buckets) |
-| `roles/compute.networkViewer` | `gcp.network.*` (networks, subnets, firewalls) |
-| `roles/compute.viewer` | Prowler Compute checks, `gcp.network.lb_logging_enabled`, `gcp.network.ssl_policy_strong`. Includes everything in `roles/compute.networkViewer` |
+| A custom role with `storage.buckets.list`, `storage.buckets.get` and `storage.buckets.getIamPolicy` | Prowler Cloud Storage checks |
+| `roles/compute.networkViewer` | Prowler network checks and the GKE flow-logs check |
+| `roles/compute.viewer` | Prowler Compute checks and `gcp.network.ssl_policy_strong`. Includes everything in `roles/compute.networkViewer` |
 | `roles/cloudsql.viewer` | `gcp.sql.*` |
 | `roles/bigquery.metadataViewer` | Prowler BigQuery checks (datasets, tables and their metadata; no table data) |
 | `roles/dataproc.viewer` | Prowler Dataproc checks |
-| `roles/dns.reader` | Prowler DNS checks and `gcp.network.dns_logging` |
+| `roles/dns.reader` | Prowler DNS checks |
 | `roles/container.clusterViewer` | GKE cluster and node-pool configuration (`gke.*`) |
 
 `roles/storage.legacyBucketReader` grants `storage.buckets.get` but is granted per bucket and can't list buckets, so a custom role is the simplest least-privilege option for Cloud Storage.
@@ -103,13 +103,12 @@ The minimal predefined roles for `heimdall scan gke` are:
 | Role | Used by |
 |------|---------|
 | `roles/container.clusterViewer` | List cluster and node-pool configuration for all `gke.*` checks |
-| `roles/serviceusage.serviceUsageViewer` | Check whether Container Scanning is enabled (`gke.registry.vulnerability_scanning_enabled`) |
 | `roles/compute.networkViewer` | Read VPC Flow Logs state on the cluster subnetwork (`gke.network.flow_logs_and_intranode_visibility`) |
 
 Grant the roles on each scanned project. The scanner needs
-`container.googleapis.com`, `serviceusage.googleapis.com` and
-`compute.googleapis.com`; `containerscanning.googleapis.com` is the service
-whose enabled state is assessed. With `--engine native` the scan does not require Kubernetes RBAC,
+`container.googleapis.com` and `compute.googleapis.com`. Container Scanning API
+enablement is assessed by the Prowler GCP scan, not the GKE-only scan.
+With `--engine native` the scan does not require Kubernetes RBAC,
 kubeconfig credentials, access to Kubernetes Secrets, privileged workloads or
 node access.
 

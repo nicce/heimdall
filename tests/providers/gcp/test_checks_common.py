@@ -13,29 +13,9 @@ H, M, L = Severity.HIGH, Severity.MEDIUM, Severity.LOW
 
 EXPECTED: dict[str, tuple[Severity, tuple[str, ...]]] = {
     "gcp.iam.no_consumer_accounts": (H, ("1.2",)),
-    "gcp.iam.no_user_managed_sa_keys": (H, ("1.5",)),
-    "gcp.iam.sa_no_admin_roles": (H, ("1.6",)),
-    "gcp.iam.no_project_level_sa_impersonation": (H, ("1.7",)),
-    "gcp.iam.sa_key_rotation": (M, ("1.8",)),
-    "gcp.iam.sa_separation_of_duties": (M, ("1.9",)),
-    "gcp.kms.no_public_keys": (H, ("1.10",)),
-    "gcp.kms.key_rotation": (M, ("1.11",)),
-    "gcp.kms.separation_of_duties": (M, ("1.12",)),
     "gcp.apikeys.application_restrictions": (M, ("1.14",)),
-    "gcp.org.essential_contacts": (M, ("1.17",)),
     "gcp.orgpolicy.baseline": (M, ()),
-    "gcp.logging.audit_logs_all_services": (M, ("2.1",)),
-    "gcp.logging.sink_all_logs": (H, ("2.3",)),
-    "gcp.logging.sink_retention_locked": (M, ("2.4",)),
-    "gcp.network.dns_logging": (L, ("2.13",)),
-    "gcp.logging.asset_inventory_enabled": (L, ("2.14",)),
-    "gcp.network.no_default_network": (M, ("3.1",)),
-    "gcp.network.no_legacy_networks": (M, ("3.2",)),
-    "gcp.network.no_ssh_from_internet": (H, ("3.6",)),
-    "gcp.network.no_rdp_from_internet": (H, ("3.7",)),
-    "gcp.network.subnet_flow_logs": (M, ("3.10",)),
     # spec 0004
-    "gcp.network.lb_logging_enabled": (L, ("2.17",)),
     "gcp.network.ssl_policy_strong": (M, ("3.11",)),
     "gcp.sql.deletion_protection": (L, ("6.9",)),
 }
@@ -50,7 +30,7 @@ API_METHODS = [
 
 def test_registered_checks_match_spec_table() -> None:
     """REQ-0003-30, REQ-0004-20, REQ-0004-21, REQ-0004-22"""
-    assert len(EXPECTED) == 25
+    assert len(EXPECTED) == 5
     registered = {c.metadata.id: c.metadata for c in GCP_CHECKS}
     assert set(registered) == set(EXPECTED)
     for check_id, (severity, cis_ids) in EXPECTED.items():

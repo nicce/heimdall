@@ -127,7 +127,7 @@ one cluster-scoped `SKIPPED` finding.
 | `gke.auth.client_certificates_disabled` | 2.1.1 | HIGH | PASS only when issuing legacy client certificates is disabled. |
 | `gke.nodes.insecure_kubelet_readonly_port_disabled` | 3.2.4 | HIGH | PASS only when each exposed node-pool configuration disables the insecure kubelet read-only port. |
 | `gke.network.network_policy_enabled` | 4.3.1 | MEDIUM | PASS when Kubernetes Network Policy is enabled or Dataplane V2 provides policy enforcement. This does not assert that namespace policies exist. |
-| `gke.registry.vulnerability_scanning_enabled` | 5.1.1 | HIGH | PASS when the Container Scanning API is enabled in the project. This does not assert that deployed images are vulnerability-free. |
+| `gke.registry.vulnerability_scanning_enabled` | 5.1.1 | HIGH | Retired; see [0019](0019-native-check-retirement.md). |
 | `gke.identity.no_default_node_service_account` | 5.2.1 | HIGH | FAIL when a Standard node pool uses an omitted/default service account or the Compute Engine default service account. |
 | `gke.identity.workload_identity_enabled` | 5.2.2 | HIGH | PASS when the cluster workload pool is `PROJECT_ID.svc.id.goog`. This does not assess workload service-account mappings or IAM privilege. |
 | `gke.secrets.application_layer_encryption` | 5.3.1 | HIGH | PASS when application-layer secrets encryption is active and names a Cloud KMS key. |
@@ -137,13 +137,13 @@ one cluster-scoped `SKIPPED` finding.
 | `gke.nodes.auto_upgrade_enabled` | 5.5.3 | MEDIUM | PASS when auto-upgrade is enabled for every exposed node pool. |
 | `gke.cluster.release_channel_enabled` | 5.5.4 | MEDIUM | PASS when the cluster is enrolled in a named release channel rather than `UNSPECIFIED`. |
 | `gke.nodes.shielded_nodes_enabled` | 5.5.5 | MEDIUM | PASS when Shielded GKE Nodes are enabled for the cluster. |
-| `gke.nodes.integrity_monitoring_enabled` | 5.5.6 | MEDIUM | PASS when integrity monitoring is enabled for every exposed node pool. |
+| `gke.nodes.integrity_monitoring_enabled` | 5.5.6 | MEDIUM | Retired; see [0019](0019-native-check-retirement.md). |
 | `gke.nodes.secure_boot_enabled` | 5.5.7 | MEDIUM | PASS when Secure Boot is enabled for every exposed node pool. |
 | `gke.network.flow_logs_and_intranode_visibility` | 5.6.1 | MEDIUM | PASS when intranode visibility is enabled and the cluster subnetwork has VPC Flow Logs enabled. |
 | `gke.network.vpc_native` | 5.6.2 | MEDIUM | PASS when alias IPs/VPC-native networking are enabled. |
 | `gke.network.authorized_networks_enabled` | 5.6.3 | HIGH | PASS when control-plane authorized networks are enabled. |
 | `gke.network.private_endpoint_enabled` | 5.6.4 | HIGH | PASS when the private control-plane endpoint is enabled and the public IP endpoint is explicitly disabled, handling both legacy and current Container API response fields. |
-| `gke.network.private_nodes_enabled` | 5.6.5 | HIGH | PASS when nodes have internal addresses only. |
+| `gke.network.private_nodes_enabled` | 5.6.5 | HIGH | Retired; see [0019](0019-native-check-retirement.md). |
 | `gke.observability.logging_monitoring_enabled` | 5.7.1 | MEDIUM | PASS when Cloud Logging and Cloud Monitoring are enabled for required system components; disabled services or explicitly omitted system components FAIL. |
 
 ### Google GKE hardening checks
@@ -207,7 +207,6 @@ src/heimdall/providers/gke/
     ├── network.py
     ├── nodes.py
     ├── observability.py
-    ├── registry.py
     ├── secrets.py
     ├── security.py
     └── supply_chain.py

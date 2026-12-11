@@ -234,6 +234,74 @@ monitoring project, disabled checks, all native alert condition types or
 notification-channel warnings. The now-inapplicable `--monitoring-project`
 option is removed from both scan commands and rejected if supplied.
 
+### Network batch
+
+| Native ID | Prowler 5.44.0 GCP check ID |
+|---|---|
+| `gcp.network.dns_logging` | `compute_network_dns_logging_enabled` |
+| `gcp.network.no_default_network` | `compute_network_default_in_use` |
+| `gcp.network.no_legacy_networks` | `compute_network_not_legacy` |
+| `gcp.network.no_ssh_from_internet` | `compute_firewall_ssh_access_from_the_internet_allowed` |
+| `gcp.network.no_rdp_from_internet` | `compute_firewall_rdp_access_from_the_internet_allowed` |
+| `gcp.network.subnet_flow_logs` | `compute_subnet_flow_logs_enabled` |
+| `gcp.network.lb_logging_enabled` | `compute_loadbalancer_logging_enabled` |
+
+Prowler matches DNS policies to networks by name alone, so same-named networks
+in different projects can produce false PASS results. The CIS 2.13 catalog
+entry has no check mapping. Prowler's firewall checks do not recognize IPv6
+`::/0` or protocol `6` and
+do not inspect the disabled flag. Its flow-log check does not evaluate sampling
+or metadata fidelity. Its load-balancer check inspects default backends of URL
+maps rather than every HTTP backend service. Network collection errors can
+omit results or result in a false PASS for default-network absence.
+
+### Identity, KMS and logging batch
+
+| Native ID | Prowler 5.44.0 GCP check ID |
+|---|---|
+| `gcp.iam.no_user_managed_sa_keys` | `iam_sa_no_user_managed_keys` |
+| `gcp.iam.sa_no_admin_roles` | `iam_sa_no_administrative_privileges` |
+| `gcp.iam.no_project_level_sa_impersonation` | `iam_no_service_roles_at_project_level` |
+| `gcp.iam.sa_key_rotation` | `iam_sa_user_managed_key_rotate_90_days` |
+| `gcp.iam.sa_separation_of_duties` | `iam_role_sa_enforce_separation_of_duties` |
+| `gcp.kms.no_public_keys` | `kms_key_not_publicly_accessible` |
+| `gcp.kms.key_rotation` | `kms_key_rotation_max_90_days` |
+| `gcp.kms.separation_of_duties` | `iam_role_kms_enforce_separation_of_duties` |
+| `gcp.logging.audit_logs_all_services` | `iam_audit_logs_enabled` |
+| `gcp.logging.sink_all_logs` | `logging_sink_created` |
+| `gcp.logging.sink_retention_locked` | `cloudstorage_bucket_log_retention_policy_lock` |
+| `gcp.logging.asset_inventory_enabled` | `iam_cloud_asset_inventory_enabled` |
+| `gcp.org.essential_contacts` | `iam_organization_essential_contacts_configured` |
+
+Prowler's service-account duties check fails on either role, even without a
+conflict; its KMS duties result depends on binding order. A KMS IAM-read error
+can result in a false public-access PASS. Rotation checks round durations and
+Prowler evaluates additional key types. Its audit check passes for any
+project audit configuration without checking required types, exemptions, or
+inherited configuration. Sink retention covers Cloud Storage destinations
+but not Cloud Logging buckets; Prowler's sink detection and aggregation
+differ. The contact check only requires any contact, not all categories.
+The Prowler CIS catalog maps 1.9 and 2.3 to unrelated checks rather than these
+service-account duties and sink checks.
+
+### GKE scanning and nodes
+
+| Native ID | Prowler 5.44.0 GCP check ID |
+|---|---|
+| `gke.registry.vulnerability_scanning_enabled` | `gcr_container_scanning_enabled` |
+| `gke.network.private_nodes_enabled` | `compute_instance_public_ip` |
+| `gke.nodes.integrity_monitoring_enabled` | `compute_instance_shielded_vm_enabled` |
+
+Both assess `containerscanning.googleapis.com`, but Prowler reports per project
+rather than per cluster. The replacement runs in `prowler.gcp.scan`, not the
+GKE-only Prowler scan; users must include the GCP provider. Prowler may report
+FAIL after service collection errors where the native check reported ERROR.
+The Compute checks examine existing VM instances rather than the GKE cluster
+or node-pool configuration, including VMs unrelated to GKE. They do not prove
+future nodes will be private or have integrity monitoring, and may omit nodes
+when VM collection fails. Public-IP detection requires `natIP`; the Shielded VM
+check also requires vTPM. These checks likewise require the GCP provider.
+
 ### Remaining checks
 
 The remaining native checks have not yet been individually assessed for

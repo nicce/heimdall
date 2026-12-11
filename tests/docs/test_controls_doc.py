@@ -192,9 +192,19 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
     }
     manual = _manual_table()
     prowler_checks = {
+        "1.5": "iam_sa_no_user_managed_keys",
+        "1.6": "iam_sa_no_administrative_privileges",
+        "1.7": "iam_no_service_roles_at_project_level",
+        "1.8": "iam_sa_user_managed_key_rotate_90_days",
+        "1.10": "kms_key_not_publicly_accessible",
+        "1.11": "kms_key_rotation_max_90_days",
+        "1.12": "iam_role_kms_enforce_separation_of_duties",
         "1.13": "apikeys_key_exists",
         "1.15": "apikeys_api_restrictions_configured",
         "1.16": "apikeys_key_rotated_in_90_days",
+        "1.17": "iam_organization_essential_contacts_configured",
+        "2.1": "iam_audit_logs_enabled",
+        "2.4": "cloudstorage_bucket_log_retention_policy_lock",
         "2.5": "logging_log_metric_filter_and_alert_for_project_ownership_changes_enabled",
         "2.6": "logging_log_metric_filter_and_alert_for_audit_configuration_changes_enabled",
         "2.7": "logging_log_metric_filter_and_alert_for_custom_role_changes_enabled",
@@ -205,9 +215,16 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
         "2.12": (
             "logging_log_metric_filter_and_alert_for_sql_instance_configuration_changes_enabled"
         ),
+        "2.14": "iam_cloud_asset_inventory_enabled",
+        "2.17": "compute_loadbalancer_logging_enabled",
+        "3.1": "compute_network_default_in_use",
+        "3.2": "compute_network_not_legacy",
         "3.3": "dns_dnssec_disabled",
         "3.4": "dns_rsasha1_in_use_to_key_sign_in_dnssec",
         "3.5": "dns_rsasha1_in_use_to_zone_sign_in_dnssec",
+        "3.6": "compute_firewall_ssh_access_from_the_internet_allowed",
+        "3.7": "compute_firewall_rdp_access_from_the_internet_allowed",
+        "3.10": "compute_subnet_flow_logs_enabled",
         "4.1": "compute_instance_default_service_account_in_use",
         "4.2": "compute_instance_default_service_account_in_use_with_full_api_access",
         "4.3": "compute_instance_block_project_wide_ssh_keys_disabled",
@@ -250,6 +267,18 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
     requirements = {item["Id"]: item["Checks"] for item in catalog["Requirements"]}
     for control, check in prowler_checks.items():
         assert check in requirements[control]
+    for service, control, check in (
+        ("iam", "1.9", "iam_role_sa_enforce_separation_of_duties"),
+        ("logging", "2.3", "logging_sink_created"),
+        ("compute", "2.13", "compute_network_dns_logging_enabled"),
+    ):
+        assert check not in requirements[control]
+        metadata = json.loads(
+            distribution("prowler")
+            .locate_file(f"prowler/providers/gcp/services/{service}/{check}/{check}.metadata.json")
+            .read_text()
+        )
+        assert metadata["CheckID"] == check
     assert "cloudsql_instance_public_ip" not in requirements["6.7"]
     public_ip_metadata = json.loads(
         distribution("prowler")
@@ -263,7 +292,22 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
     expected = _cis_v5_ids()
     assert len(expected) == 93
     assert not set(manual) - expected, "manual table lists unknown CIS ids"
-    assert expected - automated - set(manual) - set(prowler_checks) == {"6.7"}
+    assert expected - automated - set(manual) - set(prowler_checks) == {"1.9", "2.3", "2.13", "6.7"}
+
+
+def test_gke_replacements_are_available_in_prowler_gcp() -> None:
+    """REQ-0019-03/06: the replacements run via the GCP provider."""
+    for service, check in (
+        ("gcr", "gcr_container_scanning_enabled"),
+        ("compute", "compute_instance_public_ip"),
+        ("compute", "compute_instance_shielded_vm_enabled"),
+    ):
+        metadata = json.loads(
+            distribution("prowler")
+            .locate_file(f"prowler/providers/gcp/services/{service}/{check}/{check}.metadata.json")
+            .read_text()
+        )
+        assert metadata["CheckID"] == check
 
 
 def test_manual_table_entries_exist() -> None:
