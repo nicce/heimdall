@@ -118,7 +118,7 @@ def test_github_registry_has_spec_0006_checks() -> None:
         check.metadata.id
         for check in default_registry.select(providers=["github"], engines=["native", "analyzers"])
     }
-    assert len(ids) == 11
+    assert len(ids) == 10
     assert "github.org.team_creation_restricted" in ids
     assert "github.repo.branch_up_to_date_required" in ids
 
@@ -132,6 +132,7 @@ def test_retired_github_checks_are_not_registered() -> None:
             "github.org.base_permission_restricted",
             "github.org.actions_default_token_read_only",
             "github.org.actions_cannot_approve_prs",
+            "github.org.actions_sha_pinning_required",
             "github.repo.actions_default_token_read_only",
             "github.org.repo_creation_restricted",
             "github.repo.branch_admins_not_exempt",
@@ -151,7 +152,11 @@ def test_retired_github_checks_are_not_registered() -> None:
             "github.repo.status_checks_required",
         }
     )
-    assert {"github.org.team_creation_restricted", "prowler.github.scan"} <= ids
+    assert {
+        "github.org.team_creation_restricted",
+        "github.actions.zizmor",
+        "prowler.github.scan",
+    } <= ids
 
 
 def test_environment_filters_archived_and_forks() -> None:

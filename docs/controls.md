@@ -68,7 +68,7 @@ policies, Kubernetes Secrets, Services or Ingresses. The default Prowler engine 
 in-cluster scan (see above) for part of that surface; see the
 [GKE manual checklist](manual-checks/gcp-workloads-gke.md) for what remains manual.
 
-**Automated checks: 19**
+**Automated checks: 18**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
@@ -86,7 +86,6 @@ in-cluster scan (see above) for part of that surface; see the
 | `gke.nodes.auto_upgrade_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.3 | Node auto-upgrade is enabled |
 | `gke.nodes.cos_containerd` | MEDIUM | CIS GKE v1.6.0 5.5.1 | Node pools use COS_CONTAINERD |
 | `gke.nodes.secure_boot_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.7 | Shielded node Secure Boot is enabled |
-| `gke.nodes.shielded_nodes_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.5 | Shielded GKE Nodes are enabled |
 | `gke.observability.logging_monitoring_enabled` | MEDIUM | CIS GKE v1.6.0 5.7.1 | Cloud Logging and Monitoring are enabled |
 | `gke.secrets.application_layer_encryption` | HIGH | CIS GKE v1.6.0 5.3.1 | Kubernetes Secrets use application-layer encryption |
 | `gke.security.posture_enabled` | MEDIUM | Google GKE security posture mode | GKE security posture scanning is enabled |
@@ -101,16 +100,15 @@ optionally passed to locally installed `zizmor` and `actionlint` analyzers;
 their findings are reported separately below. zizmor findings carry zizmor's
 own severity (the table shows the default for unknown values) and are `WARN`
 when zizmor's confidence is low.
-Settings previously checked natively now rely on Prowler; their mappings
+Settings previously checked natively now rely on Prowler or zizmor; their mappings
 and known coverage differences are documented in
 [spec 0019](../specs/0019-native-check-retirement.md).
 
-**Automated checks: 11**
+**Automated checks: 10**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
 | `github.org.actions_allowed_actions_restricted` | HIGH | CIS SSC v1.0 3.2.1; GitHub Actions hardening security | Organisation Actions policy is restricted |
-| `github.org.actions_sha_pinning_required` | MEDIUM | CIS SSC v1.0 2.4.2; CIS SSC v1.0 3.1.7 | Organisation requires Actions to be pinned by SHA |
 | `github.org.owner_count` | MEDIUM | CIS SSC v1.0 1.3.3 | Organisation owner count is reviewed |
 | `github.org.team_creation_restricted` | LOW | CIS SSC v1.0 1.3.2 | Members cannot create teams |
 | `github.repo.branch_up_to_date_required` | LOW | CIS SSC v1.0 1.1.10 | Branches must be up to date before merging |

@@ -11,7 +11,7 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 - Core framework (spec [0001](specs/0001-core-scaffold.md)): models, check registry, runner, reporters (JSON, Markdown, CSV, SARIF, and [HTML](specs/0012-html-reports.md)) and a minimal CLI.
 - Manual review checklists (spec [0002](specs/0002-manual-check-docs.md)) in [docs/manual-checks/](docs/manual-checks/README.md) for [GCP foundation](docs/manual-checks/gcp-foundation.md), [GCP workloads & GKE](docs/manual-checks/gcp-workloads-gke.md) and [GitHub & GitHub Actions](docs/manual-checks/github-actions.md).
 - GCP provider (spec [0003](specs/0003-gcp-foundation-checks.md)): `heimdall scan gcp` includes five native checks for CIS GCP Foundation v5.0.0 and an organisation policy baseline. See the [coverage matrix](docs/controls.md) and [required permissions](docs/permissions.md).
-- GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `heimdall scan gke` includes 19 native read-only cluster and node-pool configuration checks. Some retired checks are assessed by Prowler's GCP scan, not its GKE-only scan; see [spec 0019](specs/0019-native-check-retirement.md).
+- GKE API baseline (spec [0005](specs/0005-gke-api-security-baseline.md)): `heimdall scan gke` includes 18 native read-only cluster and node-pool configuration checks. Some retired checks are assessed by Prowler's GCP scan, not its GKE-only scan; see [spec 0019](specs/0019-native-check-retirement.md).
 - Prowler engine (spec [0010](specs/0010-prowler-integration.md)): `scan gcp`, `scan gke` and `scan github` run [Prowler](https://github.com/prowler-cloud/prowler) as the default engine, as a read-only subprocess, and normalise its results. The native checks remain available with `--engine native`.
 - GitHub provider (specs [0006](specs/0006-github-security-baseline.md) and [0007](specs/0007-github-actions-workflow-checks.md)): `heimdall scan github` with read-only organisation, repository, branch/ruleset and GitHub Actions workflow assessment using pinned zizmor and actionlint analyzers.
 - Container image (spec [0011](specs/0011-container-image.md)): a `Dockerfile` with every tool bundled, for CI/CD pipelines; see [Running in a container](#running-in-a-container).
@@ -379,7 +379,7 @@ falls back to the native checks silently. Prowler options: `--prowler-path`
 native scan; see [docs/permissions.md](docs/permissions.md). `heimdall checks
 --engine {native,prowler,analyzers,trivy}` lists each engine's checks.
 
-Several native checks have been retired in favor of Prowler; see
+Several native checks have been retired in favor of Prowler or zizmor; see
 [spec 0019](specs/0019-native-check-retirement.md) for the old and replacement
 IDs and known differences. Native-only scans no longer assess those settings.
 Update explicit check filters and policy decisions: old IDs and resource
@@ -387,6 +387,8 @@ identities are not automatically translated. Prowler can omit a finding when
 it cannot read a setting, where the native checks reported `SKIPPED` or `ERROR`.
 The Prowler finding IDs are dynamic: select the whole GitHub scan with
 `--check prowler.github.scan`, not an individual Prowler finding ID.
+zizmor checks retrieved workflow references, not whether the organization
+enforces SHA pinning.
 
 ## Content scanning (Trivy)
 

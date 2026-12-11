@@ -146,30 +146,6 @@ class ReleaseChannelEnabled(ClusterCheck):
 
 
 @register
-class ShieldedNodesEnabled(ClusterCheck):
-    metadata = CheckMetadata(
-        id="gke.nodes.shielded_nodes_enabled",
-        title="Shielded GKE Nodes are enabled",
-        description="The cluster must enable Shielded GKE Nodes.",
-        provider=PROVIDER,
-        scope=SCOPE,
-        severity=Severity.MEDIUM,
-        references=cis("5.5.5"),
-        remediation="Enable Shielded GKE Nodes on the cluster.",
-    )
-
-    def evaluate_cluster(self, env: GkeEnvironment, cluster: GkeCluster) -> Iterable[Finding]:
-        exists, enabled = nested(cluster.data, "shieldedNodes", "enabled")
-        evidence = {**cluster_evidence(cluster), "shielded_nodes_enabled": enabled}
-        if not exists:
-            yield self.missing(cluster, "shieldedNodes.enabled")
-        elif enabled is True:
-            yield self.passed(cluster.resource, "Shielded GKE Nodes are enabled", evidence)
-        else:
-            yield self.failed(cluster.resource, "Shielded GKE Nodes are disabled", evidence)
-
-
-@register
 class SecureBootEnabled(_BooleanNodeCheck):
     metadata = CheckMetadata(
         id="gke.nodes.secure_boot_enabled",

@@ -291,24 +291,66 @@ service-account duties and sink checks.
 | `gke.registry.vulnerability_scanning_enabled` | `gcr_container_scanning_enabled` |
 | `gke.network.private_nodes_enabled` | `compute_instance_public_ip` |
 | `gke.nodes.integrity_monitoring_enabled` | `compute_instance_shielded_vm_enabled` |
+| `gke.nodes.shielded_nodes_enabled` | `compute_instance_shielded_vm_enabled` |
 
-Both assess `containerscanning.googleapis.com`, but Prowler reports per project
-rather than per cluster. The replacement runs in `prowler.gcp.scan`, not the
+For container scanning, both tools assess `containerscanning.googleapis.com`,
+but Prowler reports per project rather than per cluster. The replacement runs
+in `prowler.gcp.scan`, not the
 GKE-only Prowler scan; users must include the GCP provider. Prowler may report
 FAIL after service collection errors where the native check reported ERROR.
 The Compute checks examine existing VM instances rather than the GKE cluster
 or node-pool configuration, including VMs unrelated to GKE. They do not prove
-future nodes will be private or have integrity monitoring, and may omit nodes
-when VM collection fails. Public-IP detection requires `natIP`; the Shielded VM
-check also requires vTPM. These checks likewise require the GCP provider.
+the cluster's Shielded Nodes setting is enabled or future nodes will be private
+or have integrity monitoring, and may omit nodes when VM collection fails.
+Public-IP detection requires `natIP`; the Shielded VM check requires both
+vTPM and integrity monitoring. These checks likewise require the GCP provider.
+
+### GitHub Actions pinning
+
+| Native ID | External rule |
+|---|---|
+| `github.org.actions_sha_pinning_required` | zizmor 1.33.1 `unpinned-uses` via `github.actions.zizmor` |
+
+The native check assessed organization-wide policy enforcement; zizmor checks
+references in retrieved default-branch workflow files and cannot prove that
+the organization requires pinning. Repositories outside the scan, local
+composite action definitions, and future workflows are not covered by this
+integration. No workflows or missing workflow access can prevent this
+assessment. Native-only scans no longer assess the setting.
 
 ### Remaining checks
 
-The remaining native checks have not yet been individually assessed for
-retirement. Prowler 5.44.0's GCP inventory has one `gke` service check;
-this is not evidence that the remaining GKE settings are covered.
-In-cluster Kubernetes checks and Trivy content checks must be evaluated against
-their actual scope, not assumed to replace GKE API configuration checks.
+For the following checks, no counterpart was verified for their live setting
+in the integrated Prowler 5.44.0, zizmor 1.33.1 or Trivy 0.77.0 scans.
+Independent changes may retire checks for other reasons.
+Trivy scans repository content or Kubernetes workload manifests, not live GCP
+organization, project or cluster configuration.
+
+| Native checks | Assessment |
+|---|---|
+| `gcp.apikeys.application_restrictions` | Prowler checks the restrictions object/API targets, not whether application restrictions exist or are specific. |
+| `gcp.iam.no_consumer_accounts` | No Prowler check verifies IAM member domains against allowed domains. |
+| `gcp.network.ssl_policy_strong` | No integrated live check evaluates the SSL policy attached to Google Cloud proxies. |
+| `gcp.orgpolicy.baseline` | Resource checks do not verify the effective organization policy constraints. |
+| `gcp.sql.deletion_protection` | Prowler's deletion-protection check is for Compute VMs, not Cloud SQL. |
+| `gke.auth.client_certificates_disabled`, `gke.auth.legacy_abac_disabled` | Kubernetes API-server checks do not verify GKE certificate issuance or whether ABAC is disabled. |
+| `gke.cluster.release_channel_enabled`, `gke.nodes.auto_upgrade_enabled` | No check verifies GKE release channel enrollment or node upgrades. |
+| `gke.identity.workload_identity_enabled`, `gke.identity.metadata_server_enabled` | Prowler's workload-identity provider check assesses external issuer conditions, not GKE workload pools or metadata mode. |
+| `gke.network.authorized_networks_enabled`, `gke.network.private_endpoint_enabled`, `gke.network.vpc_native` | No integrated live check verifies these GKE control-plane or VPC settings. |
+| `gke.network.network_policy_enabled` | Workload-manifest checks do not verify cluster enforcement. |
+| `gke.network.flow_logs_and_intranode_visibility` | Prowler checks subnet flow logs, but not GKE intranode visibility. |
+| `gke.nodes.auto_repair_enabled` | Prowler checks Compute managed-instance-group health-check policies, not GKE node auto-repair. |
+| `gke.nodes.cos_containerd`, `gke.nodes.secure_boot_enabled` | The Compute Shielded VM check assesses vTPM and integrity monitoring, not GKE image type or Secure Boot. |
+| `gke.observability.logging_monitoring_enabled`, `gke.security.posture_enabled` | No integrated live check verifies GKE system-component exports or posture mode. |
+| `gke.secrets.application_layer_encryption` | Prowler checks an API-server pod command flag, not GKE's KMS configuration; managed control-plane pods may not be visible. |
+| `gke.supply_chain.binary_authorization_enabled` | Image scanning does not verify GKE admission enforcement. |
+| `github.org.actions_allowed_actions_restricted` | Workflow scanning does not verify the organization's allowlist policy. |
+| `github.org.owner_count`, `github.org.team_creation_restricted` | No Prowler GitHub check verifies these organization settings. |
+| `github.repo.branch_up_to_date_required` | Prowler checks whether status checks are required, not the strict up-to-date setting. |
+| `github.repo.dependency_updates_configured` | Dependency vulnerability scanning does not verify update automation. |
+| `github.repo.code_scanning_enabled` | Content scanning does not verify GitHub's code-scanning configuration. |
+| `github.repo.push_protection_enabled` | Prowler checks secret scanning, not push protection. |
+| `github.repo.visibility_reviewed` | No Prowler check verifies the visibility field as this check does. |
 
 ## Acceptance criteria
 
@@ -325,5 +367,4 @@ selection, external invocation, and documentation/registry consistency.
 
 ## Open questions
 
-- The remaining checks require individual comparison before their disposition
-  can be added to this spec.
+- None for the pinned scanner versions; revisit when their coverage changes.

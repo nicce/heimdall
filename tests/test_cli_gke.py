@@ -152,5 +152,5 @@ def test_gke_checks_list_without_gcp_extra_or_kubernetes_client() -> None:
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     ids = [line.split("\t")[0] for line in result.stdout.splitlines()]
-    assert len(ids) == 19
+    assert len(ids) == 18
     assert CHECK in ids

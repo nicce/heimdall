@@ -136,7 +136,7 @@ one cluster-scoped `SKIPPED` finding.
 | `gke.nodes.auto_repair_enabled` | 5.5.2 | MEDIUM | PASS when auto-repair is enabled for every exposed node pool. |
 | `gke.nodes.auto_upgrade_enabled` | 5.5.3 | MEDIUM | PASS when auto-upgrade is enabled for every exposed node pool. |
 | `gke.cluster.release_channel_enabled` | 5.5.4 | MEDIUM | PASS when the cluster is enrolled in a named release channel rather than `UNSPECIFIED`. |
-| `gke.nodes.shielded_nodes_enabled` | 5.5.5 | MEDIUM | PASS when Shielded GKE Nodes are enabled for the cluster. |
+| `gke.nodes.shielded_nodes_enabled` | 5.5.5 | MEDIUM | Retired; see [0019](0019-native-check-retirement.md). |
 | `gke.nodes.integrity_monitoring_enabled` | 5.5.6 | MEDIUM | Retired; see [0019](0019-native-check-retirement.md). |
 | `gke.nodes.secure_boot_enabled` | 5.5.7 | MEDIUM | PASS when Secure Boot is enabled for every exposed node pool. |
 | `gke.network.flow_logs_and_intranode_visibility` | 5.6.1 | MEDIUM | PASS when intranode visibility is enabled and the cluster subnetwork has VPC Flow Logs enabled. |

@@ -30,6 +30,7 @@ def test_replaced_checks_are_not_registered() -> None:
     assert "gke.registry.vulnerability_scanning_enabled" not in ids
     assert "gke.network.private_nodes_enabled" not in ids
     assert "gke.nodes.integrity_monitoring_enabled" not in ids
+    assert "gke.nodes.shielded_nodes_enabled" not in ids
     assert {
         "gke.identity.metadata_server_enabled",
         "prowler.gke.cluster_scan",
@@ -189,7 +190,6 @@ def _make_insecure(check_id: str, cluster: dict[str, Any], pool: dict[str, Any])
             False,
         ),
         "gke.network.vpc_native": (("ipAllocationPolicy", "useIpAliases"), False),
-        "gke.nodes.shielded_nodes_enabled": (("shieldedNodes", "enabled"), False),
         "gke.secrets.application_layer_encryption": (
             ("databaseEncryption", "state"),
             "DECRYPTED",
