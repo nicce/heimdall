@@ -196,6 +196,26 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
         "1.13": "apikeys_key_exists",
         "1.15": "apikeys_api_restrictions_configured",
         "1.16": "apikeys_key_rotated_in_90_days",
+        "6.1.2": "cloudsql_instance_mysql_skip_show_database_flag",
+        "6.1.3": "cloudsql_instance_mysql_local_infile_flag",
+        "6.2.1": "cloudsql_instance_postgres_log_error_verbosity_flag",
+        "6.2.2": "cloudsql_instance_postgres_log_connections_flag",
+        "6.2.3": "cloudsql_instance_postgres_log_disconnections_flag",
+        "6.2.4": "cloudsql_instance_postgres_log_statement_flag",
+        "6.2.5": "cloudsql_instance_postgres_log_min_messages_flag",
+        "6.2.6": "cloudsql_instance_postgres_log_min_error_statement_flag",
+        "6.2.7": "cloudsql_instance_postgres_log_min_duration_statement_flag",
+        "6.2.8": "cloudsql_instance_postgres_enable_pgaudit_flag",
+        "6.3.1": "cloudsql_instance_sqlserver_external_scripts_enabled_flag",
+        "6.3.2": "cloudsql_instance_sqlserver_cross_db_ownership_chaining_flag",
+        "6.3.3": "cloudsql_instance_sqlserver_user_connections_flag",
+        "6.3.4": "cloudsql_instance_sqlserver_user_options_flag",
+        "6.3.5": "cloudsql_instance_sqlserver_remote_access_flag",
+        "6.3.6": "cloudsql_instance_sqlserver_trace_flag",
+        "6.3.7": "cloudsql_instance_sqlserver_contained_database_authentication_flag",
+        "6.4": "cloudsql_instance_ssl_connections",
+        "6.5": "cloudsql_instance_public_access",
+        "6.8": "cloudsql_instance_automated_backups",
     }
     catalog = json.loads(
         distribution("prowler").locate_file("prowler/compliance/gcp/cis_5.0_gcp.json").read_text()
@@ -203,10 +223,20 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
     requirements = {item["Id"]: item["Checks"] for item in catalog["Requirements"]}
     for control, check in prowler_checks.items():
         assert check in requirements[control]
+    assert "cloudsql_instance_public_ip" not in requirements["6.7"]
+    public_ip_metadata = json.loads(
+        distribution("prowler")
+        .locate_file(
+            "prowler/providers/gcp/services/cloudsql/cloudsql_instance_public_ip/"
+            "cloudsql_instance_public_ip.metadata.json"
+        )
+        .read_text()
+    )
+    assert public_ip_metadata["CheckID"] == "cloudsql_instance_public_ip"
     expected = _cis_v5_ids()
     assert len(expected) == 93
     assert not set(manual) - expected, "manual table lists unknown CIS ids"
-    assert not expected - automated - set(manual) - set(prowler_checks), "unmapped CIS GCP IDs"
+    assert expected - automated - set(manual) - set(prowler_checks) == {"6.7"}
 
 
 def test_manual_table_entries_exist() -> None:

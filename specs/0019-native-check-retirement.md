@@ -124,6 +124,41 @@ matches only the literal `default`, so it can produce false PASS results. Its
 kubelet check requires in-cluster access and an observable kubelet ConfigMap;
 it does not read the GKE node-pool configuration.
 
+### Cloud SQL batch
+
+The following are Prowler 5.44.0 GCP check IDs:
+
+| Native ID | Prowler check ID |
+|---|---|
+| `gcp.sql.mysql_skip_show_database` | `cloudsql_instance_mysql_skip_show_database_flag` |
+| `gcp.sql.mysql_local_infile_off` | `cloudsql_instance_mysql_local_infile_flag` |
+| `gcp.sql.postgres_log_error_verbosity` | `cloudsql_instance_postgres_log_error_verbosity_flag` |
+| `gcp.sql.postgres_log_connections` | `cloudsql_instance_postgres_log_connections_flag` |
+| `gcp.sql.postgres_log_disconnections` | `cloudsql_instance_postgres_log_disconnections_flag` |
+| `gcp.sql.postgres_log_statement` | `cloudsql_instance_postgres_log_statement_flag` |
+| `gcp.sql.postgres_log_min_messages` | `cloudsql_instance_postgres_log_min_messages_flag` |
+| `gcp.sql.postgres_log_min_error_statement` | `cloudsql_instance_postgres_log_min_error_statement_flag` |
+| `gcp.sql.postgres_log_min_duration_statement` | `cloudsql_instance_postgres_log_min_duration_statement_flag` |
+| `gcp.sql.postgres_pgaudit` | `cloudsql_instance_postgres_enable_pgaudit_flag` |
+| `gcp.sql.sqlserver_external_scripts_off` | `cloudsql_instance_sqlserver_external_scripts_enabled_flag` |
+| `gcp.sql.sqlserver_cross_db_ownership_chaining_off` | `cloudsql_instance_sqlserver_cross_db_ownership_chaining_flag` |
+| `gcp.sql.sqlserver_user_connections` | `cloudsql_instance_sqlserver_user_connections_flag` |
+| `gcp.sql.sqlserver_user_options` | `cloudsql_instance_sqlserver_user_options_flag` |
+| `gcp.sql.sqlserver_remote_access_off` | `cloudsql_instance_sqlserver_remote_access_flag` |
+| `gcp.sql.sqlserver_trace_flag_3625` | `cloudsql_instance_sqlserver_trace_flag` |
+| `gcp.sql.sqlserver_contained_db_auth_off` | `cloudsql_instance_sqlserver_contained_database_authentication_flag` |
+| `gcp.sql.ssl_required` | `cloudsql_instance_ssl_connections` |
+| `gcp.sql.no_public_authorized_networks` | `cloudsql_instance_public_access` |
+| `gcp.sql.no_public_ip` | `cloudsql_instance_public_ip` |
+| `gcp.sql.automated_backups` | `cloudsql_instance_automated_backups` |
+
+Prowler's flag defaults and accepted values differ from native, including
+`log_min_messages` and `log_statement`. Its authorized-network check covers
+IPv4 `0.0.0.0/0`, not IPv6 `::/0`. Prowler's backup check does not exclude
+read replicas, and its SSL and public-IP interpretations differ. Prowler's CIS
+5.0 catalog maps control 6.7 to its authorized-networks check rather than its
+public-IP check, so the latter does not carry the expected 6.7 reference.
+
 ### Remaining checks
 
 The remaining native checks have not yet been individually assessed for

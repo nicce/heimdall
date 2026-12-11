@@ -49,7 +49,7 @@ Overlap with native/Prowler checks is not merged (see spec 0014).
 
 Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
 
-**Automated checks: 71**
+**Automated checks: 50**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
@@ -100,28 +100,7 @@ Run with `heimdall scan gcp`. The IAM roles and APIs required are listed in [per
 | `gcp.network.subnet_flow_logs` | MEDIUM | CIS GCP v5.0.0 3.10 | VPC flow logs are enabled on every subnet |
 | `gcp.org.essential_contacts` | MEDIUM | CIS GCP v5.0.0 1.17 | Essential contacts are configured for the organisation |
 | `gcp.orgpolicy.baseline` | MEDIUM | Google Cloud security foundations blueprint Organization policy constraints | Baseline organisation policy constraints are enforced |
-| `gcp.sql.automated_backups` | MEDIUM | CIS GCP v5.0.0 6.8 | Cloud SQL instances have automated backups enabled |
 | `gcp.sql.deletion_protection` | LOW | CIS GCP v5.0.0 6.9 | Cloud SQL instances have deletion protection enabled |
-| `gcp.sql.mysql_local_infile_off` | MEDIUM | CIS GCP v5.0.0 6.1.3 | Cloud SQL MySQL database flag 'local_infile' is off |
-| `gcp.sql.mysql_skip_show_database` | LOW | CIS GCP v5.0.0 6.1.2 | Cloud SQL MySQL database flag 'skip_show_database' is on |
-| `gcp.sql.no_public_authorized_networks` | HIGH | CIS GCP v5.0.0 6.5 | Cloud SQL instances do not allow connections from the whole internet |
-| `gcp.sql.no_public_ip` | MEDIUM | CIS GCP v5.0.0 6.7 | Cloud SQL instances do not have public IP addresses |
-| `gcp.sql.postgres_log_connections` | LOW | CIS GCP v5.0.0 6.2.2 | Cloud SQL PostgreSQL database flag 'log_connections' is on |
-| `gcp.sql.postgres_log_disconnections` | LOW | CIS GCP v5.0.0 6.2.3 | Cloud SQL PostgreSQL database flag 'log_disconnections' is on |
-| `gcp.sql.postgres_log_error_verbosity` | LOW | CIS GCP v5.0.0 6.2.1 | Cloud SQL PostgreSQL database flag 'log_error_verbosity' is default or terse |
-| `gcp.sql.postgres_log_min_duration_statement` | LOW | CIS GCP v5.0.0 6.2.7 | Cloud SQL PostgreSQL database flag 'log_min_duration_statement' is -1 |
-| `gcp.sql.postgres_log_min_error_statement` | LOW | CIS GCP v5.0.0 6.2.6 | Cloud SQL PostgreSQL database flag 'log_min_error_statement' is error or stricter |
-| `gcp.sql.postgres_log_min_messages` | LOW | CIS GCP v5.0.0 6.2.5 | Cloud SQL PostgreSQL database flag 'log_min_messages' is warning or stricter |
-| `gcp.sql.postgres_log_statement` | LOW | CIS GCP v5.0.0 6.2.4 | Cloud SQL PostgreSQL database flag 'log_statement' is ddl |
-| `gcp.sql.postgres_pgaudit` | LOW | CIS GCP v5.0.0 6.2.8 | Cloud SQL PostgreSQL database flag 'cloudsql.enable_pgaudit' is on |
-| `gcp.sql.sqlserver_contained_db_auth_off` | LOW | CIS GCP v5.0.0 6.3.7 | Cloud SQL SQL Server database flag 'contained database authentication' is off |
-| `gcp.sql.sqlserver_cross_db_ownership_chaining_off` | LOW | CIS GCP v5.0.0 6.3.2 | Cloud SQL SQL Server database flag 'cross db ownership chaining' is off |
-| `gcp.sql.sqlserver_external_scripts_off` | LOW | CIS GCP v5.0.0 6.3.1 | Cloud SQL SQL Server database flag 'external scripts enabled' is off |
-| `gcp.sql.sqlserver_remote_access_off` | LOW | CIS GCP v5.0.0 6.3.5 | Cloud SQL SQL Server database flag 'remote access' is off |
-| `gcp.sql.sqlserver_trace_flag_3625` | LOW | CIS GCP v5.0.0 6.3.6 | Cloud SQL SQL Server database flag '3625' is on |
-| `gcp.sql.sqlserver_user_connections` | LOW | CIS GCP v5.0.0 6.3.3 | Cloud SQL SQL Server database flag 'user connections' is 0 |
-| `gcp.sql.sqlserver_user_options` | LOW | CIS GCP v5.0.0 6.3.4 | Cloud SQL SQL Server database flag 'user options' is not configured |
-| `gcp.sql.ssl_required` | MEDIUM | CIS GCP v5.0.0 6.4 | Cloud SQL instances require SSL for incoming connections |
 | `gcp.storage.no_public_buckets` | HIGH | CIS GCP v5.0.0 5.1 | Cloud Storage buckets are not publicly accessible |
 | `gcp.storage.uniform_bucket_level_access` | MEDIUM | CIS GCP v5.0.0 5.2 | Cloud Storage buckets have uniform bucket-level access enabled |
 
@@ -193,6 +172,7 @@ and known coverage differences are documented in
 ### Manual CIS GCP controls
 
 These CIS GCP v5.0.0 recommendations need human judgement or access that the APIs don't give, so they are covered by the [GCP foundation checklist](manual-checks/gcp-foundation.md). Other controls have native checks or Prowler mappings; a mapping does not imply equivalent coverage. `tests/docs/test_controls_doc.py` checks the mapped IDs.
+Prowler's Cloud SQL public-IP check lacks the expected CIS 6.7 reference.
 
 | CIS GCP v5.0.0 | Manual check |
 |----------------|--------------|
