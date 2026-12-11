@@ -125,6 +125,10 @@ Every change follows this loop. A change is **not done** until all steps pass.
    submitted in a pull request, and agents MUST NOT commit directly to `main`.
    Each completed change ends with a git commit following
    [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+6. **Follow up** – after submitting a pull request, check its workflow jobs and
+   review comments; investigate and address failures and applicable feedback.
+   Continue until the checks and review feedback are addressed or a blocker
+   requires user input. Respect explicit instructions not to wait or poll.
 
 ### Spec-driven development
 
