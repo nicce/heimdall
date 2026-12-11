@@ -549,9 +549,17 @@ uv run mypy
 uv run pytest
 ```
 
-For pull requests, the quality job also waits for the CodeQL results check and
-the default-setup Actions and Python analyses on the PR head commit. Pushes to
-`main` run the quality gate without waiting for PR-only CodeQL checks.
+The required `security` job also runs on pull requests and pushes to `main`.
+It scans workflows offline with zizmor, Python source with Bandit (medium or
+higher severity and confidence), and local IaC with Prowler (high or critical
+misconfigurations block). Prowler also reports lower-severity findings. These
+are complementary static checks, not equivalent to CodeQL; Prowler does not
+run a live cloud or GitHub posture scan in CI.
+
+The native `github.repo.code_scanning_enabled` check has been retired without a
+replacement: native-only GitHub scans no longer assess that setting, and
+filters or policies targeting the old ID need updating. See
+[spec 0020](specs/0020-repository-security-gate.md).
 
 ## Writing a check
 

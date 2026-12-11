@@ -23,7 +23,9 @@ APP_RESTRICTION_KEYS = (
     "androidKeyRestrictions",
     "iosKeyRestrictions",
 )
-OPEN_IPS = frozenset({"0.0.0.0", "0.0.0.0/0", "::/0", "::"})  # noqa: S104 - values to detect
+OPEN_IPS = frozenset(
+    {"0.0.0.0", "0.0.0.0/0", "::/0", "::"}  # noqa: S104 - values to detect  # nosec B104
+)
 _WILDCARD_REFERRER = re.compile(r"^(?:[a-z]+://)?\*(?:\.[^./*]+)?(?:/\*?)?$")
 
 

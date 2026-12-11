@@ -176,7 +176,7 @@ their findings are reported separately below. zizmor findings carry zizmor's
 own severity (the table shows the default for unknown values) and are `WARN`
 when zizmor's confidence is low.
 
-**Automated checks: 32**
+**Automated checks: 31**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
@@ -193,7 +193,6 @@ when zizmor's confidence is low.
 | `github.repo.branch_admins_not_exempt` | HIGH | CIS SSC v1.0 1.1.14 | Administrators cannot bypass branch protection |
 | `github.repo.branch_deletion_denied` | MEDIUM | CIS SSC v1.0 1.1.17 | Branch deletion is denied |
 | `github.repo.branch_up_to_date_required` | LOW | CIS SSC v1.0 1.1.10 | Branches must be up to date before merging |
-| `github.repo.code_scanning_enabled` | MEDIUM | CIS SSC v1.0 1.5.4 | Code scanning is enabled |
 | `github.repo.codeowners_present` | MEDIUM | CIS SSC v1.0 1.1.6 | CODEOWNERS is present |
 | `github.repo.conversation_resolution_required` | LOW | CIS SSC v1.0 1.1.11 | Conversations must be resolved |
 | `github.repo.default_branch_protected` | HIGH | CIS SSC v1.0 1.1.16; OpenSSF Scorecard v5 Branch-Protection | Default branch is protected |

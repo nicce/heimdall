@@ -27,7 +27,7 @@ on the command line.
 | Repository metadata and contents (`CODEOWNERS`, `SECURITY.md`, dependency configuration and workflows) | Metadata: read and Contents: read | Contents are passed only to local analyzers and are not logged or included in findings. |
 | Branch protection, rulesets and collaborators | Administration: read | Branch protection endpoints may return 403/404 without repository administration access. |
 | Actions repository settings | Administration: read | Includes default workflow token permissions and allowed-actions policy. |
-| Secret scanning and code scanning settings | Administration: read; Secret scanning or Code Security features where plan-gated | Private repositories may return `SKIPPED` when the feature is unavailable. |
+| Secret scanning settings | Administration: read; Secret scanning features where plan-gated | Private repositories may return `SKIPPED` when the feature is unavailable. |
 | Dependabot vulnerability alerts | Dependabot alerts: read or Administration: read | The scan reads whether alerts are enabled, not alert contents. |
 
 The client uses only HTTPS `GET` requests to the configured GitHub API host.
