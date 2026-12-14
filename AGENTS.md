@@ -129,6 +129,23 @@ Every change follows this loop. A change is **not done** until all steps pass.
    review comments; investigate and address failures and applicable feedback.
    Continue until the checks and review feedback are addressed or a blocker
    requires user input. Respect explicit instructions not to wait or poll.
+7. **Clean up session worktrees** – when the user ends a session whose work is
+   merged, remove that session's dedicated worktree and local branch. Do not
+   treat an idle agent, a pause, or an open pull request as a completed session.
+   - Check `git status --porcelain=v1 --untracked-files=all` in the worktree and
+     verify `git merge-base --is-ancestor <branch> main` from the primary
+     checkout. If changes remain or the branch is not an ancestor of `main`,
+     keep both and report why. Squash/rebase merges require separate
+     verification and user approval before deleting the unmerged branch.
+   - Run `git worktree remove <exact-session-worktree-path>` from outside that
+     worktree, then `git branch -d -- <branch>`. Never use `--force`, `-D`, or
+     recursive directory deletion to bypass safety checks.
+   - Remove only the worktree owned by the ending session, never the primary
+     checkout or another session's worktree. Report any cleanup failure and
+     verify the result with `git worktree list` and `git branch --list`.
+   - Prefer the session tool's archive action for tool-managed isolated
+     worktrees after the same safety checks; check the result rather than
+     assuming that archiving removed a manually created worktree.
 
 ### Spec-driven development
 
