@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -31,6 +33,7 @@ from heimdall.providers.github.environment import GithubEnvironment
 from heimdall.providers.github.rest import RestGithubApi, token_from_environment
 from heimdall.providers.gke.environment import GkeEnvironment
 from heimdall.reporters import available_reporters, get_reporter
+from heimdall.security_analysis import analyze_result
 
 GcpApiFactory = Callable[[str | None], "GcpApi"]
 GithubApiFactory = Callable[[str], GithubApi]
@@ -256,6 +259,19 @@ def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--min-severity", choices=severities, default=Severity.INFO.value)
     parser.add_argument("--format", choices=available_reporters(), default="markdown")
+    parser.add_argument(
+        "--security-analysis",
+        action="store_true",
+        help="Add an informational cross-cutting analysis to the report",
+    )
+    parser.add_argument(
+        "--analysis-endpoint",
+        help="Loopback OpenAI-compatible endpoint (or HEIMDALL_ANALYSIS_ENDPOINT)",
+    )
+    parser.add_argument(
+        "--analysis-model",
+        help="Local model id (or HEIMDALL_ANALYSIS_MODEL)",
+    )
     parser.add_argument(
         "--policy", type=Path, help="TOML assessment policy (reference scope and manual decisions)"
     )
@@ -566,6 +582,16 @@ def _finish_scan(args: argparse.Namespace, result: ScanResult, engines: set[str]
             sys.stderr.write(f"error: assessment policy: {exc}\n")
             return EXIT_USAGE
     result = refresh_counts(result)
+    if args.security_analysis:
+        with progress_for(args) as progress:
+            if progress is not None:
+                progress(0, 0, "Security analysis (local model)")
+            analysis = analyze_result(
+                result,
+                args.analysis_endpoint or os.environ.get("HEIMDALL_ANALYSIS_ENDPOINT"),
+                args.analysis_model or os.environ.get("HEIMDALL_ANALYSIS_MODEL"),
+            )
+        result = replace(result, security_analysis=analysis)
     if not _write_report(args, result, engines):
         return EXIT_INCOMPLETE if result.assessment is not None else EXIT_USAGE
     summary = " ".join(f"{status.value}={count}" for status, count in result.summary().items())
@@ -606,10 +632,13 @@ def main(
     gcp_api_factory: GcpApiFactory | None = None,
     github_api_factory: GithubApiFactory | None = None,
 ) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
     registry = registry if registry is not None else default_registry
     if args.command == "checks":
         return _list_checks(registry, args.provider, args.engine, args.format)
+    if not args.security_analysis and (args.analysis_endpoint or args.analysis_model):
+        parser.error("--analysis-endpoint and --analysis-model require --security-analysis")
     try:
         args.assessment_policy = load_policy(args.policy) if args.policy is not None else None
     except (OSError, ValueError) as exc:

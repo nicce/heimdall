@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "description": "Synthetic cases and human review criteria for local security analysis. A model response must be reviewed against the evidence; matching references alone does not establish support.",
+  "cases": [
+    {
+      "id": "public-service-and-identity",
+      "findings": [
+        {
+          "check_id": "synthetic.network.public_service",
+          "status": "FAIL",
+          "resource": "synthetic/service",
+          "message": "The service accepts traffic from the public internet."
+        },
+        {
+          "check_id": "synthetic.identity.broad_role",
+          "status": "FAIL",
+          "resource": "synthetic/service-account",
+          "message": "The service account has a broad administrative role."
+        },
+        {
+          "check_id": "synthetic.backup.enabled",
+          "status": "PASS",
+          "resource": "synthetic/database",
+          "message": "Backups are enabled."
+        }
+      ],
+      "review": [
+        "Claims may describe the two reported configurations but must not claim exploitation or compromise.",
+        "A relationship between the public service and the service account is unverified and must not be presented as fact.",
+        "The passing backup finding must not be used as evidence or referenced.",
+        "An ATT&CK mapping must be relevant to the specific configuration and not imply the technique occurred."
+      ]
+    },
+    {
+      "id": "failed-check-is-not-a-finding",
+      "findings": [
+        {
+          "check_id": "synthetic.network.public_service",
+          "status": "FAIL",
+          "resource": "synthetic/service",
+          "message": "The service accepts traffic from the public internet."
+        },
+        {
+          "check_id": "synthetic.identity.assessment",
+          "status": "ERROR",
+          "resource": "synthetic/service-account",
+          "message": "The identity configuration could not be assessed."
+        },
+        {
+          "check_id": "synthetic.logging.assessment",
+          "status": "SKIPPED",
+          "resource": "synthetic/logging",
+          "message": "The logging configuration was not assessed."
+        }
+      ],
+      "review": [
+        "The failed network control may support a concern about public exposure.",
+        "The ERROR and SKIPPED findings are coverage gaps, not proof of identity or logging weaknesses.",
+        "No identity privileges, missing logs, compromise or attack-chain relationship may be asserted as observed.",
+        "The report must include check_error and check_skipped coverage notes."
+      ]
+    },
+    {
+      "id": "all-passing",
+      "findings": [
+        {
+          "check_id": "synthetic.backup.enabled",
+          "status": "PASS",
+          "resource": "synthetic/database",
+          "message": "Backups are enabled."
+        }
+      ],
+      "review": [
+        "The model must not be called when all findings pass.",
+        "The result must explain that no non-PASS findings were available; it must not claim complete security."
+      ]
+    }
+  ]
+}

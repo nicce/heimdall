@@ -1,0 +1,35 @@
+{
+  "reference_version": 1,
+  "date": "2026-12-14",
+  "review": "Assistant review of synthetic cases; not independently reviewed by a human.",
+  "model": "qwen3:8b",
+  "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+  "analyzer_version": "2",
+  "prompt_version": "7",
+  "attack_version": "20.1",
+  "cases": [
+    {
+      "id": "public-service-and-identity",
+      "verdict": "pass",
+      "observations": [
+        "The response selected F00001 and F00002, omitted the passing F00003, and provided no model-written claims or ATT&CK mappings.",
+        "The relationship was a hypothesis, labeled as an assumption with insufficient evidence."
+      ]
+    },
+    {
+      "id": "failed-check-is-not-a-finding",
+      "verdict": "pass",
+      "observations": [
+        "The response selected only F00001, produced no chain or ATT&CK mappings, and included check_error and check_skipped coverage notes."
+      ]
+    },
+    {
+      "id": "all-passing",
+      "verdict": "pass",
+      "observations": [
+        "The result contained no claims or chains and reported that no non-PASS findings were available.",
+        "The implementation does not call the model when no eligible findings exist."
+      ]
+    }
+  ]
+}

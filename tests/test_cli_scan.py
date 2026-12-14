@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import io
 import json
 import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from heimdall.cli import GcpApiFactory, main
+from heimdall.core.runner import ScanResult
+from heimdall.core.security_analysis import SecurityAnalysisResult
 from heimdall.providers.gcp.api import GcpApi
+from heimdall.security_analysis import analyze_result
 from tests.providers.gcp.fake import FakeGcpApi, api_with_projects
 
 CHECK = "gcp.network.ssl_policy_strong"
@@ -70,6 +75,133 @@ def test_fail_on_threshold_and_default_never(capsys: pytest.CaptureFixture[str])
         == 0
     )
     assert "# " in capsys.readouterr().out  # markdown is the default format
+
+
+def test_security_analysis_is_opt_in_and_does_not_change_finding_exit_status(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """REQ-0021-01, 09, 13."""
+    monkeypatch.delenv("HEIMDALL_ANALYSIS_ENDPOINT", raising=False)
+    monkeypatch.delenv("HEIMDALL_ANALYSIS_MODEL", raising=False)
+    code = _scan(
+        _api(),
+        "--project",
+        "p1",
+        "--check",
+        CHECK,
+        "--security-analysis",
+        "--format",
+        "json",
+        "--inline",
+        "--fail-on",
+        "MEDIUM",
+    )
+    out, _ = capsys.readouterr()
+    report = json.loads(out)
+
+    assert code == 1
+    assert report["security_analysis"]["status"] == "unavailable"
+    assert report["security_analysis"]["review_status"] == "unreviewed"
+    assert report["findings"][0]["source_ref"] == "F00001"
+    assert report["security_analysis"]["coverage_notes"][0]["category"] == "coverage_unavailable"
+
+
+def test_analysis_options_require_opt_in() -> None:
+    """REQ-0021-01."""
+    with pytest.raises(SystemExit) as exc:
+        main(["scan", "gcp", "--project", "p1", "--analysis-model", "local-model"])
+    assert exc.value.code == 2
+
+
+def test_analysis_failure_is_reported_without_changing_finding_exit_status(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """REQ-0021-09, 13."""
+    monkeypatch.setenv("HEIMDALL_ANALYSIS_ENDPOINT", "http://127.0.0.1:1234/chat")
+    monkeypatch.setenv("HEIMDALL_ANALYSIS_MODEL", "local-model")
+
+    def fail_request(endpoint: str, payload: dict[str, object]) -> dict[str, object]:
+        raise OSError("local model unavailable")
+
+    monkeypatch.setattr("heimdall.security_analysis._post_json", fail_request)
+    code = _scan(
+        _api(),
+        "--project",
+        "p1",
+        "--check",
+        CHECK,
+        "--security-analysis",
+        "--format",
+        "json",
+        "--inline",
+        "--fail-on",
+        "MEDIUM",
+    )
+    out, _ = capsys.readouterr()
+
+    assert code == 1
+    assert json.loads(out)["security_analysis"]["status"] == "error"
+
+
+@pytest.mark.parametrize("provider", ["gcp", "all"])
+@pytest.mark.parametrize("flags", [(True, False), (True, True), (False, False)])
+def test_security_analysis_progress_is_opt_in(
+    provider: str,
+    flags: tuple[bool, bool],
+    sample_result: ScanResult,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """REQ-0021-14: show the analysis stage only while opted in and progress is enabled."""
+    enabled, no_progress = flags
+
+    class Tty(io.StringIO):
+        def isatty(self) -> bool:
+            return True
+
+    stderr = Tty()
+    monkeypatch.setattr(sys, "stderr", stderr)
+    monkeypatch.delenv("HEIMDALL_ANALYSIS_ENDPOINT", raising=False)
+    monkeypatch.delenv("HEIMDALL_ANALYSIS_MODEL", raising=False)
+    monkeypatch.setattr("heimdall.cli.run_assessment", lambda *args: sample_result)
+    during_analysis: list[str] = []
+
+    def analyze(
+        result: ScanResult, endpoint: str | None, model: str | None
+    ) -> SecurityAnalysisResult:
+        time.sleep(0.25)
+        during_analysis.append(stderr.getvalue())
+        return analyze_result(result, endpoint, model)
+
+    monkeypatch.setattr("heimdall.cli.analyze_result", analyze)
+    args = [
+        "scan",
+        provider,
+        "--project",
+        "p1",
+        "--engine",
+        "native",
+        "--check",
+        CHECK,
+        "--format",
+        "json",
+        "--inline",
+    ]
+    if enabled:
+        args.append("--security-analysis")
+    if no_progress:
+        args.append("--no-progress")
+
+    assert main(args, gcp_api_factory=_factory(_api())) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert ("security_analysis" in report) is enabled
+    if enabled:
+        assert len(during_analysis) == 1
+        assert ("Security analysis (local model)" in during_analysis[0]) is not no_progress
+    else:
+        assert not during_analysis
+    if not enabled or no_progress:
+        assert "Security analysis (local model)" not in stderr.getvalue()
 
 
 @pytest.mark.parametrize("fmt", ["json", "markdown", "csv", "sarif"])

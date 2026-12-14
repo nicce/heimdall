@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import json
+from html import escape
 from typing import ClassVar
 
 from heimdall.core.runner import Assessment, ScanResult
+from heimdall.core.security_analysis import SecurityAnalysisResult, source_finding_ref
 
 
 def _cell(value: str) -> str:
     return value.replace("|", "\\|").replace("\r\n", "<br>").replace("\n", "<br>")
+
+
+def _analysis_text(value: str) -> str:
+    return _cell(escape(value))
 
 
 def _assessment_lines(assessment: Assessment) -> list[str]:
@@ -41,6 +47,88 @@ def _assessment_lines(assessment: Assessment) -> list[str]:
     return lines
 
 
+def _security_analysis_lines(analysis: SecurityAnalysisResult) -> list[str]:
+    model = (
+        f"{analysis.model_id or ''} ({analysis.model_version or ''})".strip()
+        if analysis.model_id
+        else "unavailable"
+    )
+    lines = [
+        "",
+        "## Cross-cutting security analysis",
+        "",
+        f"- **Status**: {_cell(analysis.status.value)}",
+        f"- **Model**: {_cell(model)}",
+        f"- **Analyzer version**: {_cell(analysis.analyzer_version)}",
+        f"- **Prompt version**: {_cell(analysis.prompt_version)}",
+        f"- **ATT&CK version**: {_cell(analysis.attack_version)}",
+    ]
+    if analysis.reason:
+        lines.append(f"- **Details**: {_cell(analysis.reason)}")
+    lines.extend(
+        ["", "AI-generated hypotheses are informational, unreviewed and may be inaccurate.", ""]
+    )
+    if analysis.coverage_notes:
+        lines.extend(["### Coverage notes", ""])
+        for note in analysis.coverage_notes:
+            provider = f" ({_cell(note.provider)})" if note.provider else ""
+            refs = (
+                f" — source findings: {', '.join(f'`{_cell(ref)}`' for ref in note.source_refs)}"
+                if note.source_refs
+                else ""
+            )
+            lines.append(f"- **{_cell(note.category)}**{provider}: {_cell(note.description)}{refs}")
+    if analysis.claims:
+        lines.extend(["### Security condition hypotheses", ""])
+        for claim in analysis.claims:
+            technique = ""
+            if claim.technique is not None:
+                url = _cell(claim.technique.to_dict()["url"])
+                technique = f" — [{_cell(claim.technique.technique_id)}]({url})"
+            refs = ", ".join(f"`{_cell(ref)}`" for ref in claim.source_refs)
+            lines.extend(
+                [
+                    f"- **{_cell(claim.id)} — {_analysis_text(claim.title)}** "
+                    f"(hypothesis){technique}",
+                    f"  - {_analysis_text(claim.summary)}",
+                    f"  - Uncertainty: **{_cell(claim.uncertainty.value)}** — "
+                    f"{_analysis_text(claim.rationale)}",
+                    f"  - Source findings: {refs}",
+                ]
+            )
+            if claim.assumption:
+                lines.append(
+                    f"  - Prerequisites and assumptions: {_analysis_text(claim.assumption)}"
+                )
+    if analysis.attack_chains:
+        lines.extend(["", "### Potential attack-chain hypotheses", ""])
+        for chain in analysis.attack_chains:
+            lines.extend(
+                [
+                    f"- **{_cell(chain.id)} — {_analysis_text(chain.title)}** "
+                    f"(hypothesis; {_cell(chain.uncertainty.value)})",
+                    f"  - {_analysis_text(chain.rationale)}",
+                ]
+            )
+            for index, step in enumerate(chain.steps, start=1):
+                relation = (
+                    f" ({_cell(step.relation_from_previous.value)})"
+                    if step.relation_from_previous is not None
+                    else ""
+                )
+                technique = ""
+                if step.technique is not None:
+                    url = _cell(step.technique.to_dict()["url"])
+                    technique = f" — [{_cell(step.technique.technique_id)}]({url})"
+                refs = ", ".join(f"`{_cell(ref)}`" for ref in step.source_refs)
+                lines.append(
+                    f"  {index}. {_analysis_text(step.description)}{technique}{relation} [{refs}]"
+                )
+                if step.assumption:
+                    lines.append(f"     - Assumption: {_analysis_text(step.assumption)}")
+    return lines
+
+
 class MarkdownReporter:
     name: ClassVar[str] = "markdown"
     file_extension: ClassVar[str] = "md"
@@ -64,11 +152,16 @@ class MarkdownReporter:
         separator = "|-------|--------|----------|----------|---------|------------|-------------|"
         header += " Engine | Provider |"
         separator += "--------|----------|"
+        if result.security_analysis is not None:
+            header += " Source ref |"
+            separator += "------------|"
         if assessed:
             header += " Original status | Assessment source | Assessment reason |"
             separator += "-----------------|-------------------|-------------------|"
         if result.assessment is not None:
             lines += _assessment_lines(result.assessment)
+        if result.security_analysis is not None:
+            lines += _security_analysis_lines(result.security_analysis)
         lines += [
             "",
             "## Findings",
@@ -76,7 +169,7 @@ class MarkdownReporter:
             header,
             separator,
         ]
-        for finding in result.findings:
+        for index, finding in enumerate(result.findings, start=1):
             refs = ", ".join(str(ref) for ref in finding.references)
             row = [
                 f"`{finding.check_id}`",
@@ -89,6 +182,8 @@ class MarkdownReporter:
                 _cell(finding.engine),
                 _cell(finding.provider),
             ]
+            if result.security_analysis is not None:
+                row.append(source_finding_ref(index))
             if assessed:
                 audit = finding.assessment
                 row.extend(

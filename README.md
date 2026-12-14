@@ -19,6 +19,9 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 - Combined assessments (spec [0017](specs/0017-multi-provider-assessments.md)):
   `scan all` runs targeted providers in parallel with shared Google project scope,
   coordinated CLI progress, and one provider-aware report.
+- Cross-cutting security analysis (spec [0021](specs/0021-security-analysis-and-attack-chains.md)):
+  opt-in, local-only synthesis of findings into traceable, unreviewed claims and
+  attack-chain hypotheses in every report format.
 
 ## Getting started
 
@@ -53,6 +56,52 @@ excluded dependencies as missing from Prowler's declared requirements.
 The `checks` command writes a stable tab-separated catalog by default. Use
 `--format json` for a deterministic machine-readable catalog, and repeat
 `--provider {gcp,gke,github}` to select one or more providers.
+
+## Optional security analysis
+
+Add a local, informational analysis of findings to any scan report:
+
+```bash
+uv run heimdall scan gcp --project my-project --security-analysis \
+    --analysis-endpoint http://127.0.0.1:1234/v1/chat/completions \
+    --analysis-model local-model --format html --output report.html
+```
+
+The endpoint must be an HTTP service on loopback (`localhost` or a loopback IP)
+that implements the OpenAI chat-completions API. The analysis is opt-in and
+never sends findings to a remote service. Set `HEIMDALL_ANALYSIS_ENDPOINT` and
+`HEIMDALL_ANALYSIS_MODEL` instead of the corresponding CLI options to configure
+it through the environment. If either value is missing or the local service
+fails, the report records that analysis is unavailable or failed and the scan
+continues with its existing findings and exit behavior. The local service has a
+10-minute response timeout; large scans and slower models may take several minutes.
+On a terminal, an elapsed-time indicator shows when local security analysis is
+running after the checks. `--no-progress` disables this indicator.
+
+The model groups findings into a small set of security conditions and may
+propose ATT&CK techniques, explanations and prerequisites for human review.
+These are unreviewed hypotheses and may be inaccurate: valid source and
+technique IDs do not prove that the interpretation or mapping is correct.
+Findings with effective status `PASS` are excluded from model input. Errors and
+skipped checks indicate coverage gaps and cannot support claims or chain steps.
+Every proposed link between chain steps is an assumption.
+The initial conditions cover public exposure, privileged identities, weak
+authentication, credential exposure and software supply chains, plus an
+"other" category. Example techniques are guidance rather than a fixed mapping;
+the model can propose any technique from the bundled ATT&CK catalog or no
+mapping. Each chain step identifies a technique, source findings and assumptions.
+Unknown technique IDs cause the affected hypothesis to be omitted and the
+analysis to be marked partial, or an error if no valid analysis remains.
+The report records the analyzer, prompt and ATT&CK versions. The model name
+returned by the local service may be an alias rather than an immutable version.
+The original report still includes all findings. Model-generated text is not
+guaranteed to be free of sensitive information; review it before sharing.
+Potential attack chains are hypotheses, never confirmed attack paths. Coverage
+notes identify unselected scope, incomplete execution,
+check errors or skips, and unavailable execution coverage; completed execution
+does not imply complete security coverage.
+In HTML reports, selecting a source finding opens the appropriate findings
+page; filters are cleared if they would otherwise hide the linked finding.
 
 ## Combined provider assessments
 

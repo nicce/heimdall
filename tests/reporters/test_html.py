@@ -3,12 +3,25 @@ from __future__ import annotations
 import base64
 import hashlib
 import re
+from dataclasses import replace
 from html import escape
 from html.parser import HTMLParser
 
 import pytest
 
-from heimdall.core import REDACTED, Finding, Reference, ScanResult, Severity, Status
+from heimdall.core import (
+    REDACTED,
+    AnalysisUncertainty,
+    CoverageNote,
+    Finding,
+    Reference,
+    ScanResult,
+    SecurityAnalysisResult,
+    SecurityAnalysisStatus,
+    SecurityClaim,
+    Severity,
+    Status,
+)
 from heimdall.reporters import HtmlReporter
 from tests.conftest import FIXED_TIME
 
@@ -173,3 +186,36 @@ def test_html_static_fallback_and_accessible_interaction_hooks(sample_result: Sc
     assert 'aria-live="polite"' in output
     assert "const pageSize = 50;" in output
     assert re.search(r"@media print.*?tbody tr\[hidden\].*?table-row", output, re.DOTALL)
+
+
+def test_html_analysis_links_have_targets_beyond_first_page(sample_result: ScanResult) -> None:
+    """REQ-0021-10, REQ-0021-15: source links resolve to original static finding rows."""
+    findings = tuple(
+        replace(sample_result.findings[0], resource=f"synthetic-{index}") for index in range(101)
+    )
+    claim = SecurityClaim(
+        "C00001",
+        "Review findings",
+        "A possible concern.",
+        "Evidence needs review.",
+        AnalysisUncertainty.TENTATIVE,
+        ("F00001", "F00075"),
+    )
+    analysis = SecurityAnalysisResult(
+        SecurityAnalysisStatus.COMPLETE,
+        "model",
+        "model",
+        "5",
+        "20.1",
+        "1",
+        claims=(claim,),
+        coverage_notes=(CoverageNote("check_error", "Check failed.", source_refs=("F00101",)),),
+    )
+    document = Document(
+        HtmlReporter().render(replace(sample_result, findings=findings, security_analysis=analysis))
+    )
+    rows = {attrs.get("id") for attrs in document.attributes("tr")}
+    links = {attrs.get("href") for attrs in document.attributes("a")}
+    for ref in ("F00001", "F00075", "F00101"):
+        assert f"finding-{ref}" in rows
+        assert f"#finding-{ref}" in links
