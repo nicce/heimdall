@@ -1,6 +1,6 @@
 # 0019 - Retire overlapping native checks
 
-- **Status**: Accepted (initial GitHub batch)
+- **Status**: Implemented
 - **Created**: 2026-12-11
 - **Related**: [0003](0003-gcp-foundation-checks.md),
   [0004](0004-gcp-resource-checks.md), [0005](0005-gke-api-security-baseline.md),
@@ -354,10 +354,10 @@ organization, project or cluster configuration.
 
 ## Acceptance criteria
 
-- [ ] Each retirement batch has an implementation-backed mapping and known gaps.
-- [ ] Every `MUST` requirement has focused tests referencing its ID.
-- [ ] Affected documentation and specs describe the changed behavior.
-- [ ] The repository quality gate passes.
+- [x] Each retirement batch has an implementation-backed mapping and known gaps.
+- [x] Every `MUST` requirement has focused tests referencing its ID.
+- [x] Affected documentation and specs describe the changed behavior.
+- [x] The repository quality gate passes.
 
 ## Test plan
 

@@ -1,6 +1,6 @@
 # 0020 - Repository security gate
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-12-11
 - **Related**: [0008](0008-project-quality-and-cli-polish.md),
   [0006](0006-github-security-baseline.md), [0007](0007-github-actions-workflow-checks.md)
@@ -48,7 +48,7 @@ scanner coverage boundaries.
 
 ## Acceptance criteria
 
-- [ ] Security job runs on PRs including dependency updates.
+- [x] Security job runs on PRs including dependency updates.
 - [x] Focused tests cover report errors and both sides of the IaC threshold.
 - [x] The retired check is absent from the registry and catalog.
 - [x] Live ruleset requires the new check and default setup is disabled.
