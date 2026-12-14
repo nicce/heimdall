@@ -15,7 +15,10 @@ def _cell(value: str) -> str:
 
 
 def _analysis_text(value: str) -> str:
-    return _cell(escape(value))
+    escaped = escape(value)
+    for character in "\\`*_{}[]()#+-.!~":
+        escaped = escaped.replace(character, f"\\{character}")
+    return _cell(escaped.replace(":", "&#58;").replace("@", "&#64;"))
 
 
 def _assessment_lines(assessment: Assessment) -> list[str]:
@@ -58,7 +61,7 @@ def _security_analysis_lines(analysis: SecurityAnalysisResult) -> list[str]:
         "## Cross-cutting security analysis",
         "",
         f"- **Status**: {_cell(analysis.status.value)}",
-        f"- **Model**: {_cell(model)}",
+        f"- **Model**: {_analysis_text(model)}",
         f"- **Analyzer version**: {_cell(analysis.analyzer_version)}",
         f"- **Prompt version**: {_cell(analysis.prompt_version)}",
         f"- **ATT&CK version**: {_cell(analysis.attack_version)}",

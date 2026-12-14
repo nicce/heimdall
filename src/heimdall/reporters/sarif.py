@@ -103,10 +103,8 @@ class SarifReporter:
             analysis_data = result.security_analysis.to_dict()
             analysis_data["source_findings"] = [
                 {
+                    **finding.to_dict(),
                     "source_ref": source_finding_ref(index),
-                    "check_id": finding.check_id,
-                    "status": finding.status.value,
-                    "resource": finding.resource,
                 }
                 for index, finding in enumerate(result.findings, start=1)
             ]

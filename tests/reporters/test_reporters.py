@@ -313,7 +313,62 @@ def test_chain_techniques_and_assumptions_are_reported(sample_result: ScanResult
     assert "An &lt;unverified&gt; vulnerability exists." in html
     markdown = MarkdownReporter().render(result)
     assert "[T1190](https://attack.mitre.org/techniques/T1190/)" in markdown
-    assert "Assumption: An &lt;unverified&gt; vulnerability exists." in markdown
+    assert "Assumption: An &lt;unverified&gt; vulnerability exists\\." in markdown
+
+
+def test_model_text_and_version_cannot_inject_markdown_or_html(sample_result: ScanResult) -> None:
+    """REQ-0021-10: untrusted analysis text and model metadata cannot add active content."""
+    payload = '![image](https://example.test/scan) <img src="https://example.test">'
+    claim = SecurityClaim(
+        "C00001", payload, payload, payload, AnalysisUncertainty.TENTATIVE, ("F00001",)
+    )
+    analysis = SecurityAnalysisResult(
+        SecurityAnalysisStatus.COMPLETE,
+        "model",
+        payload,
+        "1",
+        "20.1",
+        "1",
+        claims=(claim,),
+    )
+
+    markdown = MarkdownReporter().render(replace(sample_result, security_analysis=analysis))
+
+    assert payload not in markdown
+    assert "\\!\\[image\\]\\(https&#58;//example\\.test/scan\\)" in markdown
+    assert "&lt;img src=&quot;https&#58;//example\\.test&quot;&gt;" in markdown
+
+
+def test_sarif_analysis_preserves_manual_finding_evidence(sample_result: ScanResult) -> None:
+    """REQ-0021-03, REQ-0021-10: manual sources remain reviewable and sanitized."""
+    finding = Finding(
+        "test.manual",
+        Status.MANUAL,
+        Severity.HIGH,
+        "synthetic/resource",
+        "Review this observation.",
+        evidence={"observation": "synthetic evidence", "token": "synthetic secret"},
+    )
+    claim = SecurityClaim(
+        "C00001",
+        "Possible concern",
+        "Summary",
+        "Rationale",
+        AnalysisUncertainty.TENTATIVE,
+        ("F00001",),
+    )
+    analysis = SecurityAnalysisResult(
+        SecurityAnalysisStatus.COMPLETE, "model", "model", "1", "20.1", "1", claims=(claim,)
+    )
+    result = replace(sample_result, findings=(finding,), security_analysis=analysis)
+
+    run = json.loads(SarifReporter().render(result))["runs"][0]
+
+    assert run["results"] == []
+    analysis_data = run["properties"]["security_analysis"]
+    assert analysis_data["claims"][0]["source_refs"] == ["F00001"]
+    assert analysis_data["source_findings"] == [{**finding.to_dict(), "source_ref": "F00001"}]
+    assert analysis_data["source_findings"][0]["evidence"]["token"] == REDACTED
 
 
 def test_partial_analysis_and_reason_are_visible_in_every_report(sample_result: ScanResult) -> None:
