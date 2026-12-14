@@ -24,7 +24,7 @@ def test_quality_workflow_runs_locked_full_gate() -> None:
     """REQ-0008-02, REQ-0008-05."""
     text = WORKFLOW.read_text(encoding="utf-8")
     for command in (
-        "uv python install 3.11",
+        "uv python install 3.13",
         "uv sync --locked",
         "uv run ruff check .",
         "uv run ruff format --check .",
@@ -32,6 +32,7 @@ def test_quality_workflow_runs_locked_full_gate() -> None:
         "uv run pytest",
     ):
         assert command in text
+    assert text.count("uv python install 3.13") == 2
     assert "enable-cache: true" in text
     assert "cache-dependency-glob: uv.lock" in text
 

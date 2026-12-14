@@ -10,7 +10,7 @@
 ## Context
 
 `heimdall` is meant to run in CI/CD pipelines such as GitHub Actions as well as on
-an assessor's workstation. A local install needs Python 3.11, uv, the provider
+an assessor's workstation. A local install needs Python 3.13, uv, the provider
 extras, Prowler and, for the GKE in-cluster scan, the Google Cloud CLI with
 `gke-gcloud-auth-plugin`. A container image bundles all of this so the CLI
 behaves the same everywhere with one `docker run`.
@@ -40,7 +40,7 @@ behaves the same everywhere with one `docker run`.
 - **REQ-0011-02**: All base images MUST be pinned by tag and digest. The uv
   image MUST use the same uv version as CI.
 - **REQ-0011-03**: The image MUST install dependencies from `uv.lock` with
-  `--locked`, all extras, and no development dependencies, on Python 3.11
+  `--locked` and no development dependencies, on Python 3.13
   (`.python-version`), and the project itself MUST be installed non-editable.
 - **REQ-0011-04**: The image MUST run as a non-root user by default, and MUST
   also work when started with an arbitrary `--user` UID (writable `HOME` and
@@ -74,13 +74,15 @@ Multi-stage `Dockerfile`:
 | Stage | Base | Purpose |
 |-------|------|---------|
 | `uv` | `ghcr.io/astral-sh/uv:0.7.6@sha256:…` | Source of the pinned uv binary |
-| `builder` | `python:3.11-slim-trixie@sha256:…` | `uv sync --locked --no-dev --all-extras --no-editable` into `/opt/heimdall` (dependencies first for layer caching), then warms the bytecode cache |
+| `builder` | `python:3.13-slim-trixie@sha256:…` | `uv sync --locked --no-dev --no-editable` into `/opt/heimdall` (dependencies first for layer caching), then warms the bytecode cache |
 | `slim` | same Python base | Copies `/opt/heimdall`, puts its `bin/` on `PATH`, `tzdata`, user `heimdall` (UID 10001), `WORKDIR /work`, `ENTRYPOINT ["heimdall-entrypoint"]` |
 | `full` (default) | `slim` | Adds `google-cloud-cli` and `google-cloud-cli-gke-gcloud-auth-plugin` (`GCLOUD_CLI_VERSION` build argument; Google's apt key fingerprint is verified) and puts `/usr/lib/google-cloud-sdk/bin` on `PATH` |
 
-The virtual environment's interpreter is the base image's `/usr/local/bin/python3.11`,
+The virtual environment's interpreter is the base image's `/usr/local/bin/python3.13`,
 which is identical in the builder and runtime stages. Prowler is found next to
-that interpreter (spec 0010) and the analyzers on `PATH` (spec 0007).
+that interpreter (spec 0010) and the analyzers on `PATH` (spec 0007). The
+builder installs a C compiler and headers for dependencies without Linux wheels;
+the runtime stages do not include them.
 
 Bytecode: the runtime user can't write `.pyc` files, but compiling every module
 (`UV_COMPILE_BYTECODE`) adds ~900 MB because Prowler depends on the AWS, Azure
