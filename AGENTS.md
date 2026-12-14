@@ -203,6 +203,9 @@ build(deps): add google-cloud-asset client
 
 ## Roadmap
 
+The consolidated outstanding backlog and proposed sequence are in
+[ROADMAP.md](ROADMAP.md). The numbered milestones below are historical context.
+
 1. ✅ Define project context (`AGENTS.md`).
 2. ✅ Scaffold package, tooling, core models (Check, Finding, Registry, Runner), and reporters.
 3. ✅ Manual-check documentation for all three scopes.
