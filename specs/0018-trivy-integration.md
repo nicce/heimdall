@@ -109,6 +109,13 @@ works with no further installation steps. This amends REQ-0010-02 and the
   documented constant (version plus per-platform checksums) used by both the
   wheel build and the tested-version check (REQ-0018-05); a test MUST fail if
   they diverge.
+- **REQ-0018-09**: The repository's uv lock and container installation MUST
+  exclude Prowler's Huawei Cloud SDK packages, which are not needed for the
+  supported providers. CI MUST use a uv version supporting these exclusions,
+  and tests MUST verify that the excluded packages are absent from the lock.
+  The README MUST explain that uv exclusions are project-specific and do not
+  change Prowler's published dependencies for tool installs or pip; metadata
+  checks in the project environment report the excluded dependencies as missing.
 - **REQ-0018-03**: If the executable is missing, Trivy checks MUST yield
   `SKIPPED` with an installation hint; all other engines MUST still run
   (as REQ-0010-03/43). `heimdall checks` MUST list Trivy checks without Trivy

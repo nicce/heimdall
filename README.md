@@ -22,7 +22,7 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 
 ## Getting started
 
-Requires Python ≥ 3.13 and [uv](https://docs.astral.sh/uv/). Python 3.13 is
+Requires Python ≥ 3.13 and [uv](https://docs.astral.sh/uv/) ≥ 0.13.15. Python 3.13 is
 recommended: Prowler does not support Python 3.14 or newer and its checks are
 skipped on those versions.
 
@@ -42,6 +42,13 @@ uv tool install .           # puts heimdall (and its bundled trivy) on your PATH
 One install brings the Google API clients, Prowler, zizmor, actionlint and a bundled,
 checksum-verified Trivy (spec [0018](specs/0018-trivy-integration.md)). There are no
 extras. Add `uv sync --group dev` tooling only when developing.
+
+The repository's uv configuration excludes Prowler's Huawei Cloud SDK dependencies,
+which Heimdall does not use. These exclusions apply to the uv project and container
+builds, not to package metadata: `uv tool install .`, `pip install` and other
+consumers still install Prowler's Huawei dependencies and their pinned transitive
+packages. In the uv project environment, `uv pip check` reports these deliberately
+excluded dependencies as missing from Prowler's declared requirements.
 
 The `checks` command writes a stable tab-separated catalog by default. Use
 `--format json` for a deterministic machine-readable catalog, and repeat

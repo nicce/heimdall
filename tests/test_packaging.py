@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import re
 import sys
+import tomllib
 from importlib import metadata
+from pathlib import Path
 
 import heimdall
 from heimdall.engines.prowler.runner import TESTED_VERSION_PREFIX
@@ -33,3 +35,13 @@ def test_console_script_entry_point() -> None:
     """REQ-0001-03"""
     scripts = {ep.name: ep.value for ep in metadata.entry_points(group="console_scripts")}
     assert scripts.get("heimdall") == "heimdall.cli:main"
+
+
+def test_locked_dependencies_exclude_huawei_sdks() -> None:
+    """REQ-0018-09."""
+    lock = tomllib.loads((Path(__file__).resolve().parents[1] / "uv.lock").read_text())
+    assert not [
+        package["name"]
+        for package in lock["package"]
+        if package["name"].startswith("huaweicloudsdk")
+    ]

@@ -73,7 +73,7 @@ Multi-stage `Dockerfile`:
 
 | Stage | Base | Purpose |
 |-------|------|---------|
-| `uv` | `ghcr.io/astral-sh/uv:0.7.6@sha256:…` | Source of the pinned uv binary |
+| `uv` | `ghcr.io/astral-sh/uv:0.13.15@sha256:…` | Source of the pinned uv binary |
 | `builder` | `python:3.13-slim-trixie@sha256:…` | `uv sync --locked --no-dev --no-editable` into `/opt/heimdall` (dependencies first for layer caching), then warms the bytecode cache |
 | `slim` | same Python base | Copies `/opt/heimdall`, puts its `bin/` on `PATH`, `tzdata`, user `heimdall` (UID 10001), `WORKDIR /work`, `ENTRYPOINT ["heimdall-entrypoint"]` |
 | `full` (default) | `slim` | Adds `google-cloud-cli` and `google-cloud-cli-gke-gcloud-auth-plugin` (`GCLOUD_CLI_VERSION` build argument; Google's apt key fingerprint is verified) and puts `/usr/lib/google-cloud-sdk/bin` on `PATH` |
