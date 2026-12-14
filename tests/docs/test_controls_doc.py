@@ -39,6 +39,17 @@ def test_controls_doc_lists_every_registered_check() -> None:
         assert rows[check_id] == (meta.severity.value, expected_refs), check_id
 
 
+def test_native_retirement_migration_guidance_is_documented() -> None:
+    """REQ-0019-04."""
+    readme = (DOCS.parent / "README.md").read_text(encoding="utf-8")
+    guidance = " ".join(readme.split("Several native checks have been retired", 1)[1].split())
+    assert "[spec 0019]" in guidance
+    assert "old and replacement IDs and known differences" in guidance
+    assert "Native-only scans no longer assess those settings." in guidance
+    assert "Update explicit check filters and policy decisions" in guidance
+    assert "old IDs and resource identities are not automatically translated." in guidance
+
+
 def test_controls_doc_provider_counts_match_registry() -> None:
     """REQ-0008-21."""
     text = (DOCS / "controls.md").read_text(encoding="utf-8")
