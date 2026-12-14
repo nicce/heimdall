@@ -13,7 +13,7 @@ import heimdall.providers.gke.checks  # noqa: F401 - registers GKE checks
 from heimdall.core import default_registry
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
-PROWLER_METADATA = Path(__file__).with_name("prowler-5.44.0-gcp-metadata.json")
+PROWLER_METADATA = Path(__file__).with_name("prowler-5.55.0-gcp-metadata.json")
 ROW = re.compile(r"^\| `(?P<id>[a-z0-9_.]+)` \| (?P<severity>[A-Z]+) \| (?P<refs>[^|]+) \|")
 
 

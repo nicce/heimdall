@@ -65,7 +65,7 @@ internals are not part of the `heimdall` API. Prowler 5.44.0 pins
   `SKIPPED` with an installation hint, and all native checks MUST still run.
 - **REQ-0010-04**: The integration MUST record the output of `prowler --version`
   as `engine_version` in each finding's evidence. A version other than the
-  tested one (documented constant, initially 5.44.x) MUST produce a `WARN`, not
+  tested one (documented constant, currently 5.55.x) MUST produce a `WARN`, not
   a failure.
 
 ### Invocation

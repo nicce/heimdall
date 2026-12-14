@@ -10,7 +10,7 @@ dependencies = [
     "google-api-python-client>=2.163.0",
     "google-auth>=2.60.0",
     "heimdall-trivy",
-    "prowler==5.44.0 ; python_full_version < '3.14'",
+    "prowler==5.55.0 ; python_full_version < '3.14'",
     "zizmor==1.33.1",
 ]
 

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import re
+import sys
 from importlib import metadata
 
 import heimdall
+from heimdall.engines.prowler.runner import TESTED_VERSION_PREFIX
 
 
 def test_package_metadata() -> None:
@@ -22,6 +24,8 @@ def test_package_metadata() -> None:
     assert any(req.startswith("actionlint-py==") for req in requires)
     assert any(req.startswith("prowler==") for req in requires)
     assert any(req.startswith("heimdall-trivy") for req in requires)
+    if sys.version_info < (3, 14):
+        assert metadata.version("prowler").startswith(TESTED_VERSION_PREFIX)
     assert "src/heimdall" in str(heimdall.__file__).replace("\\", "/")
 
 
