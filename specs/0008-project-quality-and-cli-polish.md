@@ -36,7 +36,7 @@ names. Roadmap step 7 closes these project-quality and CLI usability gaps.
 
 - Publishing packages, releases, containers, reports, or coverage artifacts.
 - Running live GCP, GKE, or GitHub scans in CI.
-- Supporting Python versions other than the repository's pinned Python 3.11.
+- Testing Python versions other than the repository's pinned Python 3.13.
 - Adding a hosted coverage service or release automation.
 - Automatically merging major dependency updates or approving pull requests.
 - Redesigning scan arguments or report formats.
@@ -47,7 +47,7 @@ names. Roadmap step 7 closes these project-quality and CLI usability gaps.
 
 - **REQ-0008-01**: A GitHub Actions workflow MUST run for pull requests and
   pushes to the default branch.
-- **REQ-0008-02**: CI MUST use Python 3.11 and `uv sync --locked --all-extras`,
+- **REQ-0008-02**: CI MUST use Python 3.13 and `uv sync --locked`,
   then run `ruff check .`, `ruff format --check .`, `mypy`, and `pytest`.
 - **REQ-0008-03**: Every third-party action MUST be pinned to a full commit SHA
   with a nearby release-version comment.
@@ -131,9 +131,8 @@ The JSON catalog is rendered directly from immutable `CheckMetadata` and
 `Reference` values. It does not instantiate checks or require credentials.
 The existing text output remains unchanged for backward compatibility.
 
-CI uses a single Python 3.11 job because the project intentionally targets one
-runtime version. It installs all optional provider extras so import and
-packaging regressions are caught without contacting live provider APIs.
+CI tests the pinned Python 3.13 runtime. It installs all provider dependencies
+so import and packaging regressions are caught without contacting live APIs.
 
 The workflow implementing this design has been removed. The requirements above
 are preserved as historical context only; there is no repository workflow
@@ -184,5 +183,5 @@ behavior, or administrator bypasses.
 
 ## Open questions
 
-- None. CI targets the repository's pinned Python 3.11 runtime and intentionally
+- None. CI targets the repository's pinned Python 3.13 runtime and intentionally
   excludes live-provider scans and release automation.

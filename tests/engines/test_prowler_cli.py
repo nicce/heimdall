@@ -34,7 +34,7 @@ sys.exit(3)
 """
 
 
-def stub(tmp_path: Path, records: list[dict[str, object]], version: str = "5.44.0") -> list[str]:
+def stub(tmp_path: Path, records: list[dict[str, object]], version: str = "5.55.0") -> list[str]:
     log = tmp_path / "calls.log"
     script = tmp_path / "prowler-stub"
     script.write_text(

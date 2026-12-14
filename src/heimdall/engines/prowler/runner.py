@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 PATH_ENV = "HEIMDALL_PROWLER_PATH"
-TESTED_VERSION_PREFIX = "5.44."
+TESTED_VERSION_PREFIX = "5.55."
 DEFAULT_TIMEOUT_SECONDS = 1800
 INSTALL_HINT = (
     "Prowler is not installed. Reinstall Heimdall with: pip install heimdall-sec "

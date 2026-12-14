@@ -22,7 +22,9 @@ See [AGENTS.md](AGENTS.md) for the project mission, architecture, conventions an
 
 ## Getting started
 
-Requires Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
+Requires Python ≥ 3.13 and [uv](https://docs.astral.sh/uv/). Python 3.13 is
+recommended: Prowler does not support Python 3.14 or newer and its checks are
+skipped on those versions.
 
 ```bash
 uv sync                     # create .venv with every scanner and SDK

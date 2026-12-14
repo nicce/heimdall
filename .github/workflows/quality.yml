@@ -31,7 +31,7 @@ jobs:
           cache-dependency-glob: uv.lock
 
       - name: Install Python
-        run: uv python install 3.11
+        run: uv python install 3.13
 
       - name: Synchronize locked dependencies
         run: uv sync --locked
@@ -65,7 +65,7 @@ jobs:
           cache-dependency-glob: uv.lock
 
       - name: Install Python
-        run: uv python install 3.11
+        run: uv python install 3.13
 
       - name: Synchronize locked dependencies
         run: uv sync --locked

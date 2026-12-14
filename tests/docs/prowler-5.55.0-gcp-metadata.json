@@ -1,6 +1,6 @@
 {
-  "version": "5.44.0",
-  "source": "Prowler 5.44.0: prowler/compliance/gcp/cis_5.0_gcp.json and providers/gcp/services/*/*.metadata.json (check IDs only)",
+  "version": "5.55.0",
+  "source": "Prowler 5.55.0: prowler/compliance/gcp/cis_5.0_gcp.json and providers/gcp/services/*/*.metadata.json (check IDs only)",
   "requirements": {
     "1.5": ["iam_sa_no_user_managed_keys"],
     "1.6": ["iam_sa_no_administrative_privileges"],
