@@ -122,6 +122,32 @@ class VpcNative(ClusterCheck):
 
 
 @register
+class PrivateNodesConfigured(ClusterCheck):
+    metadata = CheckMetadata(
+        id="gke.network.private_nodes_configured",
+        title="GKE nodes use private IP addresses",
+        description="GKE clusters must enable private nodes.",
+        provider=PROVIDER,
+        scope=SCOPE,
+        severity=Severity.HIGH,
+        references=cis("5.6.5"),
+        remediation="Enable private nodes in the cluster's private cluster configuration.",
+    )
+
+    def evaluate_cluster(self, env: GkeEnvironment, cluster: GkeCluster) -> Iterable[Finding]:
+        exists, enabled = nested(cluster.data, "privateClusterConfig", "enablePrivateNodes")
+        evidence = {**cluster_evidence(cluster), "private_nodes_enabled": enabled}
+        if not exists:
+            yield self.missing(cluster, "privateClusterConfig.enablePrivateNodes")
+        elif enabled is True:
+            yield self.passed(cluster.resource, "GKE nodes use private IP addresses", evidence)
+        else:
+            yield self.failed(
+                cluster.resource, "GKE nodes do not use private IP addresses", evidence
+            )
+
+
+@register
 class AuthorizedNetworksEnabled(ClusterCheck):
     metadata = CheckMetadata(
         id="gke.network.authorized_networks_enabled",

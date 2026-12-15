@@ -14,7 +14,11 @@ files or processes, or scan image contents. The default engines add Prowler
 in-cluster checks and Trivy image and workload-manifest scans, subject to their
 scope, access and configuration. See the [coverage matrix](../controls.md)
 and [permissions](../permissions.md). Some retired GKE checks are assessed
-only by Prowler's GCP scan; see [spec 0019](../../specs/0019-native-check-retirement.md).
+only by Prowler's GCP scan; see [spec 0019](../../specs/0019-native-check-retirement.md)
+and the narrow supplementary coverage in
+[spec 0022](../../specs/0022-prioritized-gcp-gke-coverage.md). Native checks
+detect default node service accounts but do not evaluate the permissions of
+custom node service accounts.
 A passing report does **not** establish complete coverage of:
 
 - Kubernetes RBAC, service-account authorization or impersonation permissions;
@@ -77,7 +81,7 @@ not provided by the selected scanners.
   - `kubectl get serviceaccounts -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}={.metadata.annotations.iam\.gke\.io/gcp-service-account}{"\n"}{end}'`.
   - Find IAM bindings granted directly to Kubernetes principals: `gcloud asset search-all-iam-policies --scope=projects/PROJECT_ID --query="policy:principal://"`.
   - Ask: are node service accounts custom and minimal (logging, monitoring, Artifact Registry reader only)? Are any service account keys mounted as Kubernetes Secrets?
-- **Expected state**: Workload Identity is enabled. Each workload has a dedicated Kubernetes service account mapped to a least-privilege identity. Nodes use a minimal custom service account, not the Compute Engine default. No service account keys are stored in the cluster.
+- **Expected state**: Workload Identity is enabled. Each workload has a dedicated Kubernetes service account mapped to a least-privilege identity. Nodes use a minimal custom service account, not the Compute Engine default. No service account keys are stored in the cluster. Heimdall checks that node pools do not use the default account, but does not assess the privileges of custom accounts.
 - **Evidence to collect**: Workload Identity config, KSA-to-GSA mapping, node service account roles, any exceptions.
 
 ### `manual.gcp.gke.rbac_design` – Kubernetes RBAC follows least privilege

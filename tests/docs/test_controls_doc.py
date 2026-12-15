@@ -28,7 +28,7 @@ def _rows() -> dict[str, tuple[str, str]]:
 
 
 def test_controls_doc_lists_every_registered_check() -> None:
-    """REQ-0003-50, REQ-0004-30, REQ-0005-40, REQ-0007-40."""
+    """REQ-0003-50, REQ-0004-30, REQ-0005-40, REQ-0007-40, REQ-0022-10."""
     rows = _rows()
     registered = {
         c.metadata.id: c.metadata for c in default_registry.select(engines=["native", "analyzers"])
@@ -63,7 +63,7 @@ def test_controls_doc_provider_counts_match_registry() -> None:
 
 
 def test_permissions_doc_covers_roles_and_apis() -> None:
-    """REQ-0003-51, REQ-0004-33, REQ-0005-41"""
+    """REQ-0003-51, REQ-0004-33, REQ-0005-41, REQ-0022-10"""
     text = (DOCS / "permissions.md").read_text(encoding="utf-8")
     for role in (
         "roles/iam.securityReviewer",
@@ -296,8 +296,9 @@ def test_cis_gcp_v5_controls_are_mapped() -> None:
     )
     expected = _cis_v5_ids()
     assert len(expected) == 93
+    assert "2.13" in automated
     assert not set(manual) - expected, "manual table lists unknown CIS ids"
-    assert expected - automated - set(manual) - set(prowler_checks) == {"1.9", "2.3", "2.13", "6.7"}
+    assert expected - automated - set(manual) - set(prowler_checks) == {"1.9", "2.3", "6.7"}
 
 
 def test_gke_replacements_are_in_prowler_gcp_metadata() -> None:

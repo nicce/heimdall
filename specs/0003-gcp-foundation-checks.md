@@ -1,7 +1,9 @@
 # 0003 – GCP provider and foundation checks (CIS GCP §1–3)
 
 - **Status**: Implemented
-- **Amended**: [0019](0019-native-check-retirement.md) retires overlapping checks.
+- **Amended**: [0019](0019-native-check-retirement.md) retires overlapping checks;
+  [0022](0022-prioritized-gcp-gke-coverage.md) adds narrow checks for prioritized
+  coverage gaps under new IDs.
 - **Created**: 2026-10-07
 - **Related**: AGENTS.md roadmap step 4; specs [0001](0001-core-scaffold.md), [0002](0002-manual-check-docs.md); `docs/manual-checks/gcp-foundation.md`
 
@@ -75,22 +77,22 @@ All checks have `provider="gcp"` and `scope="foundation"`, and reference CIS GCP
 | 12 | `gcp.apikeys.rotation` | 1.16 | LOW | API keys created more than 90 days ago FAIL |
 | 13 | `gcp.org.essential_contacts` | 1.17 | MEDIUM | Org contacts must cover LEGAL, SECURITY, SUSPENSION and TECHNICAL (or ALL) |
 | 14 | `gcp.orgpolicy.baseline` | GCP blueprint | MEDIUM | One finding per baseline constraint; the effective org policy must enforce or restrict it |
-| 15 | `gcp.logging.audit_logs_all_services` | 2.1 | MEDIUM | Per project: the project or an ancestor has an `allServices` audit config with `DATA_READ` and `DATA_WRITE` and no exempted members |
+| 15 | `gcp.logging.audit_logs_all_services` | 2.1 | MEDIUM | Retired in 0019; targeted replacement `gcp.logging.required_audit_logs` is specified in 0022 |
 | 16 | `gcp.logging.sink_all_logs` | 2.3 | HIGH | Per project: an enabled sink with an empty filter on the project, or on an ancestor with `includeChildren` |
 | 17 | `gcp.logging.sink_retention_locked` | 2.4 | MEDIUM | User-created sinks to Cloud Storage need a locked retention policy; to log buckets need `locked: true` |
-| 18 | `gcp.network.dns_logging` | 2.13 | LOW | Each VPC network must be attached to a DNS policy with logging enabled |
+| 18 | `gcp.network.dns_logging` | 2.13 | LOW | Retired in 0019; project-scoped replacement `gcp.network.dns_logging_project_scoped` is specified in 0022 |
 | 19 | `gcp.logging.asset_inventory_enabled` | 2.14 | LOW | `cloudasset.googleapis.com` must be enabled per project |
 | 20 | `gcp.network.no_default_network` | 3.1 | MEDIUM | A network named `default` FAILs; per project PASS |
 | 21 | `gcp.network.no_legacy_networks` | 3.2 | MEDIUM | Networks with `IPv4Range` (legacy) FAIL |
 | 22 | `gcp.dns.dnssec_enabled` | 3.3 | MEDIUM | Public managed zones need `dnssecConfig.state == "on"` |
 | 23 | `gcp.dns.dnssec_no_rsasha1` | 3.4, 3.5 | MEDIUM | DNSSEC-enabled zones with an RSASHA1 key- or zone-signing key FAIL |
-| 24 | `gcp.network.no_ssh_from_internet` | 3.6 | HIGH | Enabled ingress allow rules from `0.0.0.0/0` or `::/0` covering TCP 22 FAIL |
-| 25 | `gcp.network.no_rdp_from_internet` | 3.7 | HIGH | The same, for TCP 3389 |
+| 24 | `gcp.network.no_ssh_from_internet` | 3.6 | HIGH | Retired in 0019; numeric-protocol gap for TCP 22 is covered by `gcp.network.no_numeric_tcp_ssh_rdp_from_internet` in 0022 |
+| 25 | `gcp.network.no_rdp_from_internet` | 3.7 | HIGH | Retired in 0019; numeric-protocol gap for TCP 3389 is covered by `gcp.network.no_numeric_tcp_ssh_rdp_from_internet` in 0022 |
 | 26 | `gcp.network.subnet_flow_logs` | 3.10 | MEDIUM | Subnets without flow logs FAIL; enabled but not 5 s / 100 % sampling / all metadata / no filter expression WARN; proxy-only and other non-private subnets are ignored |
 
-- **REQ-0003-30**: Each check in the table MUST be registered in the default registry with the ID, severity and references shown, and MUST implement the logic summarised.
+- **REQ-0003-30**: Each check in the table not explicitly retired by spec 0019 MUST be registered in the default registry with the ID, severity and references shown, and MUST implement the logic summarised. Targeted coverage added after retirement is specified by spec 0022 and uses new check IDs.
 - **REQ-0003-31**: A service account is *Google-managed* if its local part matches `service-<digits>`, or its domain is `cloudservices.gserviceaccount.com` or starts with `gcp-sa-`. Every other `*.gserviceaccount.com` account (including the Compute Engine and App Engine defaults) is user-managed.
-- **REQ-0003-32**: Firewall matching MUST treat protocols `tcp`, `6` and `all` as TCP, and a missing `ports` list as all ports. It MUST support port ranges (`"20-30"`). Rules that are disabled, egress, or deny-only MUST be ignored.
+- **REQ-0003-32**: Retired with the original SSH/RDP checks in spec 0019. The current targeted numeric-protocol firewall check follows REQ-0022-02; Prowler covers named `tcp` and `all` protocols.
 - **REQ-0003-33**: The org policy baseline MUST evaluate these constraints:
   - Boolean (MUST be enforced unconditionally): `iam.disableServiceAccountKeyCreation`, `iam.disableServiceAccountKeyUpload`, `iam.automaticIamGrantsForDefaultServiceAccounts`, `compute.skipDefaultNetworkCreation`, `compute.requireOsLogin`, `compute.requireShieldedVm`, `compute.disableSerialPortAccess`, `storage.uniformBucketLevelAccess`, `storage.publicAccessPrevention`, `sql.restrictPublicIp`.
   - List (MUST be restricted, meaning `denyAll` or non-empty `allowedValues` with no `allowAll`): `iam.allowedPolicyMemberDomains`, `compute.vmExternalIpAccess`, `gcp.resourceLocations`.

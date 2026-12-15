@@ -1,7 +1,8 @@
 # 0004 – GCP remaining CIS checks (CIS GCP §1–§8)
 
 - **Status**: Implemented
-- **Amended**: [0019](0019-native-check-retirement.md) retires overlapping checks.
+- **Amended**: [0019](0019-native-check-retirement.md) retires overlapping checks;
+  [0022](0022-prioritized-gcp-gke-coverage.md) adds a targeted IPv6 authorized-network check.
 - **Created**: 2026-10-07
 - **Related**: AGENTS.md roadmap step 4; specs [0002](0002-manual-check-docs.md), [0003](0003-gcp-foundation-checks.md); CIS Google Cloud Platform Foundation Benchmark v5.0.0
 
@@ -131,7 +132,7 @@ Database flag checks (REQ-0004-22) apply only to instances of the matching engin
 | # | Check ID | CIS | Severity | Logic summary |
 |---|----------|-----|----------|---------------|
 | 40 | `gcp.sql.ssl_required` | 6.4 | MEDIUM | Instances FAIL unless `settings.ipConfiguration.sslMode` is `ENCRYPTED_ONLY` or `TRUSTED_CLIENT_CERTIFICATE_REQUIRED` |
-| 41 | `gcp.sql.no_public_authorized_networks` | 6.5 | HIGH | Instances with an authorized network of `0.0.0.0/0` or `::/0` FAIL |
+| 41 | `gcp.sql.no_public_authorized_networks` | 6.5 | HIGH | Retired in 0019; targeted IPv6-wide coverage is provided by `gcp.sql.no_ipv6_wide_authorized_networks` in 0022 |
 | 42 | `gcp.sql.no_public_ip` | 6.7 | MEDIUM | Instances with `ipConfiguration.ipv4Enabled: true` or an `ipAddresses` entry of type `PRIMARY` FAIL |
 | 43 | `gcp.sql.automated_backups` | 6.8 | MEDIUM | Instances without `settings.backupConfiguration.enabled` FAIL. Read replicas (`instanceType: READ_REPLICA_INSTANCE`) are not evaluated |
 | 44 | `gcp.sql.deletion_protection` | 6.9 | LOW | Instances without `settings.deletionProtectionEnabled` FAIL. Manual in CIS, but the field is in the API |

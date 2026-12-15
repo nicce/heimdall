@@ -46,7 +46,7 @@ Grant these at the **organisation** for `--org` scans, or at the folder or proje
 
 | Role | Used by |
 |------|---------|
-| `roles/iam.securityReviewer` | IAM policies on org, folders and projects (`gcp.iam.*`); Prowler IAM and KMS checks |
+| `roles/iam.securityReviewer` | IAM policies on org, folders and projects (`gcp.iam.*`, `gcp.logging.required_audit_logs`); Prowler IAM and KMS checks |
 | `roles/browser` | Folder and project discovery (`resourcemanager.folders.list`, `resourcemanager.projects.list`/`get`) |
 | `roles/cloudkms.viewer` | Prowler Cloud KMS checks (list locations, key rings and keys) |
 | `roles/serviceusage.apiKeysViewer` | `gcp.apikeys.*` |
@@ -56,12 +56,12 @@ Grant these at the **organisation** for `--org` scans, or at the folder or proje
 | `roles/logging.viewer` | Prowler log sinks and metrics |
 | `roles/monitoring.viewer` | Prowler alert policies |
 | A custom role with `storage.buckets.list`, `storage.buckets.get` and `storage.buckets.getIamPolicy` | Prowler Cloud Storage checks |
-| `roles/compute.networkViewer` | Prowler network checks and the GKE flow-logs check |
+| `roles/compute.networkViewer` | Prowler network checks, `gcp.network.dns_logging_project_scoped`, `gcp.network.no_numeric_tcp_ssh_rdp_from_internet`, and the GKE flow-logs check |
 | `roles/compute.viewer` | Prowler Compute checks and `gcp.network.ssl_policy_strong`. Includes everything in `roles/compute.networkViewer` |
 | `roles/cloudsql.viewer` | `gcp.sql.*` |
 | `roles/bigquery.metadataViewer` | Prowler BigQuery checks (datasets, tables and their metadata; no table data) |
 | `roles/dataproc.viewer` | Prowler Dataproc checks |
-| `roles/dns.reader` | Prowler DNS checks |
+| `roles/dns.reader` | `gcp.network.dns_logging_project_scoped` and Prowler DNS checks |
 | `roles/container.clusterViewer` | GKE cluster and node-pool configuration (`gke.*`) |
 
 `roles/storage.legacyBucketReader` grants `storage.buckets.get` but is granted per bucket and can't list buckets, so a custom role is the simplest least-privilege option for Cloud Storage.
