@@ -16,15 +16,21 @@ this roadmap must not be read as a claim that a control is fully assessed.
   spec [0021](specs/0021-security-analysis-and-attack-chains.md) and evaluated
   by the user. Each AI-generated analysis remains unreviewed and requires
   human verification.
-- [ ] **Triage scanner replacement gaps.** Review the retired-check mappings
-  and choose how to address consequential differences: upstream fixes, targeted
-  native checks, explicit execution errors, or documented manual review.
-  Prioritize false PASS and missing-result risks, such as firewall IPv6 and
-  protocol handling, incomplete GKE node configuration checks, audit logging,
-  and unavailable GitHub settings. Verify each proposed fix against the pinned
-  scanner and preserve read-only scans. Sources:
-  [retirement mapping](specs/0019-native-check-retirement.md),
-  [changelog](CHANGELOG.md#known-limitations).
+- [x] **Triage scanner replacement gaps.** Recheck priority false-PASS and
+  missing-result risks against pinned Prowler 5.55.0 and record decisions in
+  [spec 0019](specs/0019-native-check-retirement.md#follow-up-triage-against-pinned-prowler-5550).
+  This completes triage, not remediation; the implementation and error-
+  visibility follow-ups remain open below.
+- [ ] **Restore prioritized GCP/GKE coverage.** Specify and implement targeted
+  read-only checks for firewall protocol 6, Cloud SQL IPv6-wide authorized
+  networks, complete GKE node-pool settings, audit-policy requirements, and
+  project-scoped DNS-policy matching. Add regression tests before relying on
+  an upstream scanner fix. Source: [spec 0019](specs/0019-native-check-retirement.md).
+- [ ] **Surface incomplete external scans.** Ensure collection failures and
+  unavailable GitHub settings produce scoped `ERROR`/`SKIPPED` outcomes rather
+  than disappearing from successful scans. Until structured outcomes are
+  available, document missing results as unknown and require manual review.
+  Source: [spec 0019](specs/0019-native-check-retirement.md).
 - [ ] **Assess the GitHub code-scanning configuration gap.** The native check
   was retired without a replacement; decide whether and how to assess that
   setting, rather than treating repository CI scanners as equivalent.

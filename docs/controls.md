@@ -11,7 +11,7 @@ Security Guide v1.0; OpenSSF Scorecard v5.
 ## Prowler engine (`engine = prowler`)
 
 Prowler is the default engine for `heimdall scan gcp`, `heimdall scan gke` and `heimdall scan github`.
-These results come from a third-party tool, pinned to 5.44.x, so its checks, severities and
+These results come from a third-party tool, pinned to 5.55.x, so its checks, severities and
 compliance mappings are Prowler's, not `heimdall`'s. Native and Prowler findings are not merged; see [spec 0019](../specs/0019-native-check-retirement.md)
 for retired checks and their coverage differences.
 
@@ -27,9 +27,8 @@ every compliance requirement ID it reports as references.
 - `prowler.github.scan` (`scan github`): Prowler's GitHub provider for the organisation and
   repositories in scope, settings and branch protection (Prowler's own workflow check is disabled). Findings:
   `prowler.github.<prowler_check_id>`. The zizmor and actionlint analysers (`github.actions.*`)
-  run in the separate `analyzers` engine (part of the default set), because Prowler's own
-  workflow check is disabled (`--no-github-actions`): Prowler 5.44 cannot parse the pinned
-  zizmor's output and would report a false PASS.
+  run in the separate `analyzers` engine (part of the default set); Prowler's own
+  workflow integration is disabled with `--no-github-actions`.
 
 ## Trivy engine (`engine = trivy`)
 
