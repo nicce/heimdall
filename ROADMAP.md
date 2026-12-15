@@ -23,7 +23,7 @@ this roadmap must not be read as a claim that a control is fully assessed.
   visibility follow-ups remain open below.
 - [ ] **Restore prioritized GCP/GKE coverage.** Specify and implement targeted
   read-only checks for firewall protocol 6, Cloud SQL IPv6-wide authorized
-  networks, complete GKE node-pool settings, audit-policy requirements, and
+  networks, GKE cluster and all-node-pool settings, audit-policy requirements, and
   project-scoped DNS-policy matching. Add regression tests before relying on
   an upstream scanner fix. Source: [spec 0019](specs/0019-native-check-retirement.md).
 - [ ] **Surface incomplete external scans.** Ensure collection failures and
