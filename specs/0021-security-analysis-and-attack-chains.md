@@ -1,6 +1,6 @@
 # 0021 - Cross-cutting security analysis and attack chains
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Created**: 2026-12-14
 - **Related**: [0001](0001-core-scaffold.md),
   [0013](0013-assessment-policies.md),
@@ -59,8 +59,7 @@ concepts distinct and preserve the original findings as the audit source.
 
 ## Requirements
 
-These requirements define the accepted behavior. Acceptance criteria below
-that depend on code or tests remain open until implementation is verified.
+These requirements define the implemented behavior.
 
 - **REQ-0021-01**: Security analysis MUST be explicitly enabled. Without it,
   existing scan behavior, findings, report shapes and exit semantics MUST
@@ -222,7 +221,7 @@ They need not remain stable across separate scans.
 
 - [x] Open questions are resolved and this spec is accepted before
   implementation.
-- [ ] Every `MUST` requirement has at least one test referencing its ID.
+- [x] Every `MUST` requirement has at least one test referencing its ID.
 - [x] Reports preserve source findings and identify every derived claim's
   evidence and uncertainty.
 - [x] Partial or unselected coverage cannot yield a security pass or a
@@ -232,6 +231,39 @@ They need not remain stable across separate scans.
   uncertainty and coverage limitations.
 
 ## Test plan
+
+### Requirement-to-test traceability
+
+The table identifies tests that exercise each requirement. A referenced test
+may cover only part of a requirement; it does not establish semantic accuracy
+of model output.
+
+| Requirement | Referenced tests |
+|---|---|
+| REQ-0021-01 | [`test_security_analysis_progress_is_opt_in`](../tests/test_cli_scan.py), [`test_analysis_options_require_opt_in`](../tests/test_cli_scan.py) |
+| REQ-0021-02 | [`test_analyze_result_uses_local_model_and_validates_references`](../tests/test_security_analysis.py), [`test_non_loopback_or_invalid_endpoint_is_rejected`](../tests/test_security_analysis.py) |
+| REQ-0021-03 | [`test_security_analysis_is_linked_and_separate_in_every_report`](../tests/reporters/test_reporters.py), [`test_sarif_analysis_preserves_manual_finding_evidence`](../tests/reporters/test_reporters.py) |
+| REQ-0021-04 | [`test_source_reference_schema_is_isolated_per_scan`](../tests/test_security_analysis.py), [`test_invalid_source_reference_is_reported_without_claims`](../tests/test_security_analysis.py) |
+| REQ-0021-05 | [`test_security_analysis_is_linked_and_separate_in_every_report`](../tests/reporters/test_reporters.py), [`test_chain_techniques_and_assumptions_are_reported`](../tests/reporters/test_reporters.py) |
+| REQ-0021-06 | [`test_security_analysis_is_linked_and_separate_in_every_report`](../tests/reporters/test_reporters.py) |
+| REQ-0021-07 | [`test_analyze_result_uses_local_model_and_validates_references`](../tests/test_security_analysis.py), [`test_security_analysis_is_linked_and_separate_in_every_report`](../tests/reporters/test_reporters.py) |
+| REQ-0021-08 | [`test_coverage_notes_distinguish_unselected_and_incomplete_execution`](../tests/test_security_analysis.py), [`test_complete_execution_is_not_described_as_complete_security_coverage`](../tests/test_security_analysis.py) |
+| REQ-0021-09 | [`test_analysis_failure_is_reported_without_changing_finding_exit_status`](../tests/test_cli_scan.py) |
+| REQ-0021-10 | [`test_security_analysis_is_linked_and_separate_in_every_report`](../tests/reporters/test_reporters.py), [`test_model_text_and_version_cannot_inject_markdown_or_html`](../tests/reporters/test_reporters.py) |
+| REQ-0021-11 | [`test_analyze_result_uses_local_model_and_validates_references`](../tests/test_security_analysis.py) |
+| REQ-0021-12 | [`test_coverage_notes_distinguish_unselected_and_incomplete_execution`](../tests/test_security_analysis.py), [`test_analyze_result_uses_local_model_and_validates_references`](../tests/test_security_analysis.py) |
+| REQ-0021-13 | [`test_invalid_mapping_preserves_other_hypotheses_as_partial`](../tests/test_security_analysis.py), [`test_analysis_failure_is_reported_without_changing_finding_exit_status`](../tests/test_cli_scan.py) |
+| REQ-0021-14 | [`test_security_analysis_progress_is_opt_in`](../tests/test_cli_scan.py) |
+| REQ-0021-15 | [`test_html_analysis_links_have_targets_beyond_first_page`](../tests/reporters/test_html.py); see browser verification below |
+| REQ-0021-16 | [`test_pass_findings_are_excluded_without_renumbering_sources`](../tests/test_security_analysis.py), [`test_coverage_gap_cannot_support_a_derived_record`](../tests/test_security_analysis.py) |
+| REQ-0021-17 | [`test_chain_steps_can_reference_multiple_findings_and_multiple_chains`](../tests/test_security_analysis.py), [`test_unknown_chain_technique_keeps_valid_conditions_with_partial_status`](../tests/test_security_analysis.py) |
+
+On 2026-12-15, a browser check with 101 synthetic findings verified that a
+source link to a filtered-out finding on the second sorted page reveals it,
+clears the filters and displays the clearing notice. The automated HTML test
+above checks link targets, not the browser interaction.
+
+### Additional verification
 
 - Verify analysis is absent and existing serialized output and exit behavior
   are unchanged when it is not enabled.
@@ -248,6 +280,9 @@ They need not remain stable across separate scans.
 - Evaluate representative cases against a reviewed reference set. All source
   references must resolve; human reviewers assess semantic support, mappings,
   prerequisites, and coverage gaps. Model output is not proof of any conclusion.
+  The user reports having evaluated the feature; the cases and results of that
+  evaluation are not recorded here. Each generated analysis remains unreviewed
+  until a human verifies it.
   The synthetic inputs and review criteria are versioned in
   `tests/fixtures/security-analysis-reference-v1.json`. Earlier assistant
   reviews are recorded in `tests/fixtures/security-analysis-evaluation-2026-12-14.json`

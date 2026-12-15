@@ -12,10 +12,10 @@ this roadmap must not be read as a claim that a control is fully assessed.
 
 ## 1. Make assessment coverage trustworthy
 
-- [ ] **Cross-cutting security analysis and attack chains.** In progress:
-  spec [0021](specs/0021-security-analysis-and-attack-chains.md) proposes
-  security conditions, ATT&CK hypotheses and potential chains for review.
-  Independent evaluation remains open.
+- [x] **Cross-cutting security analysis and attack chains.** Implemented in
+  spec [0021](specs/0021-security-analysis-and-attack-chains.md) and evaluated
+  by the user. Each AI-generated analysis remains unreviewed and requires
+  human verification.
 - [ ] **Triage scanner replacement gaps.** Review the retired-check mappings
   and choose how to address consequential differences: upstream fixes, targeted
   native checks, explicit execution errors, or documented manual review.
