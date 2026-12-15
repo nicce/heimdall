@@ -114,6 +114,11 @@ def test_numeric_protocol_firewall_rules_cover_public_ssh_and_rdp() -> None:
                 "allowed": [{"IPProtocol": 6, "ports": ["3380-3389"]}],
             },
             {
+                "name": "expanded-ipv6",
+                "sourceRanges": ["0:0:0:0:0:0:0:0/0"],
+                "allowed": [{"IPProtocol": "6", "ports": ["22"]}],
+            },
+            {
                 "name": "disabled",
                 "sourceRanges": ["0.0.0.0/0"],
                 "allowed": [{"IPProtocol": "6", "ports": ["22"]}],
@@ -135,6 +140,25 @@ def test_numeric_protocol_firewall_rules_cover_public_ssh_and_rdp() -> None:
                 "sourceRanges": ["0.0.0.0/0"],
                 "denied": [{"IPProtocol": "6", "ports": ["22"]}],
             },
+            {
+                "name": "default-source",
+                "allowed": [{"IPProtocol": "6", "ports": ["22"]}],
+            },
+            {
+                "name": "empty-default-source",
+                "sourceRanges": [],
+                "allowed": [{"IPProtocol": "6", "ports": ["3389"]}],
+            },
+            {
+                "name": "tag-selected-source",
+                "sourceTags": ["internal"],
+                "allowed": [{"IPProtocol": "6", "ports": ["22"]}],
+            },
+            {
+                "name": "service-account-selected-source",
+                "sourceServiceAccounts": ["node@p1.iam.gserviceaccount.com"],
+                "allowed": [{"IPProtocol": "6", "ports": ["3389"]}],
+            },
         ],
     )
 
@@ -143,6 +167,9 @@ def test_numeric_protocol_firewall_rules_cover_public_ssh_and_rdp() -> None:
     assert {finding.resource.rsplit("/", 1)[-1]: finding.status for finding in findings} == {
         "ssh-ipv4": Status.FAIL,
         "rdp-ipv6": Status.FAIL,
+        "expanded-ipv6": Status.FAIL,
+        "default-source": Status.FAIL,
+        "empty-default-source": Status.FAIL,
     }
     ssh_finding = next(finding for finding in findings if finding.resource.endswith("ssh-ipv4"))
     assert ssh_finding.evidence["exposed_ports"] == [22]
@@ -195,6 +222,27 @@ def test_numeric_protocol_firewall_uninterpretable_ports_warn() -> None:
 
     assert [(finding.status, finding.resource.rsplit("/", 1)[-1]) for finding in findings] == [
         (Status.WARN, "unknown-port")
+    ]
+
+
+def test_numeric_protocol_firewall_uninterpretable_source_range_warns() -> None:
+    """REQ-0022-02"""
+    api = api_with_projects("p1").set(
+        "list_firewalls",
+        "p1",
+        value=[
+            {
+                "name": "unknown-source",
+                "sourceRanges": ["not-a-cidr"],
+                "allowed": [{"IPProtocol": "6", "ports": ["22"]}],
+            }
+        ],
+    )
+
+    findings = run_check(NoNumericTcpSshRdpFromInternet, make_env(api))
+
+    assert [(finding.status, finding.resource.rsplit("/", 1)[-1]) for finding in findings] == [
+        (Status.WARN, "unknown-source")
     ]
 
 

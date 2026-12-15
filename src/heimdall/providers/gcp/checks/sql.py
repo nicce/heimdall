@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from collections.abc import Iterator
 
 from heimdall.core import CheckMetadata, Finding, ScanContext, Severity, register
@@ -51,14 +52,16 @@ class NoIpv6WideAuthorizedNetworks(GcpCheck):
         id="gcp.sql.no_ipv6_wide_authorized_networks",
         title="Cloud SQL instances do not allow IPv6 access from anywhere",
         description=(
-            "Cloud SQL authorized networks must not include the IPv6-wide range "
-            "`::/0`, which Prowler's public-access check does not detect."
+            "Cloud SQL authorized networks must not include an IPv6-wide `/0` range, "
+            "which Prowler's public-access check does not detect."
         ),
         provider=PROVIDER,
         scope=SCOPE,
         severity=Severity.HIGH,
         references=cis("6.5"),
-        remediation="Remove `::/0` and restrict authorized networks to approved addresses.",
+        remediation=(
+            "Remove IPv6-wide authorized networks and restrict access to approved addresses."
+        ),
     )
 
     def evaluate_instance(self, instance: Json, resource: str) -> Finding:
@@ -81,7 +84,12 @@ class NoIpv6WideAuthorizedNetworks(GcpCheck):
             if not isinstance(network, dict) or not isinstance(network.get("value"), str):
                 invalid_entries += 1
                 continue
-            if network["value"] == "::/0":
+            try:
+                address_range = ipaddress.ip_network(network["value"], strict=False)
+            except ValueError:
+                invalid_entries += 1
+                continue
+            if address_range.version == 6 and address_range.prefixlen == 0:
                 wide_ranges.append(network["value"])
         evidence = {"ipv6_wide_authorized_networks": wide_ranges}
         if wide_ranges:

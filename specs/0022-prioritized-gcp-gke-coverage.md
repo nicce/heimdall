@@ -37,16 +37,19 @@ evidence.
   below. Retired IDs recorded in spec 0019 MUST remain unregistered; new checks
   MUST NOT alias, migrate, or silently reuse their policy/filter identities.
 - **REQ-0022-02**: The numeric-TCP firewall check MUST report enabled ingress
-  allow rules from `0.0.0.0/0` or `::/0` that use numeric IP protocol `6` and
-  expose TCP port 22 or 3389. It MUST treat an omitted or empty ports list as
-  all ports, support port ranges, and ignore disabled, egress, and deny-only
-  rules. Uninterpretable port entries MUST produce an explicit non-PASS result.
+  allow rules whose effective sources include `0.0.0.0/0` or `::/0`, use
+  numeric IP protocol `6`, and expose TCP port 22 or 3389. When source ranges
+  are omitted or empty and neither `sourceTags` nor `sourceServiceAccounts` is
+  set, it MUST apply GCP's default source range `0.0.0.0/0`. It MUST treat an
+  omitted or empty ports list as all ports, support port ranges, and ignore
+  disabled, egress, and deny-only rules. Uninterpretable port entries MUST
+  produce an explicit non-PASS result.
 - **REQ-0022-03**: The Cloud SQL check MUST report an instance when any
-  `settings.ipConfiguration.authorizedNetworks[].value` is the IPv6-wide range
-  `::/0`. An instance without that range MUST pass; an empty project MUST
-  receive a project-scoped pass. Missing `ipConfiguration` data MUST be
-  `SKIPPED`, and malformed authorized-network entries MUST produce an explicit
-  non-PASS result.
+  `settings.ipConfiguration.authorizedNetworks[].value` parses as the IPv6-wide
+  range `::/0`, including equivalent CIDR spellings. An instance without that
+  range MUST pass; an empty project MUST receive a project-scoped pass. Missing
+  `ipConfiguration` data MUST be `SKIPPED`, and malformed CIDRs or
+  authorized-network entries MUST produce an explicit non-PASS result.
 - **REQ-0022-04**: GKE cluster checks MUST assess
   `privateClusterConfig.enablePrivateNodes` and `shieldedNodes.enabled`.
   Explicit `true` MUST pass, explicit `false` MUST fail, and a missing field

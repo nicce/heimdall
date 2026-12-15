@@ -47,6 +47,12 @@ def test_ipv6_wide_authorized_networks_fail() -> None:
             ipConfiguration={"authorizedNetworks": [{"value": "::/0"}]},
         ),
         _sql(
+            "open-expanded",
+            ipConfiguration={
+                "authorizedNetworks": [{"value": "0:0:0:0:0:0:0:0/0"}],
+            },
+        ),
+        _sql(
             "restricted",
             ipConfiguration={"authorizedNetworks": [{"value": "2001:db8::/32"}]},
         ),
@@ -54,6 +60,7 @@ def test_ipv6_wide_authorized_networks_fail() -> None:
 
     assert _results(NoIpv6WideAuthorizedNetworks, api) == {
         "open": Status.FAIL,
+        "open-expanded": Status.FAIL,
         "restricted": Status.PASS,
     }
     assert _results(NoIpv6WideAuthorizedNetworks, _instances()) == {"p1": Status.PASS}
@@ -64,7 +71,7 @@ def test_missing_or_malformed_authorized_network_data_is_not_a_pass() -> None:
     api = _instances(
         _sql("missing"),
         _sql("empty", ipConfiguration={}),
-        _sql("malformed", ipConfiguration={"authorizedNetworks": [{"value": None}]}),
+        _sql("malformed", ipConfiguration={"authorizedNetworks": [{"value": "not-a-cidr"}]}),
     )
 
     assert _results(NoIpv6WideAuthorizedNetworks, api) == {

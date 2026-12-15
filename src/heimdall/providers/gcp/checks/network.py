@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from collections.abc import Iterator
 
 from heimdall.core import CheckMetadata, Finding, ScanContext, Severity, register
@@ -10,7 +11,6 @@ from heimdall.providers.gcp.checks.base import PROVIDER, SCOPE, GcpCheck, cis
 from heimdall.providers.gcp.environment import Project
 
 STRONG_TLS_VERSIONS = frozenset({"TLS_1_2", "TLS_1_3"})
-INTERNET_RANGES = frozenset({"0.0.0.0/0", "::/0"})
 MANAGEMENT_PORTS = frozenset({22, 3389})
 WEAK_CIPHER_FEATURES = frozenset(
     {
@@ -43,6 +43,30 @@ def _canonical_network_resource(url: str) -> str | None:
     ):
         return resource
     return None
+
+
+def _internet_source_ranges(rule: Json) -> tuple[list[str], bool]:
+    source_ranges = rule.get("sourceRanges")
+    if source_ranges is None or source_ranges == []:
+        has_source_selectors = bool(rule.get("sourceTags") or rule.get("sourceServiceAccounts"))
+        return (["0.0.0.0/0"] if not has_source_selectors else []), False
+    if not isinstance(source_ranges, list):
+        return [], True
+
+    internet_ranges: list[str] = []
+    invalid = False
+    for source in source_ranges:
+        if not isinstance(source, str):
+            invalid = True
+            continue
+        try:
+            address_range = ipaddress.ip_network(source, strict=False)
+        except ValueError:
+            invalid = True
+            continue
+        if address_range.prefixlen == 0:
+            internet_ranges.append(source)
+    return internet_ranges, invalid
 
 
 def _numeric_tcp_management_ports(allowed: Json) -> tuple[set[int], bool]:
@@ -172,11 +196,18 @@ class NoNumericTcpSshRdpFromInternet(GcpCheck):
                     continue
                 if str(rule.get("direction", "INGRESS")).upper() != "INGRESS":
                     continue
-                source_ranges = [
-                    source
-                    for source in rule.get("sourceRanges") or []
-                    if isinstance(source, str) and source in INTERNET_RANGES
-                ]
+                resource = (
+                    str(rule.get("selfLink"))
+                    if rule.get("selfLink")
+                    else f"projects/{project.id}/global/firewalls/{rule.get('name') or 'unknown'}"
+                )
+                source_ranges, invalid_sources = _internet_source_ranges(rule)
+                if invalid_sources:
+                    findings = True
+                    yield self.warn(
+                        resource,
+                        "Could not interpret one or more firewall source ranges",
+                    )
                 if not source_ranges:
                     continue
 
@@ -184,7 +215,7 @@ class NoNumericTcpSshRdpFromInternet(GcpCheck):
                 if not isinstance(allowed, list):
                     findings = True
                     yield self.warn(
-                        f"projects/{project.id}/global/firewalls/{rule.get('name') or 'unknown'}",
+                        resource,
                         "Could not interpret firewall allowed protocols",
                         {"source_ranges": source_ranges},
                     )
@@ -203,11 +234,6 @@ class NoNumericTcpSshRdpFromInternet(GcpCheck):
                     exposed.update(ports)
                     invalid_ports = invalid_ports or invalid
 
-                resource = (
-                    str(rule.get("selfLink"))
-                    if rule.get("selfLink")
-                    else f"projects/{project.id}/global/firewalls/{rule.get('name') or 'unknown'}"
-                )
                 evidence = {
                     "protocol": 6,
                     "source_ranges": source_ranges,
