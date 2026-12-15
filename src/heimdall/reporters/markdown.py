@@ -15,10 +15,10 @@ def _cell(value: str) -> str:
 
 
 def _analysis_text(value: str) -> str:
-    escaped = escape(value)
+    escaped = value
     for character in "\\`*_{}[]()#+-.!~":
         escaped = escaped.replace(character, f"\\{character}")
-    return _cell(escaped.replace(":", "&#58;").replace("@", "&#64;"))
+    return _cell(escape(escaped).replace(":", "&#58;").replace("@", "&#64;"))
 
 
 def _assessment_lines(assessment: Assessment) -> list[str]:

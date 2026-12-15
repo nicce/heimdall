@@ -4,6 +4,7 @@ import csv
 import io
 import json
 from dataclasses import replace
+from html import unescape
 
 import pytest
 
@@ -318,7 +319,7 @@ def test_chain_techniques_and_assumptions_are_reported(sample_result: ScanResult
 
 def test_model_text_and_version_cannot_inject_markdown_or_html(sample_result: ScanResult) -> None:
     """REQ-0021-10: untrusted analysis text and model metadata cannot add active content."""
-    payload = '![image](https://example.test/scan) <img src="https://example.test">'
+    payload = '![image](https://example.test/scan) <img src="https://example.test"> attacker\'s'
     claim = SecurityClaim(
         "C00001", payload, payload, payload, AnalysisUncertainty.TENTATIVE, ("F00001",)
     )
@@ -337,6 +338,8 @@ def test_model_text_and_version_cannot_inject_markdown_or_html(sample_result: Sc
     assert payload not in markdown
     assert "\\!\\[image\\]\\(https&#58;//example\\.test/scan\\)" in markdown
     assert "&lt;img src=&quot;https&#58;//example\\.test&quot;&gt;" in markdown
+    assert "attacker's" in unescape(markdown)
+    assert "&\\#x27;" not in markdown
 
 
 def test_sarif_analysis_preserves_manual_finding_evidence(sample_result: ScanResult) -> None:
