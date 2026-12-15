@@ -132,6 +132,11 @@ def test_prowler_error_diagnostics_make_combined_provider_assessment_partial(
     path, _log = stub(tmp_path, [record(unmapped={"provider": "github"})], diagnostics=True)
     monkeypatch.setenv("GH_TOKEN", "test-token")
     monkeypatch.setattr(RestGithubApi, "list_org_repos", lambda self, org: [])
+    monkeypatch.setattr(
+        RestGithubApi,
+        "get_org",
+        lambda self, org: {"two_factor_requirement_enabled": True},
+    )
     assert (
         main(
             [

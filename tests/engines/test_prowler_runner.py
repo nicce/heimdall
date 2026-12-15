@@ -38,8 +38,23 @@ out = args[args.index("--output-directory") + 1]
 with open(os.path.join(out, "args.json"), "w") as f:
     json.dump({"args": args, "env": dict(os.environ)}, f)
 mode = os.environ.get("STUB_MODE", "ok")
-if mode in ("fail", "diagnostic"):
+if mode == "fail":
     sys.stderr.write("boom " * 400)
+if mode == "diagnostic":
+    sys.stderr.write(
+        "\\n06/16/2025 09:16:25 AM [File: collector.py:10] "
+        "\\t[Module: collector]\\t ERROR: collector failed\\n"
+    )
+if mode == "diagnostic-json":
+    sys.stderr.write(
+        '{"timestamp": "06/16/2025 09:16:25 AM", "filename": "collector.py:10", '
+        '"level": "CRITICAL", "module": "collector", "message": "collector failed"}\\n'
+    )
+if mode == "warning":
+    sys.stderr.write(
+        "\\n06/16/2025 09:16:25 AM [File: collector.py:10] "
+        "\\t[Module: collector]\\t WARNING: retrying request\\n"
+    )
 if mode == "fail":
     sys.exit(1)
 if mode == "nofile":
@@ -124,18 +139,31 @@ def test_command_line_is_read_only_and_json_ocsf(tmp_path: Path) -> None:
     assert not seen_dir[0].exists()
 
 
+@pytest.mark.parametrize("mode", ["diagnostic", "diagnostic-json"])
 def test_successful_scan_records_error_diagnostics_without_exposing_them(
-    tmp_path: Path,
+    tmp_path: Path, mode: str
 ) -> None:
     stub = make_executable(
         tmp_path,
-        f'MODE = "diagnostic"\n{STUB}'.replace(
+        f"MODE = {mode!r}\n{STUB}".replace(
             'mode = os.environ.get("STUB_MODE", "ok")', "mode = MODE"
         ),
     )
     result = ProwlerEngine(stub, environ={"PATH": os.environ.get("PATH", "")}).scan("gcp", [])
     assert result.records == [{"metadata": {"event_code": "x"}}]
     assert result.has_error_diagnostics
+
+
+def test_successful_scan_ignores_warning_only_stderr(tmp_path: Path) -> None:
+    stub = make_executable(
+        tmp_path,
+        f'MODE = "warning"\n{STUB}'.replace(
+            'mode = os.environ.get("STUB_MODE", "ok")', "mode = MODE"
+        ),
+    )
+    result = ProwlerEngine(stub, environ={"PATH": os.environ.get("PATH", "")}).scan("gcp", [])
+    assert result.records == [{"metadata": {"event_code": "x"}}]
+    assert not result.has_error_diagnostics
 
 
 @pytest.mark.parametrize(

@@ -33,7 +33,10 @@ diagnostics = {diagnostics!r}
 with open(os.path.join(out, "out.ocsf.json"), "w") as handle:
     json.dump(records, handle)
 if diagnostics:
-    sys.stderr.write("ERROR: collector failed\\n")
+    sys.stderr.write(
+        "\\n06/16/2025 09:16:25 AM [File: collector.py:10] "
+        "\\t[Module: collector]\\t ERROR: collector failed\\n"
+    )
 with open({log!r}, "a") as handle:
     handle.write(json.dumps(args[:args.index("--output-formats")]) + "\\n")
 sys.exit(3)
