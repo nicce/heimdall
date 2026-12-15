@@ -148,6 +148,22 @@ internals are not part of the `heimdall` API. Prowler 5.44.0 pins
   clone fails, so `prowler.github.scan` MUST pass `--no-github-actions`. Native-only filters (`--exclude-repo`,
   `--include-archived`, `--include-forks`, `--min-approvals`) do not apply to
   Prowler.
+- **REQ-0010-62**: A successful Prowler invocation that writes error-level
+  diagnostics to stderr MUST produce an invocation-scoped `ERROR` finding in
+  addition to any normalized records. The finding MUST identify the invocation
+  scope without inventing a check or resource association, and MUST NOT expose
+  raw diagnostic text. Parseable records MUST still be retained. Such a finding
+  MUST mark the provider run as errored in a combined assessment. Empty stderr
+  MUST NOT be treated as proof that every check produced a result; missing
+  results remain unknown and require manual review.
+- **REQ-0010-63**: For an explicit GitHub organization scope, if Prowler emits
+  no `organization_members_mfa_required` result, Heimdall MUST query the
+  read-only organization endpoint. A missing or non-boolean
+  `two_factor_requirement_enabled` value or a `FeatureUnavailableError` MUST
+  produce an organization-scoped `SKIPPED` finding; other API errors MUST
+  produce an organization-scoped `ERROR`. If the value is available, Heimdall
+  MUST NOT synthesize a `PASS` or `FAIL`; Prowler remains responsible for
+  evaluating the setting.
 - **REQ-0010-46**: Context discovery MUST be read-only: it only reads kubeconfig
   files and MUST NOT run `gcloud`, fetch credentials or modify any kubeconfig.
   Explicit `--kube-context` values replace discovery.

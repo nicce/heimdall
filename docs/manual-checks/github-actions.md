@@ -25,7 +25,7 @@ Placeholders: `ORG`, `OWNER/REPO`, `POOL`, `PROVIDER`, `PROJECT_NUMBER`. `gh api
 - **References**: CIS Software Supply Chain Security Guide v1.0 §1.3 (contribution access – MFA, SSO); GitHub Docs – SAML SSO and Enterprise Managed Users
 - **Why it matters**: Developer accounts that outlive employment or lack MFA are a direct route to source code, secrets and deployment pipelines.
 - **How to verify**:
-  - `gh api orgs/ORG --jq '{two_factor_requirement_enabled}'`.
+  - `gh api orgs/ORG --jq '{two_factor_requirement_enabled}'`. Heimdall reports an org-scoped `SKIPPED` or `ERROR` when this setting is unavailable; an absent Prowler result alone is not evidence that MFA is enabled.
   - Org settings → Authentication security: SAML SSO enabled and required. For Enterprise Managed Users, check the IdP configuration and SCIM provisioning.
   - Sample three recent leavers and confirm they were removed from the org.
 - **Expected state**: 2FA is required (ideally passkeys or security keys). SAML SSO is enforced, or Enterprise Managed Users are provisioned via SCIM from the corporate IdP. Leavers lose access automatically.

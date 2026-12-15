@@ -19,18 +19,22 @@ this roadmap must not be read as a claim that a control is fully assessed.
 - [x] **Triage scanner replacement gaps.** Recheck priority false-PASS and
   missing-result risks against pinned Prowler 5.55.0 and record decisions in
   [spec 0019](specs/0019-native-check-retirement.md#follow-up-triage-against-pinned-prowler-5550).
-  This completes triage, not remediation; the implementation and error-
-  visibility follow-ups remain open below.
+  This completes triage, not remediation; prioritized coverage work remains
+  open below, while detectable external-scan errors are surfaced separately.
 - [ ] **Restore prioritized GCP/GKE coverage.** Specify and implement targeted
   read-only checks for firewall protocol 6, Cloud SQL IPv6-wide authorized
   networks, GKE cluster and all-node-pool settings, audit-policy requirements, and
   project-scoped DNS-policy matching. Add regression tests before relying on
   an upstream scanner fix. Source: [spec 0019](specs/0019-native-check-retirement.md).
-- [ ] **Surface incomplete external scans.** Ensure collection failures and
-  unavailable GitHub settings produce scoped `ERROR`/`SKIPPED` outcomes rather
-  than disappearing from successful scans. Until structured outcomes are
-  available, document missing results as unknown and require manual review.
-  Source: [spec 0019](specs/0019-native-check-retirement.md).
+- [x] **Surface incomplete external scans.** Successful Prowler invocations
+  that write error-level diagnostics now produce invocation-scoped `ERROR`
+  findings and partial provider coverage in combined assessments, while
+  preserving parsed findings. For explicit GitHub organization scopes, an
+  unavailable Prowler MFA result is probed through GitHub's read-only org API
+  and surfaced as org-scoped `SKIPPED`/`ERROR`. Parsed results are retained and
+  missing results are never interpreted as `PASS`; the known, detectable
+  failure signals are surfaced and documented for manual follow-up. Source:
+  [spec 0019](specs/0019-native-check-retirement.md).
 - [ ] **Assess the GitHub code-scanning configuration gap.** The native check
   was retired without a replacement; decide whether and how to assess that
   setting, rather than treating repository CI scanners as equivalent.
@@ -51,6 +55,12 @@ this roadmap must not be read as a claim that a control is fully assessed.
 
 ## 2. Make coverage and findings easier to interpret
 
+- [ ] **Track per-resource external-scanner coverage (lower priority).** Revisit
+  when Prowler or another external scanner provides reliable structured
+  collection outcomes, or when Heimdall can independently verify a specific
+  omitted result. Until then, undiagnosed missing results remain unknown and
+  require manual review; do not infer `PASS` from their absence. Source:
+  [spec 0019](specs/0019-native-check-retirement.md).
 - [ ] **Versioned benchmark catalogs** — draft
   [spec 0009](specs/0009-benchmark-catalogs.md). Review and accept a current
   design for machine-readable benchmark versions, derived control coverage,

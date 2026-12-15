@@ -38,7 +38,8 @@ out = args[args.index("--output-directory") + 1]
 with open(os.path.join(out, "args.json"), "w") as f:
     json.dump({"args": args, "env": dict(os.environ)}, f)
 mode = os.environ.get("STUB_MODE", "ok")
-sys.stderr.write("boom " * 400)
+if mode in ("fail", "diagnostic"):
+    sys.stderr.write("boom " * 400)
 if mode == "fail":
     sys.exit(1)
 if mode == "nofile":
@@ -88,6 +89,7 @@ def test_scan_arguments_environment_and_exit_code_3(tmp_path: Path) -> None:
     assert engine.version() == "5.44.0"
     assert result.version == "5.44.0"
     assert result.records == [{"metadata": {"event_code": "x"}}]
+    assert not result.has_error_diagnostics
     kwargs = seen["kwargs"]
     assert kwargs["shell"] is False
     assert kwargs["timeout"] == 1800
@@ -120,6 +122,20 @@ def test_command_line_is_read_only_and_json_ocsf(tmp_path: Path) -> None:
     assert command[command.index("--output-formats") + 1] == "json-ocsf"
     assert "--ignore-exit-code-3" in command
     assert not seen_dir[0].exists()
+
+
+def test_successful_scan_records_error_diagnostics_without_exposing_them(
+    tmp_path: Path,
+) -> None:
+    stub = make_executable(
+        tmp_path,
+        f'MODE = "diagnostic"\n{STUB}'.replace(
+            'mode = os.environ.get("STUB_MODE", "ok")', "mode = MODE"
+        ),
+    )
+    result = ProwlerEngine(stub, environ={"PATH": os.environ.get("PATH", "")}).scan("gcp", [])
+    assert result.records == [{"metadata": {"event_code": "x"}}]
+    assert result.has_error_diagnostics
 
 
 @pytest.mark.parametrize(

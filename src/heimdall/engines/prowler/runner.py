@@ -62,6 +62,7 @@ class ProwlerExecutionError(Exception):
 class ProwlerResult:
     version: str
     records: Sequence[Mapping[str, Any]]
+    has_error_diagnostics: bool = False
 
 
 def sanitized_environment(
@@ -154,7 +155,11 @@ class ProwlerEngine:
                 raise ProwlerExecutionError(
                     f"prowler exited with status {completed.returncode}: {_stderr_tail(workdir)}"
                 )
-            return ProwlerResult(version=version, records=_read_records(workdir))
+            return ProwlerResult(
+                version=version,
+                records=_read_records(workdir),
+                has_error_diagnostics=_has_error_diagnostics(workdir),
+            )
 
     def _invoke(
         self, command: Sequence[str], workdir: Path, timeout: int, *, capture: bool = False
@@ -193,6 +198,13 @@ def _stderr_tail(workdir: Path) -> str:
     except OSError:
         return ""
     return tail.strip()[-STDERR_TAIL_CHARS:]
+
+
+def _has_error_diagnostics(workdir: Path) -> bool:
+    try:
+        return (workdir / "stderr.log").stat().st_size > 0
+    except OSError as exc:
+        raise ProwlerExecutionError("could not inspect Prowler diagnostics") from exc
 
 
 def _read_records(workdir: Path) -> list[Mapping[str, Any]]:
