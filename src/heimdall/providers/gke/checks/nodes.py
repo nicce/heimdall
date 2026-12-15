@@ -19,6 +19,30 @@ from heimdall.providers.gke.checks.base import (
 from heimdall.providers.gke.environment import GkeCluster, GkeEnvironment, nested
 
 
+@register
+class ShieldedNodesEnabled(ClusterCheck):
+    metadata = CheckMetadata(
+        id="gke.cluster.shielded_nodes_enabled",
+        title="Shielded Nodes are enabled on the cluster",
+        description="The GKE cluster must enable Shielded Nodes for its worker nodes.",
+        provider=PROVIDER,
+        scope=SCOPE,
+        severity=Severity.MEDIUM,
+        references=cis("5.5.5"),
+        remediation="Enable Shielded Nodes in the cluster configuration.",
+    )
+
+    def evaluate_cluster(self, env: GkeEnvironment, cluster: GkeCluster) -> Iterable[Finding]:
+        exists, enabled = nested(cluster.data, "shieldedNodes", "enabled")
+        evidence = {**cluster_evidence(cluster), "shielded_nodes_enabled": enabled}
+        if not exists:
+            yield self.missing(cluster, "shieldedNodes.enabled")
+        elif enabled is True:
+            yield self.passed(cluster.resource, "Shielded Nodes are enabled", evidence)
+        else:
+            yield self.failed(cluster.resource, "Shielded Nodes are not enabled", evidence)
+
+
 class _BooleanNodeCheck(NodePoolCheck):
     field_path: ClassVar[tuple[str, ...]]
     evidence_key: ClassVar[str]
@@ -161,3 +185,21 @@ class SecureBootEnabled(_BooleanNodeCheck):
     evidence_key = "secure_boot"
     success_message = "Secure Boot is enabled"
     fail_message = "Secure Boot is disabled"
+
+
+@register
+class IntegrityMonitoringConfigured(_BooleanNodeCheck):
+    metadata = CheckMetadata(
+        id="gke.nodes.integrity_monitoring_configured",
+        title="Node-pool integrity monitoring is enabled",
+        description="Every exposed GKE node pool must enable Shielded VM integrity monitoring.",
+        provider=PROVIDER,
+        scope=SCOPE,
+        severity=Severity.MEDIUM,
+        references=cis("5.5.6"),
+        remediation="Enable integrity monitoring in each node pool's Shielded VM configuration.",
+    )
+    field_path = ("config", "shieldedInstanceConfig", "enableIntegrityMonitoring")
+    evidence_key = "integrity_monitoring"
+    success_message = "Integrity monitoring is enabled"
+    fail_message = "Integrity monitoring is disabled"

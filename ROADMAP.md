@@ -21,11 +21,12 @@ this roadmap must not be read as a claim that a control is fully assessed.
   [spec 0019](specs/0019-native-check-retirement.md#follow-up-triage-against-pinned-prowler-5550).
   This completes triage, not remediation; the implementation and error-
   visibility follow-ups remain open below.
-- [ ] **Restore prioritized GCP/GKE coverage.** Specify and implement targeted
+- [x] **Restore prioritized GCP/GKE coverage.** Specify and implement targeted
   read-only checks for firewall protocol 6, Cloud SQL IPv6-wide authorized
   networks, GKE cluster and all-node-pool settings, audit-policy requirements, and
   project-scoped DNS-policy matching. Add regression tests before relying on
-  an upstream scanner fix. Source: [spec 0019](specs/0019-native-check-retirement.md).
+  an upstream scanner fix. Source: [spec 0019](specs/0019-native-check-retirement.md);
+  implementation requirements: [spec 0022](specs/0022-prioritized-gcp-gke-coverage.md).
 - [ ] **Surface incomplete external scans.** Ensure collection failures and
   unavailable GitHub settings produce scoped `ERROR`/`SKIPPED` outcomes rather
   than disappearing from successful scans. Until structured outcomes are

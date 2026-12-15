@@ -48,15 +48,19 @@ Overlap with native/Prowler checks is not merged (see spec 0014).
 
 Run these native checks with `heimdall scan gcp --engine native`. The IAM roles and APIs required are listed in [permissions.md](permissions.md).
 
-**Automated checks: 5**
+**Automated checks: 9**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
 | `gcp.apikeys.application_restrictions` | MEDIUM | CIS GCP v5.0.0 1.14 | API keys are restricted to specific hosts and apps |
 | `gcp.iam.no_consumer_accounts` | HIGH | CIS GCP v5.0.0 1.2 | Only corporate identities are granted IAM roles |
+| `gcp.logging.required_audit_logs` | MEDIUM | CIS GCP v5.0.0 2.1 | Data Access audit logs are enabled for all services |
+| `gcp.network.dns_logging_project_scoped` | LOW | CIS GCP v5.0.0 2.13 | VPC networks use project-matched DNS policies with logging |
+| `gcp.network.no_numeric_tcp_ssh_rdp_from_internet` | HIGH | CIS GCP v5.0.0 3.6; CIS GCP v5.0.0 3.7 | Numeric TCP firewall rules do not expose SSH or RDP to the internet |
 | `gcp.network.ssl_policy_strong` | MEDIUM | CIS GCP v5.0.0 3.11 | HTTPS and SSL proxy load balancers do not use weak cipher suites |
 | `gcp.orgpolicy.baseline` | MEDIUM | Google Cloud security foundations blueprint Organization policy constraints | Baseline organisation policy constraints are enforced |
 | `gcp.sql.deletion_protection` | LOW | CIS GCP v5.0.0 6.9 | Cloud SQL instances have deletion protection enabled |
+| `gcp.sql.no_ipv6_wide_authorized_networks` | HIGH | CIS GCP v5.0.0 6.5 | Cloud SQL instances do not allow IPv6 access from anywhere |
 
 ## Google Kubernetes Engine (`provider = gke`)
 
@@ -67,23 +71,27 @@ policies, Kubernetes Secrets, Services or Ingresses. The default Prowler engine 
 in-cluster scan (see above) for part of that surface; see the
 [GKE manual checklist](manual-checks/gcp-workloads-gke.md) for what remains manual.
 
-**Automated checks: 18**
+**Automated checks: 22**
 
 | Check ID | Severity | References | Title |
 |----------|----------|------------|-------|
 | `gke.auth.client_certificates_disabled` | HIGH | CIS GKE v1.6.0 2.1.1 | Legacy client certificate issuance is disabled |
 | `gke.auth.legacy_abac_disabled` | HIGH | Google GKE hardening guide Legacy ABAC | Legacy ABAC is disabled |
 | `gke.cluster.release_channel_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.4 | Cluster is enrolled in a release channel |
+| `gke.cluster.shielded_nodes_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.5 | Shielded Nodes are enabled on the cluster |
 | `gke.identity.metadata_server_enabled` | HIGH | CIS GKE v1.6.0 5.4.1 | GKE metadata server is enabled |
+| `gke.identity.node_pool_service_account_not_default` | HIGH | CIS GKE v1.6.0 5.2.1 | Node pools do not use the Compute Engine default service account |
 | `gke.identity.workload_identity_enabled` | HIGH | CIS GKE v1.6.0 5.2.2 | Workload Identity Federation for GKE is enabled |
 | `gke.network.authorized_networks_enabled` | HIGH | CIS GKE v1.6.0 5.6.3 | Control-plane authorized networks are enabled |
 | `gke.network.flow_logs_and_intranode_visibility` | MEDIUM | CIS GKE v1.6.0 5.6.1 | VPC Flow Logs and intranode visibility are enabled |
 | `gke.network.network_policy_enabled` | MEDIUM | CIS GKE v1.6.0 4.3.1 | Network Policy enforcement is enabled |
 | `gke.network.private_endpoint_enabled` | HIGH | CIS GKE v1.6.0 5.6.4 | Private control-plane endpoint is enabled |
+| `gke.network.private_nodes_configured` | HIGH | CIS GKE v1.6.0 5.6.5 | GKE nodes use private IP addresses |
 | `gke.network.vpc_native` | MEDIUM | CIS GKE v1.6.0 5.6.2 | VPC-native networking is enabled |
 | `gke.nodes.auto_repair_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.2 | Node auto-repair is enabled |
 | `gke.nodes.auto_upgrade_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.3 | Node auto-upgrade is enabled |
 | `gke.nodes.cos_containerd` | MEDIUM | CIS GKE v1.6.0 5.5.1 | Node pools use COS_CONTAINERD |
+| `gke.nodes.integrity_monitoring_configured` | MEDIUM | CIS GKE v1.6.0 5.5.6 | Node-pool integrity monitoring is enabled |
 | `gke.nodes.secure_boot_enabled` | MEDIUM | CIS GKE v1.6.0 5.5.7 | Shielded node Secure Boot is enabled |
 | `gke.observability.logging_monitoring_enabled` | MEDIUM | CIS GKE v1.6.0 5.7.1 | Cloud Logging and Monitoring are enabled |
 | `gke.secrets.application_layer_encryption` | HIGH | CIS GKE v1.6.0 5.3.1 | Kubernetes Secrets use application-layer encryption |

@@ -43,3 +43,70 @@ class DeletionProtection(GcpCheck):
                 yield self.passed(project.resource, "No applicable Cloud SQL instances")
 
         yield from self.per_project(context, evaluate)
+
+
+@register
+class NoIpv6WideAuthorizedNetworks(GcpCheck):
+    metadata = CheckMetadata(
+        id="gcp.sql.no_ipv6_wide_authorized_networks",
+        title="Cloud SQL instances do not allow IPv6 access from anywhere",
+        description=(
+            "Cloud SQL authorized networks must not include the IPv6-wide range "
+            "`::/0`, which Prowler's public-access check does not detect."
+        ),
+        provider=PROVIDER,
+        scope=SCOPE,
+        severity=Severity.HIGH,
+        references=cis("6.5"),
+        remediation="Remove `::/0` and restrict authorized networks to approved addresses.",
+    )
+
+    def evaluate_instance(self, instance: Json, resource: str) -> Finding:
+        settings = instance.get("settings")
+        if not isinstance(settings, dict) or not isinstance(settings.get("ipConfiguration"), dict):
+            return self.skipped(
+                resource,
+                "Cloud SQL IP configuration is unavailable",
+                {"missing_field": "settings.ipConfiguration"},
+            )
+
+        ip_configuration = settings["ipConfiguration"]
+        authorized_networks = ip_configuration.get("authorizedNetworks", [])
+        if not isinstance(authorized_networks, list):
+            return self.warn(resource, "Could not interpret Cloud SQL authorized networks")
+
+        wide_ranges: list[str] = []
+        invalid_entries = 0
+        for network in authorized_networks:
+            if not isinstance(network, dict) or not isinstance(network.get("value"), str):
+                invalid_entries += 1
+                continue
+            if network["value"] == "::/0":
+                wide_ranges.append(network["value"])
+        evidence = {"ipv6_wide_authorized_networks": wide_ranges}
+        if wide_ranges:
+            return self.failed(
+                resource,
+                "Cloud SQL allows connections from the entire IPv6 address space",
+                evidence,
+            )
+        if invalid_entries:
+            return self.warn(
+                resource,
+                "Could not interpret one or more Cloud SQL authorized networks",
+                {"invalid_authorized_network_count": invalid_entries},
+            )
+        return self.passed(resource, "No IPv6-wide authorized network is configured", evidence)
+
+    def run(self, context: ScanContext) -> Iterator[Finding]:
+        api = self.env(context).api
+
+        def evaluate(project: Project) -> Iterator[Finding]:
+            instances = api.list_sql_instances(project.id)
+            for instance in instances:
+                resource = f"projects/{project.id}/instances/{instance.get('name')}"
+                yield self.evaluate_instance(instance, resource)
+            if not instances:
+                yield self.passed(project.resource, "No applicable Cloud SQL instances")
+
+        yield from self.per_project(context, evaluate)

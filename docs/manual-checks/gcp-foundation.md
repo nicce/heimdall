@@ -219,9 +219,9 @@ Placeholders: `ORG_ID`, `FOLDER_ID`, `PROJECT_ID`, `BILLING_ACCOUNT_ID`, `POLICY
 - **How to verify**:
   - `gcloud logging sinks list --organization=ORG_ID` and confirm an aggregated sink with `includeChildren: true`.
   - Inspect the destination: log bucket retention and lock (`gcloud logging buckets describe BUCKET --location=LOCATION --project=LOG_PROJECT`), or a GCS bucket with a retention policy and lock.
-  - `gcloud organizations get-iam-policy ORG_ID --format=json | jq '.auditConfigs'` for Data Access logs.
+  - Inspect `auditConfigs` on the project and each ancestor (folder and organisation), for example with `gcloud projects get-iam-policy PROJECT_ID --format=json | jq '.auditConfigs'`.
   - Ask: who has access to the logging project? What is the retention requirement (legal or regulatory)?
-- **Expected state**: An org-level aggregated sink sends all audit logs to a dedicated logging project that few people can access. Retention meets requirements (typically ≥ 1 year) and is locked. Data Access logs are enabled for services that handle sensitive data. Logs are forwarded to a SIEM.
+- **Expected state**: An org-level aggregated sink sends all audit logs to a dedicated logging project that few people can access. Retention meets requirements (typically ≥ 1 year) and is locked. `DATA_READ` and `DATA_WRITE` audit logs are enabled for all services without exempted members. Logs are forwarded to a SIEM. Heimdall checks the audit-log configuration, but not log routing, retention or SIEM delivery.
 - **Evidence to collect**: Sink configuration, retention and lock settings, audit config, logging project IAM.
 
 ### `manual.gcp.foundation.threat_detection` – Threat detection is enabled and findings are triaged

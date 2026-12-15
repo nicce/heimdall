@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 
 from heimdall.core import CheckMetadata, Finding, Severity, register
@@ -16,6 +17,11 @@ from heimdall.providers.gke.checks.base import (
     node_evidence,
 )
 from heimdall.providers.gke.environment import GkeCluster, GkeEnvironment, nested
+
+_COMPUTE_DEFAULT_SERVICE_ACCOUNT = re.compile(
+    r"[0-9]+-compute@developer\.gserviceaccount\.com",
+    re.IGNORECASE,
+)
 
 
 @register
@@ -82,3 +88,62 @@ class MetadataServerEnabled(NodePoolCheck):
             yield self.passed(resource, "GKE metadata server is enabled", evidence)
         else:
             yield self.failed(resource, "GKE metadata server is not enabled", evidence)
+
+
+@register
+class NodePoolServiceAccountNotDefault(NodePoolCheck):
+    metadata = CheckMetadata(
+        id="gke.identity.node_pool_service_account_not_default",
+        title="Node pools do not use the Compute Engine default service account",
+        description=(
+            "Every exposed node pool must use an explicitly configured service account "
+            "other than the Compute Engine default."
+        ),
+        provider=PROVIDER,
+        scope=SCOPE,
+        severity=Severity.HIGH,
+        references=cis("5.2.1"),
+        remediation="Configure each node pool with a dedicated least-privilege service account.",
+    )
+
+    def evaluate_node_pool(
+        self,
+        env: GkeEnvironment,
+        cluster: GkeCluster,
+        pool: Json,
+        resource: str,
+    ) -> Iterable[Finding]:
+        exists, value = nested(pool, "config", "serviceAccount")
+        if not exists or value is None:
+            yield self.failed(
+                resource,
+                "Node pool defaults to the Compute Engine service account",
+                {**node_evidence(cluster, pool), "service_account_type": "omitted"},
+            )
+            return
+        if not isinstance(value, str):
+            yield self.missing(
+                cluster,
+                "config.serviceAccount",
+                resource=resource,
+                evidence=node_evidence(cluster, pool),
+            )
+            return
+
+        service_account = value.strip()
+        if not service_account or service_account.casefold() == "default":
+            account_type = "default"
+        elif _COMPUTE_DEFAULT_SERVICE_ACCOUNT.fullmatch(service_account):
+            account_type = "compute_engine_default"
+        else:
+            account_type = "custom"
+
+        evidence = {**node_evidence(cluster, pool), "service_account_type": account_type}
+        if account_type == "custom":
+            yield self.passed(resource, "Node pool uses a configured service account", evidence)
+        else:
+            yield self.failed(
+                resource,
+                "Node pool uses the Compute Engine default service account",
+                evidence,
+            )
