@@ -246,14 +246,13 @@ option is removed from both scan commands and rejected if supplied.
 | `gcp.network.subnet_flow_logs` | `compute_subnet_flow_logs_enabled` |
 | `gcp.network.lb_logging_enabled` | `compute_loadbalancer_logging_enabled` |
 
-Prowler matches DNS policies to networks by name alone, so same-named networks
-in different projects can produce false PASS results. The CIS 2.13 catalog
-entry has no check mapping. Prowler's firewall checks do not recognize IPv6
-`::/0` or protocol `6` and
-do not inspect the disabled flag. Its flow-log check does not evaluate sampling
-or metadata fidelity. Its load-balancer check inspects default backends of URL
-maps rather than every HTTP backend service. Network collection errors can
-omit results or result in a false PASS for default-network absence.
+In the initial Prowler 5.44.0 comparison, DNS policies matched networks by name
+alone, and firewall checks did not recognize IPv6 `::/0` or protocol `6` or
+inspect the disabled flag. The CIS 2.13 catalog entry had no check mapping.
+Its flow-log check did not evaluate sampling or metadata fidelity, and its
+load-balancer check inspected default backends of URL maps rather than every
+HTTP backend service. Network collection errors could omit results or result
+in a false PASS for default-network absence.
 
 ### Identity, KMS and logging batch
 
@@ -352,6 +351,23 @@ organization, project or cluster configuration.
 | `github.repo.push_protection_enabled` | Prowler checks secret scanning, not push protection. |
 | `github.repo.visibility_reviewed` | No Prowler check verifies the visibility field as this check does. |
 
+### Follow-up triage against pinned Prowler 5.55.0
+
+The mappings above record the initial comparison against Prowler 5.44.0. The
+following high-priority cases were rechecked against the current 5.55.0 pin in
+`pyproject.toml` and `uv.lock` by inspecting the shipped checks. This targeted
+revalidation does not refresh every mapping in this spec.
+
+| Gap | Prowler 5.55.0 behavior | Decision |
+|---|---|---|
+| Firewall rule protocol | SSH/RDP checks now recognize `::/0` and ignore disabled rules, but only match `IPProtocol` values `all` and `tcp`; numeric protocol `6` is not matched. | Add a targeted native read-only check for protocol `6`, with regression coverage for IPv6 and disabled rules. An upstream fix may replace it only after the fixed version is pinned and verified. |
+| Cloud SQL authorized networks | `cloudsql_instance_public_access` detects `0.0.0.0/0`, but not `::/0`. | Add targeted native coverage for IPv6-wide authorized networks. |
+| GKE node-pool settings | The default-service-account check stops after the first node pool and only matches the literal `default`, not Compute Engine default service-account email addresses. The mapped private-node and Shielded VM checks inspect existing Compute instances, not GKE cluster/node-pool configuration or future nodes. | Add native GKE API checks for cluster-level private-node configuration and `shieldedNodes.enabled`, plus every node pool's service account and integrity-monitoring configuration. Service-account checks must cover omitted/default values and Compute Engine default service-account email addresses. Retain Prowler results as supplementary evidence. |
+| Audit logging | `iam_audit_logs_enabled` passes when any project `auditConfigs` exist; it does not validate required log types, exemptions, or inherited policy. | Add a native check for required audit configuration. If effective/inherited policy cannot be established, report an explicit unavailable result or require manual review, never PASS. |
+| DNS logging identity | `compute_network_dns_logging_enabled` matches a DNS policy to a network by name, so same-named networks in different projects can produce a false PASS. | Correct the association using full project/network identity, preferably in a targeted native check; upstream behavior is acceptable only after version-pinned regression verification. |
+| Collection errors and unavailable settings | Prowler collectors can log API failures and omit records; for example, a KMS IAM-policy read failure leaves the key's members empty and the public-access check passes. The GitHub MFA check also emits no finding when its setting is unavailable. Heimdall reports process/output failures, but successful runs do not expose Prowler's stderr as scoped check outcomes. | Require structured per-resource `ERROR`/`SKIPPED` outcomes and preserve them in Heimdall. Until then, treat missing results as unknown and require manual review; do not infer PASS from absence. |
+| GitHub code-scanning configuration | No equivalent Prowler, zizmor, actionlint, or Trivy check assesses whether GitHub code scanning is configured. | Keep the separate code-scanning roadmap item open; repository content/workflow scanning is not a replacement. |
+
 ## Acceptance criteria
 
 - [x] Each retirement batch has an implementation-backed mapping and known gaps.
@@ -367,4 +383,6 @@ selection, external invocation, and documentation/registry consistency.
 
 ## Open questions
 
-- None for the pinned scanner versions; revisit when their coverage changes.
+- The table above revalidates only the listed high-priority cases against
+  Prowler 5.55.0. Other mappings remain comparisons against Prowler 5.44.0 and
+  must be rechecked before claiming current coverage or changing the pin.

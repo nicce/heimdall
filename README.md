@@ -422,9 +422,9 @@ Each check belongs to an engine. `scan gcp`, `scan gke` and `scan github` accept
 
 | Value | Runs |
 |-------|------|
-| `prowler` (default) | Prowler 5.44.x as an external read-only subprocess; one finding per Prowler result, ID `prowler.<provider>.<prowler_check_id>`, with Prowler's compliance IDs as references |
+| `prowler` (default) | Prowler 5.55.x as an external read-only subprocess; one finding per Prowler result, ID `prowler.<provider>.<prowler_check_id>`, with Prowler's compliance IDs as references |
 | `native` | The built-in checks (`gcp.*`, `gke.*`, `github.*` settings checks) |
-| `analyzers` (default, alongside `prowler`) | Workflow analysis for `scan github`: pinned zizmor and actionlint (`github.actions.zizmor`, `github.actions.actionlint`). Prowler's own zizmor check is disabled because Prowler 5.44 cannot parse the pinned zizmor's output and reports a false PASS |
+| `analyzers` (default, alongside `prowler`) | Workflow analysis for `scan github`: pinned zizmor and actionlint (`github.actions.zizmor`, `github.actions.actionlint`). Prowler's own workflow integration is disabled; Heimdall's analyzers provide this coverage instead |
 | `all` | Every engine. Findings are not merged yet, so overlapping controls appear once per engine |
 | `trivy` (default) | Content scanning with the bundled Trivy 0.77.0: container images (`--image` plus images running in the scanned GKE clusters), GitHub repositories (`--repo`, or all with `--scan-all-repos`) and GKE workload manifests. IDs `trivy.<vuln\|secret\|misconfig\|license>.<id>`. See [Content scanning](#content-scanning-trivy) |
 
