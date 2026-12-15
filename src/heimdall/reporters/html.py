@@ -11,6 +11,7 @@ from typing import ClassVar
 
 from heimdall.core.models import Finding, Reference, Severity, Status
 from heimdall.core.runner import ScanResult
+from heimdall.core.security_analysis import SecurityAnalysisResult, source_finding_ref
 
 _STYLES = """
 :root {
@@ -147,7 +148,7 @@ _SCRIPT = """
   let direction = 1;
   const pageSize = 50;
 
-  function update() {
+  function matchingRows() {
     const query = search.value.trim().toLowerCase();
     const selectedEngines = new Set(
       engines.filter(input => input.checked).map(input => input.value)
@@ -168,6 +169,27 @@ _SCRIPT = """
         return (left < right ? -1 : left > right ? 1 : 0) * direction;
       });
     }
+    return matches;
+  }
+
+  function clearFilters() {
+    search.value = status.value = severity.value = "";
+    engines.forEach(input => { input.checked = true; });
+    providers.forEach(input => { input.checked = true; });
+  }
+
+  function update(targetRow = null) {
+    let matches = matchingRows();
+    let filtersCleared = false;
+    if (targetRow && !matches.some(({row}) => row === targetRow)) {
+      clearFilters();
+      filtersCleared = true;
+      matches = matchingRows();
+    }
+    if (targetRow) {
+      const targetIndex = matches.findIndex(({row}) => row === targetRow);
+      if (targetIndex >= 0) pageIndex = Math.floor(targetIndex / pageSize);
+    }
     rows.forEach(({row}) => { row.hidden = true; });
     const start = pageIndex * pageSize;
     matches.slice(start, start + pageSize).forEach(({row}) => {
@@ -180,6 +202,7 @@ _SCRIPT = """
       ? `Showing ${start + 1}-${Math.min(start + pageSize, matches.length)} of ` +
         `${matches.length} matching findings (${rows.length} total)`
       : `0 matching findings (${rows.length} total)`;
+    if (filtersCleared) count.textContent += " — Filters cleared to show the linked finding.";
     document.querySelector("#page").textContent =
       `Page ${pageIndex + 1} of ${Math.max(1, Math.ceil(matches.length / pageSize))}`;
     previous.disabled = pageIndex === 0;
@@ -205,9 +228,7 @@ _SCRIPT = """
   previous.addEventListener("click", () => { pageIndex--; update(); });
   next.addEventListener("click", () => { pageIndex++; update(); });
   document.querySelector("#reset").addEventListener("click", () => {
-    search.value = status.value = severity.value = "";
-    engines.forEach(input => { input.checked = true; });
-    providers.forEach(input => { input.checked = true; });
+    clearFilters();
     column = null;
     direction = 1;
     pageIndex = 0;
@@ -217,6 +238,18 @@ _SCRIPT = """
   document.querySelector("#filters").hidden = false;
   document.querySelector("#pagination").hidden = false;
   update();
+
+  function showLinkedFinding(id) {
+    const target = rows.find(({row}) => row.id === id);
+    if (!target || !target.row.hidden) return;
+    update(target.row);
+    target.row.scrollIntoView({block: "start"});
+  }
+  document.querySelectorAll('a[href^="#finding-"]').forEach((link) => {
+    link.addEventListener("click", () => showLinkedFinding(link.getAttribute("href").slice(1)));
+  });
+  window.addEventListener("hashchange", () => showLinkedFinding(window.location.hash.slice(1)));
+  showLinkedFinding(window.location.hash.slice(1));
 })();
 """
 
@@ -231,7 +264,7 @@ def _reference(ref: Reference) -> str:
     return f'{label} <span class="muted">{url}</span>'
 
 
-def _finding_row(finding: Finding) -> str:
+def _finding_row(finding: Finding, source_ref: str | None = None) -> str:
     status = finding.status.value
     severity = finding.severity.value
     refs = "".join(f"<li>{_reference(ref)}</li>" for ref in finding.references)
@@ -245,8 +278,16 @@ def _finding_row(finding: Finding) -> str:
             f"<p>Assessment source: {escape(audit.source)}</p>"
             f'<p class="detail-text">{escape(audit.reason)}</p>'
         )
+    source_marker = (
+        f'<span class="muted">Source ref {escape(source_ref)}</span>'
+        if source_ref is not None
+        else ""
+    )
+    source_id = f' id="finding-{escape(source_ref)}"' if source_ref is not None else ""
+    source_attr = f' data-source-ref="{escape(source_ref)}"' if source_ref is not None else ""
     return (
-        f'<tr data-status="{status}" data-severity="{severity}" '
+        f'<tr{source_id} data-status="{status}" data-severity="{severity}" '
+        f"{source_attr} "
         f'data-engine="{escape(finding.engine)}" '
         f'data-provider="{escape(finding.provider)}" '
         f'data-status-rank="{list(Status).index(finding.status)}" '
@@ -257,7 +298,7 @@ def _finding_row(finding: Finding) -> str:
         f"<td><code>{escape(finding.resource)}</code></td>"
         f"<td><code>{escape(finding.provider)}</code></td>"
         f"<td><code>{escape(finding.engine)}</code></td>"
-        f'<td><p class="message">{escape(finding.message)}</p>'
+        f'<td>{source_marker}<p class="message">{escape(finding.message)}</p>'
         "<details><summary>Finding details</summary>"
         f"{assessment}"
         f'<h3>Remediation</h3><p class="detail-text">'
@@ -266,6 +307,97 @@ def _finding_row(finding: Finding) -> str:
         f"<h3>Evidence</h3><pre>{evidence}</pre>"
         "</details></td></tr>"
     )
+
+
+def _analysis_source_links(source_refs: tuple[str, ...]) -> str:
+    return ", ".join(
+        f'<a href="#finding-{escape(source_ref)}" rel="noreferrer">{escape(source_ref)}</a>'
+        for source_ref in source_refs
+    )
+
+
+def _security_analysis_section(analysis: SecurityAnalysisResult) -> str:
+    model = escape(analysis.model_id or "unavailable")
+    if analysis.model_version:
+        model = f"{model} ({escape(analysis.model_version)})"
+    parts = [
+        '<section class="panel" aria-labelledby="security-analysis-heading">',
+        '<h2 id="security-analysis-heading">Cross-cutting security analysis</h2>',
+        f"<p>Status: <strong>{escape(analysis.status.value)}</strong></p>",
+        f"<p>Model: {model}</p>",
+        f"<p>Analyzer version: {escape(analysis.analyzer_version)}; "
+        f"Prompt version: {escape(analysis.prompt_version)}; "
+        f"ATT&amp;CK version: {escape(analysis.attack_version)}</p>",
+        '<p class="muted">Informational only; AI-generated hypotheses have not been reviewed '
+        "and may be inaccurate; analysis does not affect scan status.</p>",
+    ]
+    if analysis.reason:
+        parts.append(f'<p class="detail-text">{escape(analysis.reason)}</p>')
+    if analysis.coverage_notes:
+        parts.append("<h3>Coverage notes</h3><ul>")
+        for note in analysis.coverage_notes:
+            provider = f" ({escape(note.provider)})" if note.provider else ""
+            refs = (
+                f"; source findings: {_analysis_source_links(note.source_refs)}"
+                if note.source_refs
+                else ""
+            )
+            parts.append(
+                f"<li><strong>{escape(note.category)}</strong>{provider}: "
+                f"{escape(note.description)}{refs}</li>"
+            )
+        parts.append("</ul>")
+    for claim in analysis.claims:
+        technique = ""
+        if claim.technique is not None:
+            mapping = claim.technique.to_dict()
+            technique = (
+                f'<p>ATT&amp;CK: <a href="{escape(mapping["url"])}" rel="noreferrer">'
+                f"{escape(claim.technique.technique_id)} — {escape(claim.technique.name)}</a></p>"
+            )
+        assumption = (
+            f"<p>Prerequisites and assumptions: {escape(claim.assumption)}</p>"
+            if claim.assumption
+            else ""
+        )
+        parts.append(
+            '<article class="analysis-item">'
+            f"<h3>{escape(claim.id)} — {escape(claim.title)} (hypothesis)</h3>"
+            f"<p>{escape(claim.summary)}</p>"
+            f"<p>Uncertainty: <strong>{escape(claim.uncertainty.value)}</strong> — "
+            f"{escape(claim.rationale)}</p>"
+            f"<p>Source findings: {_analysis_source_links(claim.source_refs)}</p>"
+            f"{technique}{assumption}</article>"
+        )
+    for chain in analysis.attack_chains:
+        steps = []
+        for step in chain.steps:
+            relation = (
+                f" — {escape(step.relation_from_previous.value)}"
+                if step.relation_from_previous is not None
+                else ""
+            )
+            technique = ""
+            if step.technique is not None:
+                url = escape(step.technique.to_dict()["url"])
+                technique = (
+                    f' (<a href="{url}" rel="noreferrer">'
+                    f"{escape(step.technique.technique_id)} — {escape(step.technique.name)}</a>)"
+                )
+            assumption = f"; assumption: {escape(step.assumption)}" if step.assumption else ""
+            steps.append(
+                f"<li>{escape(step.description)}{technique}{relation}; "
+                f"source findings: {_analysis_source_links(step.source_refs)}{assumption}</li>"
+            )
+        parts.append(
+            '<article class="analysis-item">'
+            f"<h3>{escape(chain.id)} — {escape(chain.title)} (hypothesis)</h3>"
+            f"<p>Uncertainty: <strong>{escape(chain.uncertainty.value)}</strong> — "
+            f"{escape(chain.rationale)}</p>"
+            f"<ol>{''.join(steps)}</ol></article>"
+        )
+    parts.append("</section>")
+    return "".join(parts)
 
 
 def _provider_section(result: ScanResult) -> str:
@@ -364,7 +496,13 @@ class HtmlReporter:
             f"{escape(provider) or '(unspecified)'}</label>"
             for index, provider in enumerate(sorted({f.provider for f in result.findings}))
         )
-        rows = "\n".join(_finding_row(finding) for finding in result.findings)
+        rows = "\n".join(
+            _finding_row(
+                finding,
+                source_finding_ref(index) if result.security_analysis is not None else None,
+            )
+            for index, finding in enumerate(result.findings, start=1)
+        )
         resources = len({f.resource for f in result.findings if f.resource})
         script_hash = base64.b64encode(hashlib.sha256(_SCRIPT.encode()).digest()).decode("ascii")
         empty_hidden = " hidden" if result.findings else ""
@@ -380,6 +518,11 @@ class HtmlReporter:
             else ""
         )
         provider_section = _provider_section(result)
+        security_analysis_section = (
+            _security_analysis_section(result.security_analysis)
+            if result.security_analysis is not None
+            else ""
+        )
         return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -411,6 +554,7 @@ style-src 'unsafe-inline'; script-src 'sha256-{script_hash}'; base-uri 'none'; f
 </header>
 <section class="metrics" aria-label="Scan-wide status summary">{cards}</section>
 {provider_section}
+{security_analysis_section}
 <section class="panel" aria-labelledby="severity-heading">
 <h2 id="severity-heading">Failed findings by severity</h2>
 <p class="muted">FAIL outcomes only. Warnings, errors, skipped and manual reviews are separate.</p>

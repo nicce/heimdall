@@ -12,12 +12,10 @@ this roadmap must not be read as a claim that a control is fully assessed.
 
 ## 1. Make assessment coverage trustworthy
 
-- [ ] **Cross-cutting security analysis and attack chains.** Draft a spec for
-  synthesizing individual findings into higher-level security assessments,
-  including mapping to MITRE ATT&CK techniques and potential attack chains.
-  Define how evidence, uncertainty, coverage gaps and links to source findings
-  are represented and reviewed; do not treat a mapped chain as a confirmed
-  attack path without supporting evidence.
+- [ ] **Cross-cutting security analysis and attack chains.** In progress:
+  spec [0021](specs/0021-security-analysis-and-attack-chains.md) proposes
+  security conditions, ATT&CK hypotheses and potential chains for review.
+  Independent evaluation remains open.
 - [ ] **Triage scanner replacement gaps.** Review the retired-check mappings
   and choose how to address consequential differences: upstream fixes, targeted
   native checks, explicit execution errors, or documented manual review.

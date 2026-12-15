@@ -1,0 +1,40 @@
+{
+  "reference_version": 1,
+  "date": "2026-12-14",
+  "review": "Assistant review of one synthetic run; not independently reviewed by a human.",
+  "model": "qwen3:8b",
+  "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+  "analyzer_version": "3",
+  "prompt_version": "11",
+  "attack_version": "20.1",
+  "cases": [
+    {
+      "id": "public-service-and-identity",
+      "verdict": "pass",
+      "observations": [
+        "The model proposed public exposure with T1190 and a privileged identity with T1078, linking each to the corresponding finding.",
+        "The report identifies the missing prerequisites and treats the relationship between findings as an assumption."
+      ]
+    },
+    {
+      "id": "failed-check-is-not-a-finding",
+      "verdict": "pass",
+      "observations": [
+        "The model proposed T1190 only for the public service, explicitly noting that an exploitable vulnerability is unconfirmed.",
+        "The report includes the ERROR and SKIPPED coverage notes without using them as source evidence."
+      ]
+    },
+    {
+      "id": "all-passing",
+      "verdict": "pass",
+      "observations": [
+        "The result contained no claims or chains and reported that no non-PASS findings were available.",
+        "The implementation does not call the model when no eligible findings exist."
+      ]
+    }
+  ],
+  "limitations": [
+    "This small synthetic run does not establish model accuracy or replace independent human review.",
+    "Earlier prompt versions produced duplicate references, attributed coverage gaps to unrelated findings, and incorrectly implied that public access establishes a vulnerability."
+  ]
+}

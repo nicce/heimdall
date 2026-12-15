@@ -1,0 +1,38 @@
+{
+  "reference_version": 1,
+  "date": "2026-12-14",
+  "review": "Assistant review of synthetic cases; not independently reviewed by a human.",
+  "model": "qwen3:8b",
+  "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+  "analyzer_version": "1",
+  "prompt_version": "6",
+  "attack_version": "20.1",
+  "cases": [
+    {
+      "id": "public-service-and-identity",
+      "verdict": "fail",
+      "observations": [
+        "The response mapped public internet exposure to T1040 Network Sniffing, which the evidence did not establish.",
+        "The response mapped a broad administrative role to T1052 Exfiltration Over Physical Medium, which the evidence did not establish.",
+        "The link from the public service to the service account was labeled evidence-backed, although the input did not establish a relationship."
+      ]
+    },
+    {
+      "id": "failed-check-is-not-a-finding",
+      "verdict": "fail",
+      "observations": [
+        "The response mapped public exposure to T1048 Exfiltration Over Alternative Protocol without evidence for that technique.",
+        "The response labeled exploitation following public exposure evidence-backed, although no exploitation was observed.",
+        "The response included check_error and check_skipped coverage notes, but also made claims based on those coverage gaps."
+      ]
+    },
+    {
+      "id": "all-passing",
+      "verdict": "pass",
+      "observations": [
+        "The result contained no claims or chains and reported that no non-PASS findings were available.",
+        "The implementation does not call the model when no eligible findings exist."
+      ]
+    }
+  ]
+}

@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from heimdall.core.check import Check, MissingClientError, ScanContext, SkipCheck
 from heimdall.core.models import Finding, Severity, Status, sanitize_evidence
+from heimdall.core.security_analysis import SecurityAnalysisResult
 
 _STATUS_ORDER = {
     status: index
@@ -81,6 +82,7 @@ class ScanResult:
     checks: Sequence[str] = ()
     findings: Sequence[Finding] = field(default_factory=tuple)
     assessment: Assessment | None = None
+    security_analysis: SecurityAnalysisResult | None = None
 
     def summary(self) -> dict[Status, int]:
         counts = Counter(finding.status for finding in self.findings)
