@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from heimdall.core.check import Check, CheckMetadata, ScanContext, SkipCheck
-from heimdall.core.models import Finding, Reference, Severity
+from heimdall.core.models import Finding, Reference, Severity, Status
 from heimdall.core.registry import register
 from heimdall.engines import PROWLER
 from heimdall.engines.prowler.kubeconfig import (
@@ -32,10 +32,12 @@ from heimdall.engines.prowler.runner import (
     ProwlerExecutionError,
     ProwlerUnavailableError,
 )
+from heimdall.providers.github.errors import FeatureUnavailableError, GithubApiError
 
 PROWLER_REFERENCE = Reference(
     "Prowler", "Prowler CLI", url="https://github.com/prowler-cloud/prowler"
 )
+GITHUB_MFA_CHECK_ID = "prowler.github.organization_members_mfa_required"
 MAX_LISTED_CLUSTERS = 5
 
 
@@ -78,6 +80,14 @@ class ProwlerCheck(Check):
             except ProwlerExecutionError as exc:
                 yield self.error(invocation.resource, str(exc))
                 continue
+            if result.has_error_diagnostics:
+                yield self.error(
+                    invocation.resource,
+                    "Prowler emitted error-level diagnostics during this invocation. "
+                    "Affected checks and resources are not identified; manually review this "
+                    "scope. Diagnostic text is withheld.",
+                    {"engine": PROWLER, "engine_version": result.version},
+                )
             yield from parse_records(
                 result.records,
                 version=result.version,
@@ -203,6 +213,50 @@ class ProwlerGithubScan(ProwlerCheck):
         finding_prefix="prowler.github",
     )
 
+    def run(self, context: ScanContext) -> Iterable[Finding]:
+        findings = list(super().run(context))
+        org = context.targets.get("org")
+        if (
+            isinstance(org, str)
+            and org
+            and not any(
+                finding.check_id == GITHUB_MFA_CHECK_ID
+                and str(finding.evidence.get("resource_name", "")).casefold() == org.casefold()
+                for finding in findings
+            )
+        ):
+            github_env = context.client("github")
+            try:
+                org_settings = github_env.api.get_org(org)
+            except FeatureUnavailableError:
+                findings.append(
+                    _github_mfa_availability(
+                        org,
+                        Status.SKIPPED,
+                        "GitHub does not expose the organization MFA setting; verify it manually.",
+                    )
+                )
+            except GithubApiError as exc:
+                findings.append(
+                    _github_mfa_availability(
+                        org,
+                        Status.ERROR,
+                        "Could not read the organization MFA setting "
+                        f"({type(exc).__name__}); verify access and review manually.",
+                    )
+                )
+            else:
+                if not isinstance(org_settings.get("two_factor_requirement_enabled"), bool):
+                    findings.append(
+                        _github_mfa_availability(
+                            org,
+                            Status.SKIPPED,
+                            "GitHub did not return the organization MFA setting; "
+                            "verify it manually.",
+                        )
+                    )
+        yield from findings
+
     def invocations(self, context: ScanContext) -> list[Invocation]:
         org: str | None = context.targets.get("org")
         repositories: Sequence[str] = context.targets.get("repositories", ())
@@ -240,6 +294,20 @@ class ProwlerGithubScan(ProwlerCheck):
         if len(arguments) == 1:
             raise SkipCheck("No organisation or repository in scope")
         return [Invocation("github", "github", arguments)]
+
+
+def _github_mfa_availability(org: str, status: Status, message: str) -> Finding:
+    return Finding(
+        check_id=GITHUB_MFA_CHECK_ID,
+        status=status,
+        severity=Severity.INFO,
+        resource=f"orgs/{org}",
+        message=message,
+        references=(Reference("Prowler", "organization_members_mfa_required"),),
+        evidence={"engine": PROWLER, "source": "github_org_api"},
+        engine=PROWLER,
+        provider="github",
+    )
 
 
 def _no_context_message(missing: Sequence[tuple[str, str, str]]) -> str:

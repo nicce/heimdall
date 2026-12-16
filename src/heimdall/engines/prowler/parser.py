@@ -92,6 +92,10 @@ def _parse_record(record: Mapping[str, Any], version: str) -> Finding:
         "project": ((cloud.get("account") or {}).get("uid") if cloud else None),
         "namespace": resource.get("namespace"),
     }
+    if provider == "github" and prowler_id == "organization_members_mfa_required":
+        resource_name = resource.get("name")
+        if isinstance(resource_name, str) and resource_name:
+            evidence["resource_name"] = resource_name
     remediation = record.get("remediation") or {}
     return Finding(
         check_id=check_id,

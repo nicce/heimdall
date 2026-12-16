@@ -123,6 +123,46 @@ def test_parallel_scope_and_isolated_clients(
     assert "github: completed" in output.err
 
 
+def test_prowler_error_diagnostics_make_combined_provider_assessment_partial(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """REQ-0010-62: preserve findings and mark the affected provider incomplete."""
+    path, _log = stub(tmp_path, [record(unmapped={"provider": "github"})], diagnostics=True)
+    monkeypatch.setenv("GH_TOKEN", "test-token")
+    monkeypatch.setattr(RestGithubApi, "list_org_repos", lambda self, org: [])
+    monkeypatch.setattr(
+        RestGithubApi,
+        "get_org",
+        lambda self, org: {"two_factor_requirement_enabled": True},
+    )
+    assert (
+        main(
+            [
+                "scan",
+                "all",
+                "--github-org",
+                "acme",
+                "--prowler-path",
+                path,
+                "--format",
+                "json",
+                "--inline",
+            ],
+            gcp_api_factory=google_api,
+        )
+        == 3
+    )
+    result = json.loads(capsys.readouterr().out)
+    github_run = next(
+        run for run in result["assessment"]["providers"] if run["provider"] == "github"
+    )
+    assert result["assessment"]["completeness"] == "partial"
+    assert github_run["state"] == "error"
+    assert {"ERROR", "FAIL"} <= {finding["status"] for finding in result["findings"]}
+
+
 @pytest.mark.parametrize(
     "options",
     [

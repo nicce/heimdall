@@ -18,6 +18,15 @@ for retired checks and their coverage differences.
 Four checks run Prowler; each yields one finding per Prowler result, with the Prowler check ID and
 every compliance requirement ID it reports as references.
 
+If Prowler writes error-level diagnostics during a successful invocation, Heimdall reports an
+invocation-scoped `ERROR` and marks that provider run errored in a combined assessment while
+retaining parsed findings. Diagnostic text is withheld. Prowler does not expose structured
+per-resource collection status. For explicit GitHub organization scopes, Heimdall checks the
+read-only org endpoint when Prowler omits its MFA result and reports an org-scoped `SKIPPED` or
+`ERROR` if unavailable; it does not synthesize `PASS`/`FAIL`. Other unavailable settings may
+produce no diagnostic or finding; treat missing results as unknown and verify them manually
+rather than inferring `PASS`.
+
 - `prowler.gcp.scan` (`scan gcp`): all Prowler Google Cloud checks for the projects in scope.
   Findings: `prowler.gcp.<prowler_check_id>`.
 - `prowler.gke.cluster_scan` (`scan gke`): Prowler's `gke` service checks. Findings:

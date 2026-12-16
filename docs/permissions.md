@@ -40,7 +40,7 @@ during a scan.
 
 ## IAM roles
 
-Grant these at the **organisation** for `--org` scans, or at the folder or project you scan. The native IAM check reads policies on organisations, folders and projects in scope; Prowler also assesses logging configuration. Missing access may yield `ERROR` findings in native checks or omitted Prowler results rather than a failed scan.
+Grant these at the **organisation** for `--org` scans, or at the folder or project you scan. The native IAM check reads policies on organisations, folders and projects in scope; Prowler also assesses logging configuration. Prowler error-level diagnostics now produce an invocation-scoped `ERROR`, but some collection failures or unavailable settings can still omit results without a diagnostic. Treat missing Prowler results as unknown and verify them manually; absence is not a `PASS`.
 
 ### Least-privilege set
 

@@ -12,7 +12,7 @@ Some controls can't be verified by API calls alone. They depend on architecture 
 
 1. **Scope.** Agree on the organisation, folders, projects, clusters, GitHub organisations and repositories in scope, plus the benchmark versions you are assessing against.
 2. **Access.** Use read-only access only, such as `roles/iam.securityReviewer`, `roles/cloudasset.viewer`, `roles/container.clusterViewer` and a read-only GitHub token. Every command in these checklists is read-only.
-3. **Automated first.** Run the automated scan first so the manual review can focus on judgement calls and on confirming automated findings.
+3. **Automated first.** Run the automated scan first so the manual review can focus on judgement calls and on confirming automated findings. Treat missing external-scanner results as unknown, not `PASS`; error-level Prowler diagnostics make the invocation incomplete, and omitted settings still require manual verification.
 4. **Interview.** Many entries include questions for platform, security and application owners. Record who answered and when.
 5. **Record the result.** For each entry, record a status (`PASS`, `FAIL`, `WARN`, or `SKIPPED` with a reason), the evidence references and any agreed remediation and owner.
 6. **Protect evidence.** Screenshots, exports and policy dumps may contain sensitive identifiers. Store them in the engagement's secure evidence store, **never in this repository**.

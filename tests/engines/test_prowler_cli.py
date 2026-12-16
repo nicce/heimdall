@@ -6,6 +6,7 @@ import json
 import stat
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -13,8 +14,10 @@ from heimdall.cli import main
 from heimdall.core import ScanContext
 from heimdall.engines import resolve_engines
 from heimdall.engines.prowler.checks import ProwlerGithubScan
+from heimdall.providers.github.errors import FeatureUnavailableError, PermissionDeniedError
 from tests.engines.test_prowler_parser import record
 from tests.providers.gcp.fake import api_with_projects
+from tests.providers.github.test_provider import FakeGithubApi
 from tests.providers.gke.fake import gke_api
 
 STUB = """
@@ -26,19 +29,31 @@ if args == ["--version"]:
 out = args[args.index("--output-directory") + 1]
 log = os.environ.get("STUB_LOG")
 records = {records!r}
+diagnostics = {diagnostics!r}
 with open(os.path.join(out, "out.ocsf.json"), "w") as handle:
     json.dump(records, handle)
+if diagnostics:
+    sys.stderr.write(
+        "\\n2025-06-16 09:16:25,123 [File: collector.py:10] "
+        "\\t[Module: collector]\\t ERROR: collector failed\\n"
+    )
 with open({log!r}, "a") as handle:
     handle.write(json.dumps(args[:args.index("--output-formats")]) + "\\n")
 sys.exit(3)
 """
 
 
-def stub(tmp_path: Path, records: list[dict[str, object]], version: str = "5.55.0") -> list[str]:
+def stub(
+    tmp_path: Path,
+    records: list[dict[str, object]],
+    version: str = "5.55.0",
+    diagnostics: bool = False,
+) -> list[str]:
     log = tmp_path / "calls.log"
     script = tmp_path / "prowler-stub"
     script.write_text(
-        f"#!{sys.executable}\n" + STUB.format(version=version, records=records, log=str(log)),
+        f"#!{sys.executable}\n"
+        + STUB.format(version=version, records=records, diagnostics=diagnostics, log=str(log)),
         encoding="utf-8",
     )
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
@@ -74,6 +89,23 @@ def test_scan_gcp_defaults_to_prowler(tmp_path: Path, capsys: pytest.CaptureFixt
     assert code == 0
     assert [f["check_id"] for f in result] == ["prowler.gcp.cloudstorage_bucket_public_access"]
     assert calls(log) == [["gcp", "--project-id", "p1", "p2"]]
+
+
+def test_successful_prowler_diagnostics_are_scoped_errors_and_keep_records(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path, _log = stub(tmp_path, [record()], diagnostics=True)
+    main(
+        ["scan", "gcp", "--project", "p1", "--prowler-path", path,
+         "--format", "json", "--inline"],
+        gcp_api_factory=lambda _quota: api_with_projects("p1"),
+    )  # fmt: skip
+    report = json.loads(capsys.readouterr().out)
+    findings_by_status = {finding["status"]: finding for finding in report["findings"]}
+    assert findings_by_status["ERROR"]["check_id"] == "prowler.gcp.scan"
+    assert findings_by_status["ERROR"]["resource"] == "gcp"
+    assert "collector failed" not in str(report)
+    assert findings_by_status["FAIL"]["check_id"] == "prowler.gcp.cloudstorage_bucket_public_access"
 
 
 def test_scan_gcp_all_engines_runs_native_and_prowler(
@@ -209,6 +241,164 @@ def test_github_scan_builds_read_only_scope_arguments() -> None:
         "acme/b",
     ]
     assert "--personal-access-token" not in invocation.arguments
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        ({}, None, "SKIPPED"),
+        ({"two_factor_requirement_enabled": None}, None, "SKIPPED"),
+        (None, FeatureUnavailableError("not available"), "SKIPPED"),
+        (None, PermissionDeniedError("do not expose"), "ERROR"),
+        ({"two_factor_requirement_enabled": True}, None, None),
+    ],
+)
+def test_missing_github_mfa_result_is_scoped_to_organization(
+    case: tuple[dict[str, object] | None, Exception | None, str | None],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """REQ-0010-63: report unavailable MFA settings without inventing a result."""
+    org_settings, api_error, expected_status = case
+
+    class GithubApiStub(FakeGithubApi):
+        def get_org(self, org: str) -> dict[str, Any]:
+            if api_error is not None:
+                raise api_error
+            return org_settings or {}
+
+    monkeypatch.setenv("GH_TOKEN", "test-token")
+    path, _log = stub(tmp_path, [])
+    exit_code = main(
+        [
+            "scan",
+            "github",
+            "--org",
+            "acme",
+            "--engine",
+            "prowler",
+            "--prowler-path",
+            path,
+            "--format",
+            "json",
+            "--inline",
+        ],
+        github_api_factory=lambda _token: GithubApiStub(),
+    )
+    captured = capsys.readouterr()
+    assert captured.out, f"scan exited with {exit_code}: {captured.err}"
+    report = json.loads(captured.out)
+    mfa_findings = [
+        finding
+        for finding in report["findings"]
+        if finding["check_id"] == "prowler.github.organization_members_mfa_required"
+    ]
+    if expected_status is None:
+        assert not mfa_findings
+    else:
+        assert len(mfa_findings) == 1
+        assert mfa_findings[0]["status"] == expected_status
+        assert mfa_findings[0]["resource"] == "orgs/acme"
+        assert "do not expose" not in str(mfa_findings[0])
+
+
+def test_existing_github_mfa_result_avoids_extra_org_request(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """REQ-0010-63: preserve Prowler's result without a duplicate."""
+
+    class GithubApiStub(FakeGithubApi):
+        def get_org(self, org: str) -> dict[str, Any]:
+            pytest.fail("the org endpoint should not be queried when Prowler reports MFA")
+
+    monkeypatch.setenv("GH_TOKEN", "test-token")
+    mfa_record = record(
+        metadata={"event_code": "organization_members_mfa_required"},
+        unmapped={"provider": "github"},
+        resources=[{"uid": "123", "name": "acme"}],
+    )
+    path, _log = stub(tmp_path, [mfa_record])
+    main(
+        [
+            "scan",
+            "github",
+            "--org",
+            "acme",
+            "--engine",
+            "prowler",
+            "--prowler-path",
+            path,
+            "--format",
+            "json",
+            "--inline",
+        ],
+        github_api_factory=lambda _token: GithubApiStub(),
+    )
+    report = json.loads(capsys.readouterr().out)
+    mfa_findings = [
+        finding
+        for finding in report["findings"]
+        if finding["check_id"] == "prowler.github.organization_members_mfa_required"
+    ]
+    assert len(mfa_findings) == 1
+    assert mfa_findings[0]["status"] == "FAIL"
+
+
+def test_github_mfa_result_for_other_org_does_not_suppress_requested_org_fallback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """REQ-0010-63: only a result for the requested organization suppresses fallback."""
+
+    class GithubApiStub(FakeGithubApi):
+        def get_org(self, org: str) -> dict[str, Any]:
+            assert org == "acme"
+            return {}
+
+        def get_repo(self, owner: str, repo: str) -> dict[str, Any]:
+            return {"full_name": f"{owner}/{repo}"}
+
+    monkeypatch.setenv("GH_TOKEN", "test-token")
+    other_org_mfa_record = record(
+        metadata={"event_code": "organization_members_mfa_required"},
+        unmapped={"provider": "github"},
+        resources=[{"uid": "456", "name": "other"}],
+    )
+    path, _log = stub(tmp_path, [other_org_mfa_record])
+    exit_code = main(
+        [
+            "scan",
+            "github",
+            "--org",
+            "acme",
+            "--repo",
+            "other/repo",
+            "--engine",
+            "prowler",
+            "--prowler-path",
+            path,
+            "--format",
+            "json",
+            "--inline",
+        ],
+        github_api_factory=lambda _token: GithubApiStub(),
+    )
+    captured = capsys.readouterr()
+    assert captured.out, f"scan exited with {exit_code}: {captured.err}"
+    report = json.loads(captured.out)
+    mfa_findings = [
+        finding
+        for finding in report["findings"]
+        if finding["check_id"] == "prowler.github.organization_members_mfa_required"
+    ]
+    assert len(mfa_findings) == 2
+    assert {finding["status"] for finding in mfa_findings} == {"FAIL", "SKIPPED"}
+    fallback = next(finding for finding in mfa_findings if finding["status"] == "SKIPPED")
+    assert fallback["resource"] == "orgs/acme"
 
 
 def test_no_in_cluster_drops_the_check(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
