@@ -42,17 +42,17 @@ if mode == "fail":
     sys.stderr.write("boom " * 400)
 if mode == "diagnostic":
     sys.stderr.write(
-        "\\n06/16/2025 09:16:25 AM [File: collector.py:10] "
+        "\\n2025-06-16 09:16:25,123 [File: collector.py:10] "
         "\\t[Module: collector]\\t ERROR: collector failed\\n"
     )
 if mode == "diagnostic-json":
     sys.stderr.write(
-        '{"timestamp": "06/16/2025 09:16:25 AM", "filename": "collector.py:10", '
+        '{"timestamp": "2025-06-16 09:16:25,123", "filename": "collector.py:10", '
         '"level": "CRITICAL", "module": "collector", "message": "collector failed"}\\n'
     )
 if mode == "warning":
     sys.stderr.write(
-        "\\n06/16/2025 09:16:25 AM [File: collector.py:10] "
+        "\\n2025-06-16 09:16:25,123 [File: collector.py:10] "
         "\\t[Module: collector]\\t WARNING: retrying request\\n"
     )
 if mode == "fail":

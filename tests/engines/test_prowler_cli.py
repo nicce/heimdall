@@ -34,7 +34,7 @@ with open(os.path.join(out, "out.ocsf.json"), "w") as handle:
     json.dump(records, handle)
 if diagnostics:
     sys.stderr.write(
-        "\\n06/16/2025 09:16:25 AM [File: collector.py:10] "
+        "\\n2025-06-16 09:16:25,123 [File: collector.py:10] "
         "\\t[Module: collector]\\t ERROR: collector failed\\n"
     )
 with open({log!r}, "a") as handle:
@@ -270,7 +270,7 @@ def test_missing_github_mfa_result_is_scoped_to_organization(
 
     monkeypatch.setenv("GH_TOKEN", "test-token")
     path, _log = stub(tmp_path, [])
-    main(
+    exit_code = main(
         [
             "scan",
             "github",
@@ -286,7 +286,9 @@ def test_missing_github_mfa_result_is_scoped_to_organization(
         ],
         github_api_factory=lambda _token: GithubApiStub(),
     )
-    report = json.loads(capsys.readouterr().out)
+    captured = capsys.readouterr()
+    assert captured.out, f"scan exited with {exit_code}: {captured.err}"
+    report = json.loads(captured.out)
     mfa_findings = [
         finding
         for finding in report["findings"]
@@ -316,6 +318,7 @@ def test_existing_github_mfa_result_avoids_extra_org_request(
     mfa_record = record(
         metadata={"event_code": "organization_members_mfa_required"},
         unmapped={"provider": "github"},
+        resources=[{"uid": "123", "name": "acme"}],
     )
     path, _log = stub(tmp_path, [mfa_record])
     main(
@@ -342,6 +345,60 @@ def test_existing_github_mfa_result_avoids_extra_org_request(
     ]
     assert len(mfa_findings) == 1
     assert mfa_findings[0]["status"] == "FAIL"
+
+
+def test_github_mfa_result_for_other_org_does_not_suppress_requested_org_fallback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """REQ-0010-63: only a result for the requested organization suppresses fallback."""
+
+    class GithubApiStub(FakeGithubApi):
+        def get_org(self, org: str) -> dict[str, Any]:
+            assert org == "acme"
+            return {}
+
+        def get_repo(self, owner: str, repo: str) -> dict[str, Any]:
+            return {"full_name": f"{owner}/{repo}"}
+
+    monkeypatch.setenv("GH_TOKEN", "test-token")
+    other_org_mfa_record = record(
+        metadata={"event_code": "organization_members_mfa_required"},
+        unmapped={"provider": "github"},
+        resources=[{"uid": "456", "name": "other"}],
+    )
+    path, _log = stub(tmp_path, [other_org_mfa_record])
+    exit_code = main(
+        [
+            "scan",
+            "github",
+            "--org",
+            "acme",
+            "--repo",
+            "other/repo",
+            "--engine",
+            "prowler",
+            "--prowler-path",
+            path,
+            "--format",
+            "json",
+            "--inline",
+        ],
+        github_api_factory=lambda _token: GithubApiStub(),
+    )
+    captured = capsys.readouterr()
+    assert captured.out, f"scan exited with {exit_code}: {captured.err}"
+    report = json.loads(captured.out)
+    mfa_findings = [
+        finding
+        for finding in report["findings"]
+        if finding["check_id"] == "prowler.github.organization_members_mfa_required"
+    ]
+    assert len(mfa_findings) == 2
+    assert {finding["status"] for finding in mfa_findings} == {"FAIL", "SKIPPED"}
+    fallback = next(finding for finding in mfa_findings if finding["status"] == "SKIPPED")
+    assert fallback["resource"] == "orgs/acme"
 
 
 def test_no_in_cluster_drops_the_check(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

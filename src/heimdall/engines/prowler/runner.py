@@ -47,7 +47,7 @@ ENVIRONMENT_ALLOW_LIST = (
 
 _VERSION_PATTERN = re.compile(r"\d+\.\d+\.\d+\S*")
 _PROWLER_STREAM_ERROR_PATTERN = re.compile(
-    r"^\s*\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2} [AP]M "
+    r"^\s*\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3} "
     r"\[File: [^\]]+\]\s+\[Module: [^\]]+\]\s+(?:ERROR|CRITICAL):",
     re.IGNORECASE,
 )

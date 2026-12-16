@@ -157,8 +157,10 @@ internals are not part of the `heimdall` API. Prowler 5.44.0 pins
   MUST NOT be treated as proof that every check produced a result; missing
   results remain unknown and require manual review.
 - **REQ-0010-63**: For an explicit GitHub organization scope, if Prowler emits
-  no `organization_members_mfa_required` result, Heimdall MUST query the
-  read-only organization endpoint. A missing or non-boolean
+  no `organization_members_mfa_required` result for that organization,
+  including when it emits results only for other organizations in a combined
+  organization/repository scope, Heimdall MUST query the read-only organization
+  endpoint. A missing or non-boolean
   `two_factor_requirement_enabled` value or a `FeatureUnavailableError` MUST
   produce an organization-scoped `SKIPPED` finding; other API errors MUST
   produce an organization-scoped `ERROR`. If the value is available, Heimdall

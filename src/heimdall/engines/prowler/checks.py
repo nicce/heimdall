@@ -219,7 +219,11 @@ class ProwlerGithubScan(ProwlerCheck):
         if (
             isinstance(org, str)
             and org
-            and not any(finding.check_id == GITHUB_MFA_CHECK_ID for finding in findings)
+            and not any(
+                finding.check_id == GITHUB_MFA_CHECK_ID
+                and str(finding.evidence.get("resource_name", "")).casefold() == org.casefold()
+                for finding in findings
+            )
         ):
             github_env = context.client("github")
             try:
