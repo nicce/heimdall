@@ -19,13 +19,14 @@ this roadmap must not be read as a claim that a control is fully assessed.
 - [x] **Triage scanner replacement gaps.** Recheck priority false-PASS and
   missing-result risks against pinned Prowler 5.55.0 and record decisions in
   [spec 0019](specs/0019-native-check-retirement.md#follow-up-triage-against-pinned-prowler-5550).
-  This completes triage, not remediation; prioritized coverage work remains
-  open below, while detectable external-scan errors are surfaced separately.
-- [ ] **Restore prioritized GCP/GKE coverage.** Specify and implement targeted
+  This completes triage, not remediation; prioritized coverage and
+  error-visibility work are tracked below.
+- [x] **Restore prioritized GCP/GKE coverage.** Specify and implement targeted
   read-only checks for firewall protocol 6, Cloud SQL IPv6-wide authorized
   networks, GKE cluster and all-node-pool settings, audit-policy requirements, and
   project-scoped DNS-policy matching. Add regression tests before relying on
-  an upstream scanner fix. Source: [spec 0019](specs/0019-native-check-retirement.md).
+  an upstream scanner fix. Source: [spec 0019](specs/0019-native-check-retirement.md);
+  implementation requirements: [spec 0022](specs/0022-prioritized-gcp-gke-coverage.md).
 - [x] **Surface incomplete external scans.** Successful Prowler invocations
   that write error-level diagnostics now produce invocation-scoped `ERROR`
   findings and partial provider coverage in combined assessments, while

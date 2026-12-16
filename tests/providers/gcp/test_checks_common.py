@@ -15,9 +15,13 @@ EXPECTED: dict[str, tuple[Severity, tuple[str, ...]]] = {
     "gcp.iam.no_consumer_accounts": (H, ("1.2",)),
     "gcp.apikeys.application_restrictions": (M, ("1.14",)),
     "gcp.orgpolicy.baseline": (M, ()),
+    "gcp.logging.required_audit_logs": (M, ("2.1",)),
+    "gcp.network.dns_logging_project_scoped": (L, ("2.13",)),
+    "gcp.network.no_numeric_tcp_ssh_rdp_from_internet": (H, ("3.6", "3.7")),
     # spec 0004
     "gcp.network.ssl_policy_strong": (M, ("3.11",)),
     "gcp.sql.deletion_protection": (L, ("6.9",)),
+    "gcp.sql.no_ipv6_wide_authorized_networks": (H, ("6.5",)),
 }
 
 GCP_CHECKS = default_registry.select(providers=["gcp"], engines=["native"])
@@ -29,8 +33,8 @@ API_METHODS = [
 
 
 def test_registered_checks_match_spec_table() -> None:
-    """REQ-0003-30, REQ-0004-20, REQ-0004-21, REQ-0004-22"""
-    assert len(EXPECTED) == 5
+    """REQ-0003-30, REQ-0004-20/21/22, REQ-0022-01/10"""
+    assert len(EXPECTED) == 9
     registered = {c.metadata.id: c.metadata for c in GCP_CHECKS}
     assert set(registered) == set(EXPECTED)
     for check_id, (severity, cis_ids) in EXPECTED.items():
@@ -56,6 +60,20 @@ def test_retired_api_key_checks_are_not_registered() -> None:
     assert "gcp.apikeys.application_restrictions" in ids
 
 
+def test_prioritized_retired_ids_remain_unregistered() -> None:
+    """REQ-0019-02/03, REQ-0022-01"""
+    ids = {check.metadata.id for check in GCP_CHECKS}
+    assert not ids.intersection(
+        {
+            "gcp.logging.audit_logs_all_services",
+            "gcp.network.dns_logging",
+            "gcp.network.no_ssh_from_internet",
+            "gcp.network.no_rdp_from_internet",
+            "gcp.sql.no_public_authorized_networks",
+        }
+    )
+
+
 def _failing_api(error: Exception) -> FakeGcpApi:
     api = api_with_projects("p1")
     for method in API_METHODS:
@@ -75,7 +93,7 @@ def _failing_api(error: Exception) -> FakeGcpApi:
 def test_api_errors_become_per_resource_findings(
     check_cls: type[Check], error: Exception, expected: Status
 ) -> None:
-    """REQ-0003-25, REQ-0003-34, REQ-0004-23, REQ-0004-24"""
+    """REQ-0003-25, REQ-0003-34, REQ-0004-23/24, REQ-0022-09"""
     findings = run_check(check_cls, make_env(_failing_api(error)))
     assert findings
     assert {f.status for f in findings} == {expected}
@@ -84,6 +102,6 @@ def test_api_errors_become_per_resource_findings(
 
 @pytest.mark.parametrize("check_cls", GCP_CHECKS, ids=lambda c: c.metadata.id)
 def test_checks_without_projects_or_org_do_not_crash(check_cls: type[Check]) -> None:
-    """REQ-0003-24, REQ-0003-34, REQ-0004-24"""
+    """REQ-0003-24/34, REQ-0004-24, REQ-0022-09"""
     findings = run_check(check_cls, make_env(FakeGcpApi(), projects=(), org_id=None))
     assert [f.status for f in findings] == [Status.SKIPPED]

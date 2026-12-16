@@ -349,5 +349,5 @@ def test_checks_lists_gcp_without_extra() -> None:
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     ids = [line.split("\t")[0] for line in result.stdout.splitlines()]
-    assert len(ids) == 5
+    assert len(ids) == 9
     assert "gcp.iam.no_consumer_accounts" in ids
