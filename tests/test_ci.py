@@ -37,6 +37,17 @@ def test_quality_workflow_runs_locked_full_gate() -> None:
     assert "cache-dependency-glob: uv.lock" in text
 
 
+def test_quality_and_security_use_dockerfile_uv_version() -> None:
+    """REQ-0011-02: both jobs use the shared Dockerfile-derived version."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "version: ${{ steps.uv-version.outputs.version }}" in text
+    for job in ("quality", "security"):
+        section = re.search(rf"(?ms)^  {job}:\n(.*?)(?=^  [\w-]+:\n|\Z)", text)
+        assert section
+        assert "needs: uv-version" in section.group(1)
+        assert "version: ${{ needs.uv-version.outputs.version }}" in section.group(1)
+
+
 def test_security_job_scans_workflows_python_and_iac() -> None:
     """REQ-0020-01/02/03: all scanners run in the required security job."""
     text = WORKFLOW.read_text(encoding="utf-8")

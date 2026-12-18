@@ -38,7 +38,8 @@ behaves the same everywhere with one `docker run`.
   image entrypoint runs `heimdall` with the container arguments, so
   `docker run IMAGE ARGS` behaves as `heimdall ARGS`.
 - **REQ-0011-02**: All base images MUST be pinned by tag and digest. The uv
-  image MUST use the same uv version as CI.
+  image MUST use the same uv version as CI. CI MUST derive that version from
+  the Dockerfile and fail if it cannot identify exactly one valid pinned uv image.
 - **REQ-0011-03**: The image MUST install dependencies from `uv.lock` with
   `--locked` and no development dependencies, on Python 3.13
   (`.python-version`), and the project itself MUST be installed non-editable.
@@ -73,7 +74,7 @@ Multi-stage `Dockerfile`:
 
 | Stage | Base | Purpose |
 |-------|------|---------|
-| `uv` | `ghcr.io/astral-sh/uv:0.13.15@sha256:…` | Source of the pinned uv binary |
+| `uv` | `ghcr.io/astral-sh/uv:<version>@sha256:…` | Source of the pinned uv binary and CI uv version |
 | `builder` | `python:3.13-slim-trixie@sha256:…` | `uv sync --locked --no-dev --no-editable` into `/opt/heimdall` (dependencies first for layer caching), then warms the bytecode cache |
 | `slim` | same Python base | Copies `/opt/heimdall`, puts its `bin/` on `PATH`, `tzdata`, user `heimdall` (UID 10001), `WORKDIR /work`, `ENTRYPOINT ["heimdall-entrypoint"]` |
 | `full` (default) | `slim` | Adds `google-cloud-cli` and `google-cloud-cli-gke-gcloud-auth-plugin` (`GCLOUD_CLI_VERSION` build argument; Google's apt key fingerprint is verified) and puts `/usr/lib/google-cloud-sdk/bin` on `PATH` |
@@ -83,6 +84,10 @@ which is identical in the builder and runtime stages. Prowler is found next to
 that interpreter (spec 0010) and the analyzers on `PATH` (spec 0007). The
 builder installs a C compiler and headers for dependencies without Linux wheels;
 the runtime stages do not include them.
+
+The quality workflow extracts the version from the digest-pinned `uv-base`
+stage once and shares it with its quality and security jobs. Dependabot can
+therefore update the image without a separate CI version change.
 
 Bytecode: the runtime user can't write `.pyc` files, but compiling every module
 (`UV_COMPILE_BYTECODE`) adds ~900 MB because Prowler depends on the AWS, Azure

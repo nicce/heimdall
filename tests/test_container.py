@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -43,7 +44,7 @@ def test_entrypoint_is_cli() -> None:
     assert ENTRYPOINT.read_text(encoding="utf-8").rstrip().endswith('exec heimdall "$@"')
 
 
-def test_base_images_pinned_by_digest_and_uv_matches_ci() -> None:
+def test_base_images_pinned_by_digest() -> None:
     """REQ-0011-02."""
     text = _dockerfile()
     images = {
@@ -64,9 +65,49 @@ def test_base_images_pinned_by_digest_and_uv_matches_ci() -> None:
         "${UV_IMAGE}",
         "slim",
     }
-    ci_uv = re.search(r'version: "([\d.]+)"', WORKFLOW.read_text(encoding="utf-8"))
-    assert ci_uv
-    assert images["uv-base"].startswith(f"ghcr.io/astral-sh/uv:{ci_uv.group(1)}@")
+    assert images["uv-base"].startswith("ghcr.io/astral-sh/uv:")
+
+
+@pytest.mark.parametrize("image_case", ["missing", "valid", "duplicate", "bad_digest", "actual"])
+def test_ci_extracts_exactly_one_pinned_uv_version(tmp_path: Path, image_case: str) -> None:
+    """REQ-0011-02: CI derives the uv version and rejects missing or ambiguous pins."""
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    script = re.search(
+        r"      - name: Read uv version from Dockerfile\n"
+        r"        id: uv-version\n        shell: bash\n        run: \|\n"
+        r"((?:          .*\n)+)",
+        workflow,
+    )
+    assert script
+    image = "FROM ghcr.io/astral-sh/uv:0.99.42@sha256:" + "a" * 64 + " AS uv-base\n"
+    dockerfile = {
+        "missing": "",
+        "valid": image,
+        "duplicate": image * 2,
+        "bad_digest": image.replace("a" * 64, "a" * 63),
+        "actual": _dockerfile(),
+    }[image_case]
+    (tmp_path / "Dockerfile").write_text(dockerfile, encoding="utf-8")
+    output = tmp_path / "output"
+    bash = shutil.which("bash")
+    assert bash
+    result = subprocess.run(  # noqa: S603 - execute the checked-in workflow step
+        [bash, "-e", "-o", "pipefail", "-c", textwrap.dedent(script.group(1))],
+        cwd=tmp_path,
+        env={**os.environ, "GITHUB_OUTPUT": str(output)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if image_case in ("valid", "actual"):
+        assert result.returncode == 0, result.stderr
+        version = re.search(r"^FROM ghcr.io/astral-sh/uv:([^@]+)@", dockerfile, re.MULTILINE)
+        assert version
+        assert output.read_text(encoding="utf-8") == f"version={version.group(1)}\n"
+    else:
+        assert result.returncode != 0
+        assert "Expected exactly one digest-pinned uv-base image" in result.stderr
+        assert not output.exists()
 
 
 def test_installs_locked_dependencies_on_project_python() -> None:
